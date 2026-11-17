@@ -19,7 +19,9 @@ Route::post('/v1/ingest/employee-sync', HcisEmployeeSyncController::class)
     ->middleware(VerifyHcisSignature::class)
     ->name('hcis.employee-sync');
 
-Route::post('/v1/auth/login', [AuthTokenController::class, 'store'])->name('api.auth.login');
+Route::post('/v1/auth/login', [AuthTokenController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('api.auth.login');
 Route::post('/v1/sso/mobile/exchange', [MobileSsoController::class, 'exchange'])->name('api.sso.mobile.exchange');
 
 Route::middleware('auth:sanctum')->prefix('v1')->group(function () {

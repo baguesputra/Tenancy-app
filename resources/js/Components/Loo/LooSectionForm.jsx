@@ -281,7 +281,7 @@ function Repeater({ field, rows, onChange }) {
     );
 }
 
-function ChecklistTable({ field, value, onChange, editableDepartments = null, signatures = {}, signatureValues = {}, onSignatureChange = null, idPrefix = '' }) {
+function ChecklistTable({ field, value, onChange, editableDepartments = null, signatures = {}, signatureValues = {}, onSignatureChange = null, idPrefix = '', looId = null, sectionKey = null }) {
     const v = value ?? {};
 
     const isDeptEditable = (deptKey) => !editableDepartments || editableDepartments.includes(deptKey);
@@ -413,7 +413,7 @@ function ChecklistTable({ field, value, onChange, editableDepartments = null, si
                                 <div className="border-t lg:border-t-0 lg:border-l border-gray-100 p-3 bg-gray-50/50 space-y-2">
                                     <p className="text-[11px] font-semibold text-[#0F1E36] uppercase tracking-wide">Tanda tangan</p>
                                     {typeof sigValue === 'string' && sigValue !== '' && (
-                                        <a href={`/storage/${sigValue}`} target="_blank" rel="noreferrer" className="block text-xs text-[#0F1E36] underline truncate">
+                                        <a href={looId && sectionKey ? sectionFileUrl(looId, sectionKey, sigValue) : `/storage/${sigValue}`} target="_blank" rel="noreferrer" className="block text-xs text-[#0F1E36] underline truncate">
                                             Lihat file saat ini
                                         </a>
                                     )}
@@ -652,6 +652,8 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
                                         )}
                                         onSignatureChange={(deptKey, file) => setValue(`signature_${deptKey}`, file)}
                                         idPrefix={sectionKey}
+                                        looId={looId}
+                                        sectionKey={sectionKey}
                                     />
                                 ) : (
                                     <Field field={field} value={data[field.name]} onChange={changeField(field)} options={options} looId={looId} sectionKey={sectionKey} />

@@ -347,7 +347,7 @@ export default function FitoutChecklist({
         });
     };
 
-    const gmApprovedPost = ! emptyValue(postSection?.data?.footer?.gm_approved);
+    const gmApprovedPost = ! emptyValue(postSection?.data?.checklist?.footer?.gm_approved);
 
     function emptyValue(val) {
         return val === null || val === undefined || val === false || val === '';
@@ -435,7 +435,7 @@ export default function FitoutChecklist({
                     <p className="text-sm font-semibold text-[#0F1E36]">Approval Deputy General Manager</p>
                     <p className="text-xs text-slate-500 mt-0.5">
                         {gmApprovedPost
-                            ? `Telah disetujui oleh ${postSection?.data?.footer?.gm_name ?? 'Deputy GM'}.`
+                            ? `Telah disetujui oleh ${postSection?.data?.checklist?.footer?.gm_name ?? 'Deputy GM'}.`
                             : 'Klik tombol untuk mengesahkan checklist selesai fit out.'}
                     </p>
                 </div>

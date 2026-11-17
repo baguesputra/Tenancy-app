@@ -172,6 +172,9 @@ Route::middleware('auth')->group(function () {
 
         // Denah Lantai (Floor Map View 2D & 3D)
         Route::get('/floor-plans', [FloorPlanController::class, 'index'])->name('floor-plans.index');
+    });
+
+    Route::middleware('can:units.edit')->group(function () {
         Route::get('/floor-plans/editor/{floor?}', [FloorPlanController::class, 'editor'])->name('floor-plans.editor');
         Route::post('/floor-plans/polygons', [FloorPlanController::class, 'savePolygons'])->name('floor-plans.polygons');
         Route::post('/floor-plans/upload', [FloorPlanController::class, 'uploadPlan'])->name('floor-plans.upload');

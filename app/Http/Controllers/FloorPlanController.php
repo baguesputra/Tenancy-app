@@ -198,6 +198,15 @@ class FloorPlanController extends Controller
             'units.*.custom_color' => 'nullable|string|max:7',
         ]);
 
+        $user = $request->user();
+        if (! $user->canViewAllBranches()) {
+            $unitIds = collect($validated['units'])->pluck('id')->unique()->values();
+            $hasForeignUnit = Unit::whereIn('id', $unitIds)
+                ->where('branch_id', '!=', $user->branch_id)
+                ->exists();
+            abort_if($hasForeignUnit, 403, 'Anda tidak memiliki akses ke unit cabang lain.');
+        }
+
         foreach ($validated['units'] as $item) {
             Unit::where('id', $item['id'])->update([
                 'polygon_points' => $item['polygon_points'] ?? null,
@@ -215,14 +224,20 @@ class FloorPlanController extends Controller
             'image' => 'required|file|max:30720',
         ]);
 
+        $plan = FloorPlan::findOrFail($request->floor_plan_id);
+        $user = $request->user();
+        abort_unless(
+            (int) $plan->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses ke denah cabang ini.'
+        );
+
         $file = $request->file('image');
         $ext = strtolower($file->getClientOriginalExtension());
 
         if (! in_array($ext, ['svg', 'png', 'jpg', 'jpeg', 'webp'])) {
             return back()->withErrors(['image' => 'Format file harus berupa SVG, PNG, JPG, JPEG, atau WebP.']);
         }
-
-        $plan = FloorPlan::findOrFail($request->floor_plan_id);
 
         $width = 1000;
         $height = 600;
@@ -288,6 +303,13 @@ class FloorPlanController extends Controller
             'branch_id' => 'required|exists:branches,id',
             'floor' => 'required|string',
         ]);
+
+        $user = $request->user();
+        abort_unless(
+            (int) $request->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses ke cabang ini.'
+        );
 
         $file = $request->file('file');
         $ext = strtolower($file->getClientOriginalExtension());

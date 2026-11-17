@@ -281,7 +281,7 @@ class LooController extends Controller
             Str::startsWith($path, "loos/{$loo->id}/sections/")
                 && ! Str::contains($path, ['..', '\\'])
                 && $this->containsStoredSectionFile($section->data ?? [], $path)
-                && $this->hasSectionFilePermission($request, $sectionKey, $path),
+                && $this->hasSectionFilePermission($request, $sectionKey, $path, $section->data ?? []),
             404
         );
         abort_unless(Storage::disk('public')->exists($path), 404);
@@ -292,13 +292,33 @@ class LooController extends Controller
         ]);
     }
 
-    private function hasSectionFilePermission(Request $request, string $sectionKey, string $path): bool
+    private function hasSectionFilePermission(Request $request, string $sectionKey, string $path, array $sectionData): bool
     {
         if (in_array($sectionKey, LooSectionService::FITOUT_CHECKLIST_KEYS, true)) {
             return true;
         }
 
-        return $request->user()->can(config("loo_sections.{$sectionKey}.permission"));
+        $user = $request->user();
+
+        if ($user->can(config("loo_sections.{$sectionKey}.permission"))) {
+            return true;
+        }
+
+        if ($this->isTenantRole($user)) {
+            $readonlyFields = config("loo.tenant_view.readonly_sections.{$sectionKey}", []);
+
+            foreach ($readonlyFields as $field) {
+                if (! array_key_exists($field, $sectionData)) {
+                    continue;
+                }
+                if ($sectionData[$field] === $path
+                    || (is_array($sectionData[$field]) && $this->containsStoredSectionFile($sectionData[$field], $path))) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function containsStoredSectionFile(array $data, string $path): bool

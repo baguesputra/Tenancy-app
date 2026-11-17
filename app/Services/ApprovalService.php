@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Approval;
+use App\Models\PermitRequest;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;

@@ -3,17 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Department;
 use App\Models\PermitGood;
 use App\Models\PermitKtpPhoto;
 use App\Models\PermitRequest;
 use App\Models\PermitWorker;
 use App\Services\ApprovalService;
+use App\Services\DepartmentResolver;
 use App\Services\NotificationService;
 use App\Services\PermitRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
@@ -23,6 +22,7 @@ class SecurityPermitApiController extends Controller
         private ApprovalService $approvalService,
         private PermitRequestService $permitService,
         private NotificationService $notificationService,
+        private DepartmentResolver $departments,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -191,13 +191,20 @@ class SecurityPermitApiController extends Controller
 
     private function ensureSecurity(Request $request): void
     {
-        $deptId = Cache::remember('dept.id.Security', 3600, fn () => Department::where('name', 'Security')->value('id'));
-        abort_unless($request->user()->department_id === $deptId, 403, 'Hanya staff Security yang bisa melakukan aksi ini.');
+        $user = $request->user();
+        $deptId = $this->departments->id('security', $user->branch_id);
+        abort_unless($deptId && (int) $user->department_id === (int) $deptId, 403, 'Hanya staff Security yang bisa melakukan aksi ini.');
     }
 
     private function authorizeSecurityAction(PermitRequest $permit, Request $request)
     {
         $this->ensureSecurity($request);
+        $user = $request->user();
+        abort_unless(
+            (int) $permit->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses ke cabang permohonan ini.'
+        );
         abort_if($permit->status === 'rejected', 403, 'Permohonan ini sudah ditolak.');
 
         $step = $permit->approvals()->where('step_key', 'security')->first();

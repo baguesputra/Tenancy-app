@@ -120,4 +120,71 @@ SVG;
         $response->assertJsonPath('matches.0.unit_code', 'GF-CAD-01');
         $response->assertJsonPath('matches.0.matched', true);
     }
+
+    public function test_readonly_units_viewer_cannot_access_editor_or_mutate_floor_plans(): void
+    {
+        $viewer = User::factory()->create([
+            'branch_id' => $this->branch->id,
+            'is_active' => true,
+        ]);
+        $viewer->givePermissionTo(['units.view']);
+
+        $this->actingAs($viewer)->get('/floor-plans')->assertOk();
+        $this->actingAs($viewer)->get('/floor-plans/editor/GF')->assertForbidden();
+        $this->actingAs($viewer)->post('/floor-plans/polygons', ['units' => []])->assertForbidden();
+
+        $plan = FloorPlan::where('branch_id', $this->branch->id)->firstOrFail();
+        $this->actingAs($viewer)->post('/floor-plans/upload', [
+            'floor_plan_id' => $plan->id,
+            'image' => UploadedFile::fake()->image('plan.png'),
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->post('/floor-plans/parse-cad', [
+            'file' => UploadedFile::fake()->createWithContent('plan.svg', '<svg></svg>'),
+            'branch_id' => $this->branch->id,
+            'floor' => 'GF',
+        ])->assertForbidden();
+    }
+
+    public function test_editor_cannot_modify_other_branch_units_or_floor_plans(): void
+    {
+        $otherBranch = Branch::firstOrCreate(['code' => 'SBY'], ['name' => 'Surabaya', 'is_active' => true]);
+        $otherUnit = Unit::create([
+            'branch_id' => $otherBranch->id,
+            'floor' => 'GF',
+            'unit_number' => 'SBY-01',
+            'unit_code' => 'GF-SBY-01',
+            'is_active' => true,
+        ]);
+        $otherPlan = FloorPlan::create([
+            'branch_id' => $otherBranch->id,
+            'floor' => 'GF',
+            'name' => 'Ground Floor SBY',
+            'floor_order' => 1,
+            'elevation_y' => 0.0,
+            'image_width' => 1000,
+            'image_height' => 600,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->user)->post('/floor-plans/polygons', [
+            'units' => [
+                [
+                    'id' => $otherUnit->id,
+                    'polygon_points' => [[0, 0], [10, 0], [10, 10]],
+                ],
+            ],
+        ])->assertForbidden();
+
+        $this->actingAs($this->user)->post('/floor-plans/upload', [
+            'floor_plan_id' => $otherPlan->id,
+            'image' => UploadedFile::fake()->image('plan.png'),
+        ])->assertForbidden();
+
+        $this->actingAs($this->user)->post('/floor-plans/parse-cad', [
+            'file' => UploadedFile::fake()->createWithContent('plan.svg', '<svg></svg>'),
+            'branch_id' => $otherBranch->id,
+            'floor' => 'GF',
+        ])->assertForbidden();
+    }
 }

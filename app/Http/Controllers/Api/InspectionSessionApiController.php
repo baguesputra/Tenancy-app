@@ -15,6 +15,18 @@ use Illuminate\Validation\ValidationException;
 
 class InspectionSessionApiController extends Controller
 {
+    private const SESSION_RELATIONS = [
+        'branch:id,name',
+        'user:id,name,photo_url',
+        'participants:id,inspection_session_id,user_id,name_snapshot,department_name_snapshot',
+        'participants.user:id,photo_url',
+        'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at',
+        'inspections.tenant:id,name,logo_path,product_category_id',
+        'inspections.tenant.productCategory:id,name',
+        'inspections.tenant.activeTenancy:id,tenant_id,unit_id',
+        'inspections.tenant.activeTenancy.unit:id,unit_code,floor',
+    ];
+
     public function __construct(
         private InspectionSessionService $sessionService,
         private InspectionService $inspectionService,
@@ -23,9 +35,11 @@ class InspectionSessionApiController extends Controller
     public function index(Request $request): JsonResponse
     {
         $paginator = $this->sessionService->getSessionsForUser($request->user());
+        $sessions = $paginator->getCollection();
+        $sessions->loadMissing(self::SESSION_RELATIONS);
 
         return response()->json([
-            'sessions' => $paginator->getCollection()
+            'sessions' => $sessions
                 ->map(fn (InspectionSession $session) => $this->sessionPayload($session))
                 ->values(),
             'meta' => [
@@ -202,17 +216,7 @@ class InspectionSessionApiController extends Controller
 
     private function sessionPayload(InspectionSession $session): array
     {
-        $session->load([
-            'branch:id,name',
-            'user:id,name,photo_url',
-            'participants:id,inspection_session_id,user_id,name_snapshot,department_name_snapshot',
-            'participants.user:id,photo_url',
-            'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at',
-            'inspections.tenant:id,name,logo_path,product_category_id',
-            'inspections.tenant.productCategory:id,name',
-            'inspections.tenant.activeTenancy:id,tenant_id,unit_id',
-            'inspections.tenant.activeTenancy.unit:id,unit_code,floor',
-        ]);
+        $session->loadMissing(self::SESSION_RELATIONS);
 
         return [
             'id' => $session->id,

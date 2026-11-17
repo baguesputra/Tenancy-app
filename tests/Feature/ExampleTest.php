@@ -12,7 +12,10 @@ class ExampleTest extends TestCase
      */
     public function test_the_application_returns_a_successful_response(): void
     {
-        config(['auth.mode' => 'local']);
+        config([
+            'auth.mode' => 'local',
+            'services.perusahaan.metadata' => null,
+        ]);
         $response = $this->get('/');
 
         $response->assertRedirect('/login');

@@ -445,4 +445,63 @@ class LooTenantSyncTest extends TestCase
         $this->assertNull($tenant->fitout_pic_name, 'section belum submit tidak boleh ikut tersinkron');
         $this->assertSame('Kopi Senja', $tenant->name, 'section submit tetap ikut tersinkron');
     }
+
+    public function test_completed_loo_for_existing_tenant_reuses_tenant_without_duplication(): void
+    {
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'F&B']);
+        $existing = Tenant::create([
+            'name' => 'Tenant Lama',
+            'legal_entity_name' => 'PT Lama Abadi',
+            'branch_id' => $this->branch->id,
+            'tenant_category_id' => $cat->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        $unit2 = Unit::create([
+            'branch_id' => $this->branch->id, 'floor' => 'GF',
+            'unit_number' => '02', 'unit_code' => 'GF-02', 'is_active' => true,
+        ]);
+
+        $loo = Loo::create([
+            'loo_number' => Loo::generateLooNumber('TST', now()->year),
+            'branch_id' => $this->branch->id,
+            'marketing_id' => $this->actor->id,
+            'tenant_id' => $existing->id,
+            'tenant_category_id' => $cat->id,
+            'unit_id' => $unit2->id,
+            'prospective_tenant_name' => 'Tenant Lama Ekspansi',
+            'status' => 'setelah_fitout',
+            'current_stage' => 'fitout',
+        ]);
+
+        $this->fillSection($loo, 'legalitas', []);
+        $this->fillSection($loo, 'biaya_termin', [
+            'monthly_rent' => 25000000,
+            'contract_start_date' => '2026-11-15',
+            'contract_end_date' => '2029-11-14',
+        ]);
+        $this->fillSection($loo, 'manajemen_tenant', [
+            'brand_name' => 'Tenant Lama',
+            'unit_ids' => [$unit2->id],
+        ]);
+        $this->fillSection($loo, 'pre_handover', []);
+        $this->fillSection($loo, 'fitout_checklist_pre', ['checklist' => []]);
+        $this->fillSection($loo, 'fitout_checklist_post', [
+            'checklist' => ['footer' => ['date' => '2026-11-10']],
+        ]);
+
+        $this->complete($loo);
+
+        $this->assertSame(1, Tenant::count());
+        $existing->refresh();
+        $this->assertNull($existing->loo_id);
+        $this->assertSame('PT Lama Abadi', $existing->legal_entity_name);
+
+        $tenancy = $existing->tenancies()->where('unit_id', $unit2->id)->first();
+        $this->assertNotNull($tenancy);
+        $this->assertSame('active', $tenancy->status);
+        $this->assertSame('2026-11-10', $tenancy->signed_date?->toDateString());
+    }
 }

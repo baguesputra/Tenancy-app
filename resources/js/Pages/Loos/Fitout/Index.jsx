@@ -61,7 +61,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                         ['Menunggu GM', summary.waiting_gm ?? 0],
                         ['Selesai', summary.completed ?? 0],
                     ].map(([label, value]) => (
-                        <div key={label} className="bg-white px-5 py-3.5.5">
+                        <div key={label} className="bg-white px-5 py-3.5">
                             <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</span>
                             <span className="mt-2 block font-mono text-xl font-semibold tabular-nums text-slate-900">{value}</span>
                         </div>

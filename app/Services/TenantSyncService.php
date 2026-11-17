@@ -42,10 +42,13 @@ class TenantSyncService
 
         $primary = $loo->unit ?? $units->first();
 
+        $existingByLoo = Tenant::where('loo_id', $loo->id)->first();
+        $existingById = ! $existingByLoo && $loo->tenant_id ? Tenant::find($loo->tenant_id) : null;
+
         $attributes = [
-            'loo_id' => $loo->id,
+            'loo_id' => $existingById ? $existingById->loo_id : $loo->id,
             'branch_id' => $loo->branch_id,
-            'name' => $mgmt['brand_name'] ?? $loo->prospective_tenant_name ?? 'Tenant LOO-'.$loo->loo_number,
+            'name' => $mgmt['brand_name'] ?? $existingById?->name ?? $loo->prospective_tenant_name ?? 'Tenant LOO-'.$loo->loo_number,
             'trade_name' => $mgmt['trade_name'] ?? null,
             'legal_entity_name' => $legal['entity_name'] ?? null,
             'entity_type' => $legal['entity_type'] ?? null,
@@ -68,19 +71,27 @@ class TenantSyncService
                 ? $units->pluck('unit_code')->implode(', ')
                 : $loo->unit?->unit_code,
             'fitout_drawing_file_path' => $fitout['design_drawing_path'] ?? null,
-            'tenant_category_id' => $loo->tenant_category_id,
-            'product_category_id' => $this->firstProductCategory($mgmt) ?? $this->fallbackProductCategory($loo->branch_id),
+            'tenant_category_id' => $loo->tenant_category_id ?? $existingById?->tenant_category_id,
+            'product_category_id' => $this->firstProductCategory($mgmt) ?? $existingById?->product_category_id ?? $this->fallbackProductCategory($loo->branch_id),
             'is_active' => true,
-            'created_by' => $loo->marketing_id,
+            'created_by' => $existingById?->created_by ?? $loo->marketing_id,
         ];
 
-        $tenant = Tenant::where('loo_id', $loo->id)->first();
-
-        if ($tenant) {
-            $tenant->fill($attributes)->save();
+        if ($existingByLoo) {
+            $existingByLoo->fill($attributes)->save();
+            $tenant = $existingByLoo;
+        } elseif ($existingById) {
+            // Tenant lama (manual atau dari LOO sebelumnya) jangan tertimpa kolom non-null oleh LOO baru.
+            $existingById->fill(array_filter($attributes, fn ($v) => $v !== null))->save();
+            $this->syncContacts($existingById, $mgmt);
+            $tenant = $existingById;
         } else {
             $tenant = Tenant::create($attributes);
             $this->syncContacts($tenant, $mgmt);
+        }
+
+        if (! $loo->tenant_id) {
+            $loo->forceFill(['tenant_id' => $tenant->id])->saveQuietly();
         }
 
         return $tenant->fresh();
@@ -100,6 +111,11 @@ class TenantSyncService
 
         $acct = $sections['biaya_termin'] ?? [];
         $ba = $sections['ba_handover'] ?? [];
+        $postFooter = $sections['fitout_checklist_post']['checklist']['footer'] ?? [];
+        if (empty($ba['handover_date'])) {
+            $ba['handover_date'] = $postFooter['date']
+                ?? (! empty($postFooter['gm_approved_at']) ? substr((string) $postFooter['gm_approved_at'], 0, 10) : null);
+        }
         $groupId = isset($mgmt['unit_group_id']) && $mgmt['unit_group_id'] !== ''
             ? (int) $mgmt['unit_group_id']
             : null;
@@ -245,7 +261,7 @@ class TenantSyncService
     {
         $contact = trim(($mgmt['contact_person_name'] ?? '').' '.($mgmt['contact_person_phone'] ?? ''));
 
-        if ($contact !== '' && $mgmt['contact_person_name']) {
+        if ($contact !== '' && ! empty($mgmt['contact_person_name'])) {
             $tenant->contacts()->updateOrCreate(
                 ['type' => 'operasional'],
                 [

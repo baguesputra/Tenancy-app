@@ -338,4 +338,135 @@ class PermitRequestFormTest extends TestCase
         $numbers = collect($res->viewData('page')['props']['permits']['data'])->pluck('permit_number')->all();
         $this->assertNotContains($legacy->permit_number, $numbers);
     }
+
+    public function test_customer_form_approval_requires_tenancy_department(): void
+    {
+        $tenancyUser = $this->makeUser();
+        $bsDept = Department::firstOrCreate(['name' => 'Building Service']);
+        $bsUser = User::create([
+            'name' => 'BS Approver',
+            'email' => 'bs'.uniqid().'@t.id',
+            'employee_number' => 'BS-'.uniqid(),
+            'branch_id' => $tenancyUser->branch_id,
+            'department_id' => $bsDept->id,
+            'password' => bcrypt('password'),
+        ]);
+        $bsUser->assignRole('tenancy_staff');
+
+        $permit = app(PermitRequestService::class)->create($this->payload([
+            'activity_types' => ['customer_form'],
+            'worker_count' => 1,
+            'goods' => [],
+        ]), $tenancyUser);
+
+        $step = $permit->approvals()->where('step_key', 'tenancy')->firstOrFail();
+
+        $this->actingAs($bsUser)
+            ->post("/approvals/{$step->id}/approve")
+            ->assertSessionHasErrors('approval');
+        $this->assertSame('pending', $step->fresh()->status);
+
+        $this->actingAs($tenancyUser)
+            ->post("/approvals/{$step->id}/approve")
+            ->assertRedirect();
+        $this->assertSame('approved', $step->fresh()->status);
+    }
+
+    public function test_security_check_resolves_department_per_branch_and_blocks_cross_branch(): void
+    {
+        Storage::fake('public');
+
+        $branchA = Branch::create(['code' => 'BRA', 'name' => 'Cabang A', 'gate_id' => 101, 'is_active' => true]);
+        $branchB = Branch::create(['code' => 'BRB', 'name' => 'Cabang B', 'gate_id' => 202, 'is_active' => true]);
+
+        $secA = Department::create(['name' => 'Security', 'company_gate_id' => 101]);
+        $secB = Department::create(['name' => 'Security', 'company_gate_id' => 202]);
+        $tenB = Department::create(['name' => 'Tenancy', 'company_gate_id' => 202]);
+        Department::create(['name' => 'Building Service', 'company_gate_id' => 202]);
+
+        foreach (['permits.view', 'permits.create', 'permits.approve', 'permits.inspect'] as $p) {
+            Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
+        }
+        $role = Role::firstOrCreate(['name' => 'security_staff', 'guard_name' => 'web']);
+        $role->syncPermissions(['permits.view', 'permits.inspect']);
+
+        $guardA = User::create([
+            'name' => 'Guard A', 'email' => 'ga@t.id', 'employee_number' => 'GA-1',
+            'branch_id' => $branchA->id, 'department_id' => $secA->id, 'password' => bcrypt('x'),
+        ]);
+        $guardA->assignRole('security_staff');
+
+        $guardB = User::create([
+            'name' => 'Guard B', 'email' => 'gb@t.id', 'employee_number' => 'GB-1',
+            'branch_id' => $branchB->id, 'department_id' => $secB->id, 'password' => bcrypt('x'),
+        ]);
+        $guardB->assignRole('security_staff');
+
+        $requesterB = User::create([
+            'name' => 'Req B', 'email' => 'rb@t.id', 'employee_number' => 'RB-1',
+            'branch_id' => $branchB->id, 'department_id' => $tenB->id, 'password' => bcrypt('x'),
+        ]);
+
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Retail']);
+        $unitB = Unit::create([
+            'branch_id' => $branchB->id, 'floor' => 'GF',
+            'unit_number' => 'B01', 'unit_code' => 'GF-B01', 'is_active' => true,
+        ]);
+        $tenantB = Tenant::create([
+            'name' => 'Tenant B', 'branch_id' => $branchB->id,
+            'tenant_category_id' => $cat->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        Tenancy::create([
+            'unit_id' => $unitB->id, 'tenant_id' => $tenantB->id,
+            'status' => 'active', 'start_date' => Carbon::today()->toDateString(),
+        ]);
+
+        $permitB = app(PermitRequestService::class)->create([
+            'tenant_id' => $tenantB->id,
+            'activity_types' => ['kerja'],
+            'request_date' => Carbon::today()->toDateString(),
+            'work_start_date' => Carbon::today()->toDateString(),
+            'work_end_date' => Carbon::today()->toDateString(),
+            'worker_count' => 1,
+            'goods' => [],
+        ], $requesterB);
+
+        $permitB->approvals()->where('step_key', '!=', 'security')->update(['status' => 'approved']);
+
+        // Security cabang A tidak boleh menyentuh permit cabang B (web & mobile API).
+        $this->actingAs($guardA)
+            ->post("/permit-requests/{$permitB->id}/ktp-photos", [
+                'photo' => UploadedFile::fake()->image('ktp.jpg'),
+            ])
+            ->assertForbidden();
+        $this->actingAs($guardA, 'sanctum')
+            ->getJson("/api/v1/security/permits/{$permitB->id}")
+            ->assertForbidden();
+
+        // Security cabang B boleh menyelesaikan cek fisik meski company_gate_id != null.
+        $this->actingAs($guardB, 'sanctum')
+            ->getJson("/api/v1/security/permits/{$permitB->id}")
+            ->assertOk();
+        $this->actingAs($guardB)
+            ->post("/permit-requests/{$permitB->id}/ktp-photos", [
+                'photo' => UploadedFile::fake()->image('ktp.jpg'),
+            ])
+            ->assertRedirect();
+        $this->actingAs($guardB)
+            ->post("/permit-requests/{$permitB->id}/complete-security-check")
+            ->assertRedirect();
+        $this->assertSame('completed', $permitB->fresh()->status);
+    }
+
+    public function test_is_goods_permit_accessor_matches_all_goods_activity_types(): void
+    {
+        foreach (['masuk_keluar_barang', 'masuk_barang', 'keluar_barang'] as $type) {
+            $permit = new PermitRequest(['activity_types' => [$type]]);
+            $this->assertTrue($permit->is_goods_permit, "Expected true for {$type}");
+        }
+
+        $nonGoods = new PermitRequest(['activity_types' => ['kerja']]);
+        $this->assertFalse($nonGoods->is_goods_permit);
+    }
 }

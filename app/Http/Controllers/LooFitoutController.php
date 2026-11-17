@@ -52,7 +52,10 @@ class LooFitoutController extends Controller
             'completed' => (clone $query)->where('status', 'completed')->count(),
         ];
 
-        $loos = $query->latest()->paginate(15)->withQueryString()->through(function (Loo $loo) {
+        $paginator = $query->latest()->paginate(15)->withQueryString();
+        $unitCodeMap = $this->unitCodeMapFor($paginator->getCollection());
+
+        $loos = $paginator->through(function (Loo $loo) use ($unitCodeMap) {
             $sections = $loo->sections->keyBy('section_key');
             $pre = $sections->get('fitout_checklist_pre');
             $post = $sections->get('fitout_checklist_post');
@@ -65,7 +68,7 @@ class LooFitoutController extends Controller
                 'loo_number' => $loo->loo_number,
                 'tenant_name' => ($loo->tenant ? $loo->tenant->name : null) ?? $loo->prospective_tenant_name ?? '—',
                 'branch' => $loo->branch ? ['id' => $loo->branch->id, 'name' => $loo->branch->name, 'code' => $loo->branch->code] : null,
-                'unit_code' => implode(', ', $this->unitCodes($loo)) ?: '—',
+                'unit_code' => implode(', ', $this->unitCodes($loo, $unitCodeMap)) ?: '—',
                 'status' => $loo->status,
                 'current_stage' => $loo->current_stage,
                 'checklist_pre' => [
@@ -171,11 +174,9 @@ class LooFitoutController extends Controller
     }
 
     /**
-     * Kode unit gabungan dari section tenant; fallback unit primary.
-     *
-     * @return array<int, string>
+     * @return array<int, int>
      */
-    private function unitCodes(Loo $loo): array
+    private function extractUnitIds(Loo $loo): array
     {
         $section = $loo->sections->firstWhere('section_key', 'manajemen_tenant');
         $data = $section?->data ?? [];
@@ -185,12 +186,59 @@ class LooFitoutController extends Controller
             $ids = [$loo->unit_id];
         }
 
-        $codes = $ids === []
-            ? collect()
-            : Unit::whereIn('id', array_map('intval', $ids))->orderBy('unit_number')->pluck('unit_code');
+        return array_values(array_unique(array_map('intval', $ids)));
+    }
 
-        if ($codes->isNotEmpty()) {
-            return $codes->all();
+    /**
+     * @return array<int, string>
+     */
+    private function unitCodeMapFor(iterable $loos): array
+    {
+        $allIds = [];
+        foreach ($loos as $loo) {
+            foreach ($this->extractUnitIds($loo) as $id) {
+                $allIds[$id] = true;
+            }
+        }
+
+        if ($allIds === []) {
+            return [];
+        }
+
+        return Unit::whereIn('id', array_keys($allIds))
+            ->orderBy('unit_number')
+            ->pluck('unit_code', 'id')
+            ->all();
+    }
+
+    /**
+     * Kode unit gabungan dari section tenant; fallback unit primary.
+     *
+     * @return array<int, string>
+     */
+    private function unitCodes(Loo $loo, ?array $unitCodeMap = null): array
+    {
+        $ids = $this->extractUnitIds($loo);
+
+        if ($unitCodeMap !== null) {
+            $codes = [];
+            foreach ($unitCodeMap as $id => $code) {
+                if (in_array((int) $id, $ids, true)) {
+                    $codes[] = $code;
+                }
+            }
+
+            if ($codes !== []) {
+                return $codes;
+            }
+        } else {
+            $codes = $ids === []
+                ? collect()
+                : Unit::whereIn('id', $ids)->orderBy('unit_number')->pluck('unit_code');
+
+            if ($codes->isNotEmpty()) {
+                return $codes->all();
+            }
         }
 
         return $loo->unit?->unit_code ? [$loo->unit->unit_code] : [];

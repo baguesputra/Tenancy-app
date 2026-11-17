@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\PermitGood;
 use App\Models\PermitKtpPhoto;
 use App\Models\PermitRequest;
 use App\Models\PermitWorker;
 use App\Services\ApprovalService;
+use App\Services\DepartmentResolver;
 use App\Services\NotificationService;
 use App\Services\PermitRequestService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
 class PermitCheckController extends Controller
@@ -20,6 +19,7 @@ class PermitCheckController extends Controller
         private ApprovalService $approvalService,
         private PermitRequestService $permitService,
         private NotificationService $notificationService,
+        private DepartmentResolver $departments,
     ) {}
 
     public function toggleWorker(PermitWorker $worker, Request $request)
@@ -164,8 +164,8 @@ class PermitCheckController extends Controller
         }
 
         $isExhibition = in_array('pameran', $permitRequest->activity_types ?? []);
-        $firstDeptId = self::departmentId($isExhibition ? 'Marketing' : 'Tenancy');
-        $bsDeptId = self::departmentId('Building Service');
+        $firstDeptId = $this->departments->id($isExhibition ? 'marketing' : 'tenancy', $permitRequest->branch_id);
+        $bsDeptId = $this->departments->id('bs', $permitRequest->branch_id);
 
         foreach ([$firstDeptId, $bsDeptId] as $deptId) {
             if ($deptId) {
@@ -183,19 +183,21 @@ class PermitCheckController extends Controller
             ->with('success', 'Pemeriksaan fisik selesai.' . ($hasMismatch ? ' Ada catatan ketidaksesuaian yang ditandai.' : ''));
     }
 
-    private static function departmentId(string $name): ?int
-    {
-        return Cache::remember("dept.id.{$name}", 3600, fn () => Department::where('name', $name)->value('id'));
-    }
-
     private function authorizeSecurityAction(PermitRequest $permit, Request $request)
     {
-        $securityDeptId = self::departmentId('Security');
+        $user = $request->user();
+        $securityDeptId = $this->departments->id('security', $user->branch_id ?? $permit->branch_id);
 
         abort_unless(
-            $request->user()->department_id === $securityDeptId,
+            $securityDeptId && (int) $user->department_id === (int) $securityDeptId,
             403,
             'Hanya staff Security yang bisa melakukan aksi ini.'
+        );
+
+        abort_unless(
+            (int) $permit->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses ke cabang permohonan ini.'
         );
 
         abort_if($permit->status === 'rejected', 403, 'Permohonan ini sudah ditolak.');

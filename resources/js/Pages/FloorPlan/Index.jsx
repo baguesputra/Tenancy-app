@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import useCan from '@/hooks/useCan';
 import Modal from '@/Components/Modal';
 import Button from '@/Components/Form/Button';
 import FileInput from '@/Components/Form/FileInput';
@@ -21,6 +22,7 @@ export default function Index({
     units = [],
     summary = {},
 }) {
+    const { can } = useCan();
     const {
         activeFloor,
         setActiveFloor,
@@ -139,15 +141,19 @@ export default function Index({
                                 </select>
                             )}
 
-                            <button type="button" onClick={openUploadModal} className={secondaryAction}>
-                                <IconUpload className="w-4 h-4" aria-hidden="true" />
-                                Upload Denah
-                            </button>
+                            {can('units.edit') && (
+                                <>
+                                    <button type="button" onClick={openUploadModal} className={secondaryAction}>
+                                        <IconUpload className="w-4 h-4" aria-hidden="true" />
+                                        Upload Denah
+                                    </button>
 
-                            <Link href={`/floor-plans/editor/${activeFloor}`} className={secondaryAction}>
-                                <IconEdit className="w-4 h-4" aria-hidden="true" />
-                                Editor Poligon &amp; CAD
-                            </Link>
+                                    <Link href={`/floor-plans/editor/${activeFloor}`} className={secondaryAction}>
+                                        <IconEdit className="w-4 h-4" aria-hidden="true" />
+                                        Editor Poligon &amp; CAD
+                                    </Link>
+                                </>
+                            )}
                         </div>
                     </div>
 
@@ -293,6 +299,7 @@ export default function Index({
                 <TenantDrawer units={units} />
 
                 {/* Modal Upload Denah Dasar */}
+                {can('units.edit') && (
                 <Modal
                     open={showUploadModal}
                     onClose={() => setShowUploadModal(false)}
@@ -331,6 +338,7 @@ export default function Index({
                         </div>
                     </form>
                 </Modal>
+                )}
             </div>
         </AppLayout>
     );

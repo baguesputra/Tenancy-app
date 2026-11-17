@@ -116,7 +116,9 @@ class PermitRequest extends Model
 
     public function getIsGoodsPermitAttribute(): bool
     {
-        return in_array('masuk_keluar_barang', $this->activity_types ?? []);
+        $types = $this->activity_types ?? [];
+
+        return (bool) array_intersect($types, ['masuk_keluar_barang', 'masuk_barang', 'keluar_barang']);
     }
 
     public function getIsKegiatanAttribute(): bool

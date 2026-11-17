@@ -1320,6 +1320,42 @@ class LooWorkflowTest extends TestCase
                 ->where('attachments.0.url', "/loos/{$loo->id}/attachments/{$attachment->id}"));
     }
 
+    public function test_tenant_role_can_preview_readonly_legalitas_files_only(): void
+    {
+        Storage::fake('public');
+
+        $loo = $this->makeLoo();
+        $legalUser = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit']);
+        $tenantStaff = $this->userWithRole('tenancy_staff', ['loos.view', 'loos.tenant_mgmt_edit']);
+
+        $npwpPath = UploadedFile::fake()->create('npwp.pdf', 10, 'application/pdf')
+            ->store("loos/{$loo->id}/sections", 'public');
+        $nibPath = UploadedFile::fake()->create('nib.pdf', 10, 'application/pdf')
+            ->store("loos/{$loo->id}/sections", 'public');
+        $ktpPath = UploadedFile::fake()->create('ktp.pdf', 10, 'application/pdf')
+            ->store("loos/{$loo->id}/sections", 'public');
+
+        $this->seedSubmitted($loo, 'legalitas', [
+            'entity_name' => 'PT Nusantara',
+            'entity_type' => 'PT',
+            'npwp' => $npwpPath,
+            'nib' => $nibPath,
+            'ktp' => $ktpPath,
+        ], $legalUser);
+
+        $this->actingAs($tenantStaff)
+            ->get("/loos/{$loo->id}/sections/legalitas/file?path=".urlencode($npwpPath))
+            ->assertOk();
+
+        $this->actingAs($tenantStaff)
+            ->get("/loos/{$loo->id}/sections/legalitas/file?path=".urlencode($nibPath))
+            ->assertOk();
+
+        $this->actingAs($tenantStaff)
+            ->get("/loos/{$loo->id}/sections/legalitas/file?path=".urlencode($ktpPath))
+            ->assertNotFound();
+    }
+
     private function userOnBranch(string $roleName, int $branchId, array $permissions): User
     {
         foreach ($permissions as $p) {
