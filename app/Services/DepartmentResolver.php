@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Branch;
 use App\Models\Department;
+use App\Models\User;
+use Illuminate\Support\Collection;
 
 class DepartmentResolver
 {
@@ -15,6 +17,42 @@ class DepartmentResolver
         'finance' => 'Keuangan',
         'engineering' => 'Engineering',
     ];
+
+    /**
+     * Daftar departemen untuk dropdown form: branch-scoped user hanya melihat
+     * departemen milik perusahaannya (`company_gate_id`) atau lokal, sementara
+     * user lintas cabang melihat suffix kode cabang saat nama bertabrakan.
+     */
+    public function optionsForUser(User $user): Collection
+    {
+        $branchesByGate = Branch::whereNotNull('gate_id')
+            ->pluck('code', 'gate_id')
+            ->all();
+
+        $gateId = $user->branch_id
+            ? Branch::whereKey($user->branch_id)->value('gate_id')
+            : null;
+
+        $query = Department::query()->orderBy('name');
+
+        if (! $user->canViewAllBranches() && $gateId) {
+            $query->where(fn ($q) => $q->where('company_gate_id', $gateId)->orWhereNull('company_gate_id'));
+        }
+
+        $departments = $query->get(['id', 'name', 'company_gate_id']);
+        $duplicateNames = $departments->countBy('name')->filter(fn ($c) => $c > 1);
+
+        return $departments->map(function (Department $d) use ($branchesByGate, $duplicateNames) {
+            $suffix = $duplicateNames->has($d->name) && $d->company_gate_id && isset($branchesByGate[$d->company_gate_id])
+                ? " ({$branchesByGate[$d->company_gate_id]})"
+                : '';
+
+            return [
+                'id' => $d->id,
+                'name' => $d->name.$suffix,
+            ];
+        })->values();
+    }
 
     public function id(string $key, ?int $branchId = null): ?int
     {

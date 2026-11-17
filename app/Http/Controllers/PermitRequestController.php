@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Exports\PermitRequestsExport;
 use App\Http\Requests\RevisePermitRequestRequest;
 use App\Http\Requests\StorePermitRequestRequest;
-use App\Models\Department;
 use App\Models\PermitRequest;
 use App\Models\ScannableCode;
 use App\Models\StaticDocument;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\DepartmentResolver;
 use App\Services\PermitRequestService;
 use App\Services\PermitRequestVisibilityService;
 use App\Services\PermitScanWindowService;
@@ -33,9 +33,19 @@ class PermitRequestController extends Controller
         private PermitRequestService $service,
         private TenantScopeService $tenantScope,
         private PermitRequestVisibilityService $visibility,
+        private DepartmentResolver $departments,
     ) {}
 
     private const PRIVILEGED_ROLES = ['manager', 'admin', 'super_admin'];
+
+    private function authorizeTenantBranch(User $user, Tenant $tenant): void
+    {
+        abort_if(
+            $user->branch_id && ! $user->canViewAllBranches() && (int) $tenant->branch_id !== (int) $user->branch_id,
+            403,
+            'Tenant bukan milik cabang Anda.'
+        );
+    }
 
     private function isPameranForm(PermitRequest $permit): bool
     {
@@ -361,6 +371,7 @@ class PermitRequestController extends Controller
         $viewable = $this->tenantScope->viewableCategoryIds($user);
 
         $tenants = Tenant::where('is_active', true)
+            ->when($user->branch_id && ! $user->canViewAllBranches(), fn ($q) => $q->where('branch_id', $user->branch_id))
             ->when(! $isCustomerForm, fn ($q) => $q->whereHas('activeTenancy'))
             ->when($isExhibition, fn ($q) => $q->whereHas('tenantCategory', fn ($c) => $c->where('name', 'Open Counter')))
             ->when(! $isExhibition && $viewable !== null, fn ($q) => $q->whereIn('tenant_category_id', $viewable))
@@ -377,7 +388,7 @@ class PermitRequestController extends Controller
 
         return Inertia::render('PermitRequests/Create', [
             'tenants' => $tenants,
-            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'departments' => $this->departments->optionsForUser($user),
             'isMarketingLocked' => $isExhibition,
             'formMode' => $mode,
             'canChooseMode' => ! $isMarketing,
@@ -398,12 +409,14 @@ class PermitRequestController extends Controller
         if ($isExhibition) {
             $tenant = Tenant::with('tenantCategory')->find($request->tenant_id);
             abort_unless($tenant && $tenant->tenantCategory?->name === 'Open Counter', 403, 'Mode pameran hanya bisa mengajukan untuk tenant Open Counter.');
+            $this->authorizeTenantBranch($user, $tenant);
         } elseif ($isKegiatan || $isParkir) {
             $request->merge(['tenant_id' => $request->tenant_id ?: null]);
             $tenant = Tenant::find($request->tenant_id);
             abort_unless($tenant, 403, 'Mode ini wajib memilih tenant terdaftar.');
+            $this->authorizeTenantBranch($user, $tenant);
             $viewable = $this->tenantScope->viewableCategoryIds($request->user());
-            abort_if(! $tenant || ($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id)), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
+            abort_if($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
         } elseif ($isCustomerForm) {
             $request->merge([
                 'tenant_id' => $request->input('tenant_id') ?: null,
@@ -412,15 +425,19 @@ class PermitRequestController extends Controller
             ]);
             if ($request->tenant_id) {
                 $tenant = Tenant::find($request->tenant_id);
+                abort_if(! $tenant, 403, 'Tenant tidak ditemukan.');
+                $this->authorizeTenantBranch($user, $tenant);
                 $viewable = $this->tenantScope->viewableCategoryIds($user);
-                abort_if(! $tenant || ($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id)), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
+                abort_if($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
             }
         } else {
             $request->merge(['tenant_id' => $request->tenant_id ?: null]);
             if ($request->tenant_id) {
                 $tenant = Tenant::find($request->tenant_id);
+                abort_if(! $tenant, 403, 'Tenant tidak ditemukan.');
+                $this->authorizeTenantBranch($user, $tenant);
                 $viewable = $this->tenantScope->viewableCategoryIds($request->user());
-                abort_if(! $tenant || ($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id)), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
+                abort_if($viewable !== null && ! $viewable->contains((int) $tenant->tenant_category_id), 403, 'Tidak boleh mengajukan untuk tenant kategori ini.');
             }
         }
 
@@ -457,6 +474,7 @@ class PermitRequestController extends Controller
 
         $permitRequest->load(['tenant', 'requestedBy', 'workers', 'goods', 'ktpPhotos', 'accompanyingDepartments', 'approvals.department', 'approvals.approvedBy', 'revisions.revisedBy']);
         $permitRequest->revisions->each(fn ($revision) => $revision->revised_by_name = $revision->revisedBy?->name ?? '—');
+        $user->loadMissing(['department:id,name', 'position:id,name']);
         $permitRequest->currentUserDepartmentId = $user->department_id;
         $permitRequest->can_approve_marketing = strtolower($user->department?->name ?? '') === 'marketing'
             && strtolower($user->position?->name ?? '') === 'manager'
@@ -675,7 +693,7 @@ class PermitRequestController extends Controller
             $goodsRows[] = $g->description.($qty !== '' ? " ({$qty})" : '');
         }
 
-        $tenantPhone = $permitRequest->tenant?->phone ?: ($permitRequest->pic_phone ?: '—');
+        $tenantPhone = $permitRequest->tenant?->company_phone ?: $permitRequest->tenant?->pic_phone ?: ($permitRequest->pic_phone ?: '—');
 
         $pdf = Pdf::loadView('pdf.permit-letter', [
             'permit' => $permitRequest,

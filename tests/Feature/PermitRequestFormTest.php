@@ -5,12 +5,14 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\PermitRequest;
+use App\Models\Position;
 use App\Models\ProductCategory;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Models\TenantCategory;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\PermitRequestService;
 use Carbon\Carbon;
 use Database\Seeders\DepartmentSeeder;
@@ -468,5 +470,82 @@ class PermitRequestFormTest extends TestCase
 
         $nonGoods = new PermitRequest(['activity_types' => ['kerja']]);
         $this->assertFalse($nonGoods->is_goods_permit);
+    }
+
+    public function test_branch_scoped_staff_cannot_submit_permit_for_other_branch_tenant(): void
+    {
+        $staff = $this->makeUser();
+        $otherBranch = Branch::create(['code' => 'OTH', 'name' => 'Cabang Lain', 'is_active' => true]);
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Retail']);
+        $otherUnit = Unit::create([
+            'branch_id' => $otherBranch->id, 'floor' => 'GF',
+            'unit_number' => '88', 'unit_code' => 'GF-88', 'is_active' => true,
+        ]);
+        $otherTenant = Tenant::create([
+            'name' => 'Tenant Cabang Lain', 'branch_id' => $otherBranch->id,
+            'tenant_category_id' => $cat->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        Tenancy::create([
+            'unit_id' => $otherUnit->id, 'tenant_id' => $otherTenant->id,
+            'status' => 'active', 'start_date' => Carbon::today()->toDateString(),
+        ]);
+
+        $this->actingAs($staff)
+            ->get('/permit-requests/create')
+            ->assertOk()
+            ->assertDontSee('Tenant Cabang Lain');
+
+        $this->actingAs($staff)
+            ->post('/permit-requests', [
+                'tenant_id' => $otherTenant->id,
+                'activity_types' => ['kerja'],
+                'request_date' => Carbon::today()->toDateString(),
+                'work_start_date' => Carbon::today()->toDateString(),
+                'work_end_date' => Carbon::today()->toDateString(),
+                'worker_count' => 1,
+                'goods' => [],
+            ])
+            ->assertForbidden();
+    }
+
+    public function test_permit_show_and_pdf_work_for_manager_without_lazy_load_errors(): void
+    {
+        $manager = $this->makeUser(['manager']);
+        $mktDept = Department::firstOrCreate(['name' => 'Marketing']);
+        $mgrPos = Position::create(['name' => 'Manager']);
+        $manager->update(['department_id' => $mktDept->id, 'position_id' => $mgrPos->id]);
+
+        $payload = $this->payload();
+        Tenant::whereKey($payload['tenant_id'])->update(['company_phone' => '0511-999888']);
+        $permit = app(PermitRequestService::class)->create($payload, $manager);
+
+        $this->actingAs($manager->fresh())
+            ->get("/permit-requests/{$permit->id}")
+            ->assertOk();
+
+        $this->actingAs($manager->fresh())
+            ->get("/permit-requests/{$permit->id}/pdf")
+            ->assertOk();
+    }
+
+    public function test_notification_service_skips_inactive_users(): void
+    {
+        $branch = Branch::firstOrCreate(['code' => 'TST'], ['name' => 'Cabang Test']);
+        $dept = Department::firstOrCreate(['name' => 'Tenancy']);
+
+        $activeUser = User::create([
+            'name' => 'Aktif', 'email' => 'active-n@t.id', 'employee_number' => 'AN-1',
+            'branch_id' => $branch->id, 'department_id' => $dept->id, 'is_active' => true, 'password' => bcrypt('x'),
+        ]);
+        $inactiveUser = User::create([
+            'name' => 'Nonaktif', 'email' => 'inactive-n@t.id', 'employee_number' => 'IN-1',
+            'branch_id' => $branch->id, 'department_id' => $dept->id, 'is_active' => false, 'password' => bcrypt('x'),
+        ]);
+
+        app(NotificationService::class)->notifyDepartment($dept->id, 'Tes', 'Isi pesan', '/dashboard');
+
+        $this->assertDatabaseHas('notifications', ['notifiable_id' => $activeUser->id]);
+        $this->assertDatabaseMissing('notifications', ['notifiable_id' => $inactiveUser->id]);
     }
 }

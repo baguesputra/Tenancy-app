@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
-use App\Models\Department;
 use App\Models\Unit;
 use App\Models\UnitAssignment;
 use App\Services\BranchScopeService;
+use App\Services\DepartmentResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
@@ -15,7 +15,10 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class UnitController extends Controller
 {
-    public function __construct(private BranchScopeService $branchScope) {}
+    public function __construct(
+        private BranchScopeService $branchScope,
+        private DepartmentResolver $departments,
+    ) {}
 
     public function index(Request $request)
     {
@@ -125,7 +128,7 @@ class UnitController extends Controller
             'floors' => $floors,
             'blocks' => $blocks,
             'unitNumbers' => $unitNumbers,
-            'departments' => Department::orderBy('name')->get(['id', 'name']),
+            'departments' => $this->departments->optionsForUser($request->user()),
             'branches' => $request->user()->canViewAllBranches() ? Branch::orderBy('name')->get(['id', 'name']) : [],
             'canPickBranch' => $request->user()->canViewAllBranches(),
         ]);

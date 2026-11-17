@@ -82,7 +82,7 @@ class UnitQrController extends Controller
             }
         }
 
-        return \Cache::remember('unit-qr-logos.'.md5(implode('|', $paths)), 3600, function () use ($units, $paths) {
+        return \Cache::remember('unit-qr-logos.'.md5((string) json_encode($paths)), 3600, function () use ($units, $paths) {
             $out = [];
             foreach ($units as $unit) {
                 $path = $paths[$unit->id] ?? null;

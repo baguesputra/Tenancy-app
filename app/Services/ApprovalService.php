@@ -73,6 +73,8 @@ class ApprovalService
 
     private function authorizeUserForStep(Approval $approval, User $user): void
     {
+        $user->loadMissing(['department:id,name', 'position:id,name']);
+
         if ($approval->approvable instanceof PermitRequest
             && in_array('customer_form', $approval->approvable->activity_types ?? [], true)
             && (strtolower($approval->step_key) !== 'tenancy'

@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\ChecklistItem;
+use App\Models\ChecklistSection;
+use App\Models\ChecklistTemplate;
 use App\Models\Loo;
 use App\Models\ProductCategory;
 use App\Models\Tenant;
@@ -11,6 +14,9 @@ use App\Models\Unit;
 use App\Models\UnitGroup;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -244,5 +250,90 @@ class UnitFlexibilityTest extends TestCase
 
         $this->get($group->scanUrl)
             ->assertRedirect(route('login'));
+    }
+
+    public function test_staff_can_scan_unit_group_qr_directly_and_cross_branch_scan_is_blocked(): void
+    {
+        $staff = $this->userWithPermissions(['sidak.manage', 'sidak.view', 'sidak.answer']);
+
+        $pc = ProductCategory::firstOrCreate(['name' => 'F&B']);
+        $template = ChecklistTemplate::create(['name' => 'Checklist F&B', 'is_active' => true]);
+        $template->productCategories()->attach($pc->id);
+        $section = ChecklistSection::create(['checklist_template_id' => $template->id, 'name' => 'Kebersihan', 'order' => 1]);
+        ChecklistItem::create([
+            'checklist_section_id' => $section->id,
+            'label' => 'Bersih',
+            'type' => 'binary_choice',
+            'option_positive' => 'Sesuai',
+            'option_negative' => 'Tidak Sesuai',
+            'order' => 1,
+        ]);
+
+        $tc = TenantCategory::firstOrCreate(['name' => 'Retail']);
+        $tenantA = Tenant::create([
+            'name' => 'Tenant Grup A', 'branch_id' => $this->branch->id,
+            'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        $u1 = $this->unit('10');
+        $groupA = UnitGroup::create(['branch_id' => $this->branch->id, 'name' => 'Area A']);
+        $groupA->units()->sync([$u1->id => ['is_primary' => true]]);
+        $tenantA->tenancies()->create([
+            'unit_id' => $u1->id, 'unit_group_id' => $groupA->id,
+            'status' => 'active', 'start_date' => '2026-01-01',
+        ]);
+
+        $this->actingAs($staff)
+            ->get($groupA->scanUrl)
+            ->assertRedirect();
+
+        $otherBranch = Branch::create(['code' => 'OTH', 'name' => 'Cabang Lain', 'is_active' => true]);
+        $otherUnit = Unit::create([
+            'branch_id' => $otherBranch->id, 'floor' => 'GF', 'unit_number' => '99',
+            'unit_code' => 'GF-99', 'usage_type' => 'tenant', 'is_active' => true,
+        ]);
+        $otherTenant = Tenant::create([
+            'name' => 'Tenant B', 'branch_id' => $otherBranch->id,
+            'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        $otherGroup = UnitGroup::create(['branch_id' => $otherBranch->id, 'name' => 'Area B']);
+        $otherGroup->units()->sync([$otherUnit->id => ['is_primary' => true]]);
+        $otherTenant->tenancies()->create([
+            'unit_id' => $otherUnit->id, 'unit_group_id' => $otherGroup->id,
+            'status' => 'active', 'start_date' => '2026-01-01',
+        ]);
+
+        $this->actingAs($staff)->get($otherUnit->scanUrl)->assertForbidden();
+        $this->actingAs($staff)->get($otherGroup->scanUrl)->assertForbidden();
+    }
+
+    public function test_unit_qr_logo_cache_distinguishes_units_with_same_logo_path(): void
+    {
+        Storage::fake('public');
+        Cache::flush();
+
+        $user = $this->userWithPermissions(['units.view']);
+        $logoPath = UploadedFile::fake()->image('brand.png', 20, 20)->store('tenant-logos', 'public');
+        $tc = TenantCategory::firstOrCreate(['name' => 'Retail']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'F&B']);
+        $tenant = Tenant::create([
+            'name' => 'Brand Kembar', 'branch_id' => $this->branch->id,
+            'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id,
+            'logo_path' => $logoPath, 'is_active' => true,
+        ]);
+
+        $u1 = $this->unit('21');
+        $u2 = $this->unit('22');
+        $tenant->tenancies()->create(['unit_id' => $u1->id, 'status' => 'active', 'start_date' => '2026-01-01']);
+        $tenant->tenancies()->create(['unit_id' => $u2->id, 'status' => 'active', 'start_date' => '2026-01-01']);
+
+        $this->actingAs($user)->get("/units/{$u1->id}/qr")->assertOk();
+        $this->actingAs($user)->get("/units/{$u2->id}/qr")->assertOk();
+
+        $key1 = 'unit-qr-logos.'.md5((string) json_encode([$u1->id => $logoPath]));
+        $key2 = 'unit-qr-logos.'.md5((string) json_encode([$u2->id => $logoPath]));
+
+        $this->assertNotSame($key1, $key2);
+        $this->assertArrayHasKey($u1->id, Cache::get($key1));
+        $this->assertArrayHasKey($u2->id, Cache::get($key2));
     }
 }

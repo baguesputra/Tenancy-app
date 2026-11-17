@@ -39,8 +39,8 @@ class ScanController extends Controller
             // Dokumen publik: bisa dibuka siapa pun pemegang QR, tanpa login.
             PermitRequest::class => $this->handlePermit($model, $scanWindow),
             Inspection::class => $this->handleInspection($model, $token, $findingService),
-            Unit::class => $this->handleUnit($model, $webUser, $request, $sessions, $inspections),
-            UnitGroup::class => $this->handleUnitGroup($model, $webUser, $request, $sessions, $inspections),
+            Unit::class => $this->handleUnit($model, $token, $webUser, $request, $sessions, $inspections),
+            UnitGroup::class => $this->handleUnitGroup($model, $token, $webUser, $request, $sessions, $inspections),
             default => abort(400, 'Unsupported scannable type'),
         };
     }
@@ -158,22 +158,29 @@ class ScanController extends Controller
 
     private function handleUnit(
         Unit $unit,
+        string $token,
         $webUser,
         Request $request,
         InspectionSessionService $sessions,
         InspectionService $inspections,
     ) {
-        $unit->loadMissing('activeTenancy.tenant');
-
         // QR unit hanya untuk operasional staff — guest diarahkan ke login staff.
         if (! $webUser) {
-            $request->session()->put('scan_redirect_token', $unit->scannableCode->token);
+            $request->session()->put('scan_redirect_token', $token);
 
             return redirect()->route('login');
         }
 
         if ($webUser->can('sidak.manage')) {
-            $tenancy = $unit->activeTenancy;
+            abort_unless(
+                (int) $unit->branch_id === (int) $webUser->branch_id || $webUser->canViewAllBranches(),
+                403,
+                'Unit ini bukan milik cabang Anda.'
+            );
+
+            $unit->loadMissing(['activeTenancy.tenant', 'group.activeTenancy.tenant']);
+            $tenancy = $unit->activeTenancy
+                ?? $unit->group->first(fn (UnitGroup $g): bool => $g->activeTenancy !== null)?->activeTenancy;
             abort_unless($tenancy && $tenancy->tenant, 404, 'Unit kosong, tidak ada tenant aktif.');
 
             return $this->startInspection($tenancy->tenant, $webUser, $sessions, $inspections);
@@ -188,18 +195,26 @@ class ScanController extends Controller
      */
     private function handleUnitGroup(
         UnitGroup $group,
+        string $token,
         $webUser,
         Request $request,
         InspectionSessionService $sessions,
         InspectionService $inspections,
     ) {
         if (! $webUser) {
-            $request->session()->put('scan_redirect_token', $group->scannableCode->token);
+            $request->session()->put('scan_redirect_token', $token);
 
             return redirect()->route('login');
         }
 
         if ($webUser->can('sidak.manage')) {
+            abort_unless(
+                (int) $group->branch_id === (int) $webUser->branch_id || $webUser->canViewAllBranches(),
+                403,
+                'Area gabungan ini bukan milik cabang Anda.'
+            );
+
+            $group->loadMissing('activeTenancy.tenant');
             $tenancy = $group->activeTenancy;
 
             if (! $tenancy || ! $tenancy->tenant) {

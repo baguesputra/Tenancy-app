@@ -535,11 +535,22 @@ class LooController extends Controller
         $this->authorizeAccess($loo, $request);
         abort_unless($this->headerEditable($loo), 422, 'Hanya LOO yang masih tahap pengisian divisi yang bisa dihapus.');
 
+        $loo->load('attachments');
+
         foreach ($this->fileColumns() as $column) {
             if ($loo->{$column}) {
                 Storage::disk('local')->delete($loo->{$column});
             }
         }
+
+        foreach ($loo->attachments as $attachment) {
+            if ($attachment->path) {
+                Storage::disk('local')->delete($attachment->path);
+            }
+        }
+
+        Storage::disk('local')->deleteDirectory("loos/{$loo->id}");
+        Storage::disk('public')->deleteDirectory("loos/{$loo->id}");
 
         $loo->delete();
 
@@ -552,6 +563,7 @@ class LooController extends Controller
 
         $recipients = User::query()
             ->where('id', '!=', $creator->id)
+            ->where('is_active', true)
             ->where(fn ($q) => $q
                 ->whereHas('roles', fn ($r) => $r->whereHas('permissions', fn ($p) => $p->where('name', 'loos.view')))
                 ->orWhereHas('permissions', fn ($p) => $p->where('name', 'loos.view'))

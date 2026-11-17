@@ -323,7 +323,7 @@ Route::middleware('auth')->group(function () {
         $notifiable->notifications()->where('id', $id)->update(['read_at' => now()]);
 
         return back();
-    })->name('notifications.read')->withoutMiddleware('auth');
+    })->name('notifications.read');
 });
 
 Route::middleware('throttle:30,1')->get('/scan/{token}', ScanController::class)->name('scan.resolve');

@@ -101,13 +101,19 @@ class TenancyController extends Controller
 
         $validated = $this->validateTenancy($request);
 
-        if ($request->hasFile('contract_document')) {
-            if ($tenancy->contract_document_path) {
-                \Storage::disk('public')->delete($tenancy->contract_document_path);
+        foreach ([
+            'contract_document' => ['dir' => 'tenancy-contracts', 'column' => 'contract_document_path'],
+            'sp_file' => ['dir' => 'tenancy-sp', 'column' => 'sp_file_path'],
+        ] as $input => $meta) {
+            if ($request->hasFile($input)) {
+                if ($tenancy->{$meta['column']}) {
+                    \Storage::disk('public')->delete($tenancy->{$meta['column']});
+                }
+                $validated[$meta['column']] = $request->file($input)->store($meta['dir'], 'public');
+            } else {
+                unset($validated[$meta['column']]);
             }
-            $validated['contract_document_path'] = $request->file('contract_document')->store('tenancy-contracts', 'public');
-        } else {
-            unset($validated['contract_document_path']);
+            unset($validated[$input]);
         }
 
         $tenancy->update($validated);
@@ -187,12 +193,6 @@ class TenancyController extends Controller
             'sp_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'notes' => 'nullable|string',
         ]);
-
-        if ($request->hasFile('sp_file')) {
-            $validated['sp_file_path'] = $request->file('sp_file')->store('tenancy-sp', 'public');
-        } else {
-            unset($validated['sp_file']);
-        }
 
         $unit = Unit::find($validated['unit_id']);
         $tenant = Tenant::find($validated['tenant_id']);
