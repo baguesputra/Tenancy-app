@@ -475,11 +475,11 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                                     <img
                                         src={tenant.logo_url}
                                         alt={`Logo ${tenant.name}`}
-                                        className="w-[120px] h-[120px] shrink-0 rounded-2xl border border-white/20 bg-white p-2.5 object-contain"
+                                        className="w-24 h-24 shrink-0 rounded-2xl border border-white/20 bg-white p-2.5 object-contain"
                                     />
                                 ) : (
                                     <div
-                                        className="flex w-[120px] h-[120px] shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-3xl font-bold text-white"
+                                        className="flex w-24 h-24 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-2xl font-bold text-white"
                                         aria-hidden="true"
                                     >
                                         {initials(tenant.name)}
@@ -565,22 +565,22 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                             </div>
 
                             {/* Right: QR button + Kelola master */}
-                            <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-end">
+                            <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-stretch">
                                 {unitQr && (
                                     <button
                                         type="button"
                                         onClick={() => setQrModalOpen(true)}
-                                        className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
+                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
                                     >
-                                        <IconQrCode className="w-4 h-4" />
+                                        <IconQrCode className="h-4 w-4" />
                                         QR Unit
                                     </button>
                                 )}
                                 <Link
                                     href={`/tenants?search=${encodeURIComponent(tenant.name)}`}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
+                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
                                 >
-                                    <IconEdit className="w-3.5 h-3.5" />
+                                    <IconEdit className="h-4 w-4" />
                                     Kelola master
                                 </Link>
                             </div>
