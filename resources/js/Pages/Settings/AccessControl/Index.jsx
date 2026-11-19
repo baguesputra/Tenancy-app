@@ -12,6 +12,8 @@ import SlideOver from '@/Components/SlideOver';
 import PageHeader from '@/Components/Settings/PageHeader';
 import StatTiles from '@/Components/Settings/StatTiles';
 import { IconEdit } from '@/Components/Icons';
+import { getRoleLabel, getRoleCode, getRoleDescription } from '@/utils/roles';
+import { getPermissionLabel } from '@/utils/permissions';
 
 export default function Index({ roles = [], permissions = [], groups = [], authRoles = [], protectedPermissions = [], tenantCategories = [], masterScopes = {} }) {
     const { errors } = usePage().props;
@@ -28,7 +30,12 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
     const panelRole = roles.find((r) => r.id === panelRoleId) ?? null;
 
-    const filteredRoles = roles.filter((r) => r.name.toLowerCase().includes(searchText.trim().toLowerCase()));
+    const filteredRoles = roles.filter((r) => {
+        const query = searchText.trim().toLowerCase();
+        if (!query) return true;
+        return [r.name, getRoleCode(r.name), getRoleLabel(r.name), getRoleDescription(r.name)]
+            .some((text) => text.toLowerCase().includes(query));
+    });
 
     const roleModules = (role) => {
         const labels = [];
@@ -132,7 +139,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
     const q = panelSearch.trim().toLowerCase();
     const visibleGroups = groups
-        .map((g) => ({ ...g, permissions: g.permissions.filter((p) => p.toLowerCase().includes(q)) }))
+        .map((g) => ({ ...g, permissions: g.permissions.filter((p) => p.toLowerCase().includes(q) || getPermissionLabel(p).toLowerCase().includes(q)) }))
         .filter((g) => g.permissions.length > 0);
 
     const selectedCount = selected.length;
@@ -192,9 +199,12 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                 <td className="px-5 py-3.5">
                                     <span className="block min-w-0">
                                         <span className="flex items-center gap-2 font-medium text-gray-900">
-                                            <span className="truncate">{role.name}</span>
+                                            <span className="truncate">{getRoleLabel(role.name)}</span>
                                             {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Role Anda</span>}
                                         </span>
+                                        {getRoleDescription(role.name) && (
+                                            <span className="block text-xs text-gray-500 mt-0.5">{getRoleDescription(role.name)}</span>
+                                        )}
                                         <span className="block text-xs text-gray-400 truncate mt-0.5">{role.users_count ?? 0} user</span>
                                     </span>
                                 </td>
@@ -244,10 +254,13 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="flex-1 min-w-0">
-                                    <p className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-                                        <span className="truncate">{role.name}</span>
+                                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-900">
+                                        <span className="truncate">{getRoleLabel(role.name)}</span>
                                         {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Role Anda</span>}
                                     </p>
+                                    {getRoleDescription(role.name) && (
+                                        <p className="text-xs text-gray-500 mt-0.5">{getRoleDescription(role.name)}</p>
+                                    )}
                                     <p className="text-xs text-gray-400 truncate mt-0.5">{role.users_count ?? 0} user · {role.permissions.length} akses</p>
                                 </div>
                                 <Badge color="gray" size="sm">{role.permissions.length}</Badge>
@@ -265,7 +278,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                     open={!!panelRole}
                     onClose={closePanel}
                     title="Hak Akses"
-                    subtitle={panelRole?.name}
+                    subtitle={panelRole ? getRoleLabel(panelRole.name) : ''}
                     icon={<IconEdit className="w-4 h-4" />}
                     footer={
                         <div className="flex gap-2">
@@ -286,8 +299,13 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                         <>
                             <div className="rounded-xl border border-[#E2E5EA] bg-white p-4 mb-3 shadow-sm">
                                 <p className="text-xs text-gray-500">Role</p>
-                                <p className="mt-1 text-base font-semibold text-gray-900 truncate">{panelRole.name}</p>
-                                <p className="text-xs text-gray-500 mt-0.5">{panelRole.users_count ?? 0} user · {selectedCount}/{permissions.length} akses dipilih</p>
+                                <div className="mt-1 flex flex-wrap items-center gap-2">
+                                    <p className="text-base font-semibold text-gray-900 truncate">{getRoleLabel(panelRole.name)}</p>
+                                </div>
+                                {getRoleDescription(panelRole.name) && (
+                                    <p className="text-xs text-gray-600 mt-1">{getRoleDescription(panelRole.name)}</p>
+                                )}
+                                <p className="text-xs text-gray-500 mt-1">{panelRole.users_count ?? 0} user · {selectedCount}/{permissions.length} akses dipilih</p>
                             </div>
 
                             {errors.permissions && (
@@ -298,7 +316,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
                             {isSelfRole && (
                                 <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 mb-3">
-                                    Ini role Anda sendiri — permission kunci tidak bisa dicabut demi keamanan.
+                                    Ini role Anda sendiri. Permission kunci tidak bisa dicabut demi keamanan.
                                 </p>
                             )}
 
@@ -405,7 +423,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                         key={group.key}
                                         variant="drawer"
                                         title={`${group.label} (${picked}/${group.permissions.length})`}
-                                        description={hasLocked ? 'Sebagian dikunci — role Anda sendiri' : null}
+                                        description={hasLocked ? 'Sebagian dikunci (role Anda sendiri)' : null}
                                         collapsible
                                         expanded={expanded}
                                         onToggle={() => setCollapsed((prev) => ({ ...prev, [group.key]: expanded }))}
@@ -421,9 +439,9 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                         </div>
                                         <div className="space-y-1">
                                             {group.permissions.map((perm) => (
-                                                <div key={perm} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 ${isLocked(perm) ? 'bg-amber-50/60' : 'hover:bg-slate-50'}`}>
+                                                <div key={perm} className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 ${isLocked(perm) ? 'bg-amber-50/60' : 'hover:bg-slate-50'}`} title={perm}>
                                                     <Checkbox
-                                                        label={perm}
+                                                        label={getPermissionLabel(perm)}
                                                         checked={selected.includes(perm)}
                                                         disabled={isLocked(perm)}
                                                         onChange={() => togglePermission(perm)}

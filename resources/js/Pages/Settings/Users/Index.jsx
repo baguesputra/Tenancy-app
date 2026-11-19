@@ -17,16 +17,11 @@ import StatTiles from '@/Components/Settings/StatTiles';
 import { IconPlus, IconEdit, IconTrash, IconRefresh } from '@/Components/Icons';
 
 import initials from '@/utils/initials';
+import { getRoleLabel, getRoleDescription, getRoleColor } from '@/utils/roles';
 const randomPassword = (length = 12) => {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
     const bytes = crypto.getRandomValues(new Uint8Array(length));
     return Array.from(bytes, (b) => chars[b % chars.length]).join('');
-};
-const roleColor = (role) => {
-    if (role === 'super_admin' || role === 'admin') return 'red';
-    if (role === 'manager') return 'blue';
-    if (role?.endsWith('_staff')) return 'green';
-    return 'gray';
 };
 
 const branchGate = (branches, branchId) => branches.find((b) => String(b.id) === String(branchId))?.gate_id ?? null;
@@ -205,7 +200,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                         </div>
                         <SelectInput value={filters.role ?? ''} onChange={(e) => updateFilter('role', e.target.value)} aria-label="Filter role">
                             <option value="">Semua Role</option>
-                            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                            {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
                         </SelectInput>
                         <SelectInput value={filters.branch_id ?? ''} onChange={(e) => updateFilter('branch_id', e.target.value)} aria-label="Filter cabang">
                             <option value="">Semua Cabang</option>
@@ -261,7 +256,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 </div>
                             </td>
                             <td className="px-5 py-3.5">
-                                <Badge color={roleColor(user.roles[0]?.name)}>{user.roles[0]?.name ?? '—'}</Badge>
+                                <Badge color={getRoleColor(user.roles[0]?.name)}>{getRoleLabel(user.roles[0]?.name)}</Badge>
                             </td>
                             <td className="px-5 py-3.5">
                                 <span className="block text-sm text-gray-700">{user.department?.name ?? '—'}</span>
@@ -313,7 +308,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                     </p>
                                     <p className="text-xs text-gray-400 truncate font-mono">{user.employee_number}</p>
                                 </div>
-                                <Badge color={roleColor(user.roles[0]?.name)} size="sm">{user.roles[0]?.name ?? '—'}</Badge>
+                                <Badge color={getRoleColor(user.roles[0]?.name)} size="sm">{getRoleLabel(user.roles[0]?.name)}</Badge>
                             </div>
                             <p className="text-xs text-gray-500 mt-2 truncate">
                                 {[user.branch?.company_name, user.department?.name, user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'} · {user.branch?.name ?? '—'}
@@ -375,7 +370,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                     <p className="text-base font-semibold text-gray-900 truncate">{data.name?.trim() || panel?.user?.name || 'User baru'}</p>
                                     <p className="text-xs text-gray-500 mt-0.5 truncate font-mono">{data.employee_number || 'NIP belum diisi'}</p>
                                     <div className="mt-1.5">
-                                        {data.role ? <Badge color={roleColor(data.role)}>{data.role}</Badge> : <Badge color="gray">Role belum dipilih</Badge>}
+                                        {data.role ? <Badge color={getRoleColor(data.role)}>{getRoleLabel(data.role)}</Badge> : <Badge color="gray">Role belum dipilih</Badge>}
                                     </div>
                                 </div>
                             </div>
@@ -441,10 +436,10 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                     </SelectInput>
                                 </FormField>
                             </div>
-                            <FormField compact label="Role" error={errors.role} required>
+                            <FormField compact label="Role" error={errors.role} hint={data.role ? getRoleDescription(data.role) : 'Pilih sesuai fungsi kerja user'} required>
                                 <SelectInput value={data.role} onChange={(e) => setData('role', e.target.value)}>
                                     <option value="">Pilih...</option>
-                                    {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                                    {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
                                 </SelectInput>
                             </FormField>
                         </FormSection>
@@ -453,10 +448,10 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
 
                         {panel?.type === 'edit' && panel.user?.gate_id && (
                             <FormSection variant="drawer" title="Hak Akses" description="Hanya role yang bisa diubah">
-                                <FormField compact label="Role" error={errors.role} required>
+                                <FormField compact label="Role" error={errors.role} hint={data.role ? getRoleDescription(data.role) : 'Pilih sesuai fungsi kerja user'} required>
                                     <SelectInput value={data.role} onChange={(e) => setData('role', e.target.value)}>
                                         <option value="">Pilih...</option>
-                                        {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                                        {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
                                     </SelectInput>
                                 </FormField>
                             </FormSection>
@@ -517,7 +512,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                 >
                     <ConfirmRow label="Nama" value={confirmDelete?.name} />
                     <ConfirmRow label="NIP" value={confirmDelete?.employee_number} />
-                    <ConfirmRow label="Role" value={confirmDelete?.roles?.[0]?.name} />
+                    <ConfirmRow label="Role" value={getRoleLabel(confirmDelete?.roles?.[0]?.name)} />
                 </ConfirmModal>
             </div>
         </SettingsLayout>

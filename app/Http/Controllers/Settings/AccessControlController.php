@@ -19,10 +19,12 @@ class AccessControlController extends Controller
         'units' => 'Unit',
         'tenancies' => 'Kontrak / Tenancy',
         'categories' => 'Kategori',
+        'loos' => 'LOO & Fit Out',
         'sidak' => 'Sidak',
         'permits' => 'Surat Izin',
         'users' => 'User',
         'settings' => 'Pengaturan',
+        'gate' => 'Sinkronisasi Gate',
         'other' => 'Lainnya',
     ];
 
