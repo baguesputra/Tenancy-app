@@ -5,6 +5,7 @@ import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import { IconCheck, IconChevronDown, IconLock } from '@/Components/Icons';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
+import PreHandoverForm from '@/Components/Loo/PreHandoverForm';
 import { formatDateTimeShortID } from '@/utils/format';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
 
@@ -18,8 +19,8 @@ const STEPS = [
         phase: 'pengukuran_ulang',
         sectionKey: 'pre_handover',
         railLabel: 'Pengukuran Ulang',
-        title: 'Pengukuran Ulang',
-        description: 'Unggah Berita Acara Pengukuran Ulang, lalu Berita Acara Serah Terima Ruangan setelah yang pertama tersimpan.',
+        title: 'Form Pengukuran Ulang',
+        description: 'Isi data pengukuran ulang ruang, kondisi ruang, dan foto dokumentasi. Setelah disubmit, 2 dokumen Word akan muncul untuk diunduh.',
         emptyMessage: 'Section ini baru dapat diisi saat LOO mencapai stage Pengukuran Ulang.',
         readOnlyNotice: 'Mode lihat saja — section ini hanya bisa diisi oleh tim Tenant Management.',
     },
@@ -49,6 +50,7 @@ const STATUS_LABELS = {
     draft: 'Draft',
     pengisian_divisi: 'Pengisian Divisi',
     pengukuran_ulang: 'Pengukuran Ulang',
+    penyesuaian_harga: 'Penyesuaian Harga',
     sebelum_fitout: 'Sebelum Fitout',
     setelah_fitout: 'Setelah Fitout',
     completed: 'Selesai',
@@ -195,6 +197,8 @@ function ChecklistPanel({
     loo,
     submitting,
     onSubmit,
+    priceAdjustment = null,
+    preHandoverDefaults = {},
     headerBadges = null,
     footer = null,
     jumpToDept,
@@ -249,18 +253,30 @@ function ChecklistPanel({
                         </div>
                     )}
                     <DeptProgressRow rows={deptRows} editableDepartments={editableDepartments} />
-                    <LooSectionForm
-                        key={step.key}
-                        looId={loo.id}
-                        sectionKey={step.sectionKey}
-                        config={config}
-                        section={section}
-                        options={{}}
-                        submitting={submitting}
-                        readOnly={Boolean(readOnlyNotice)}
-                        editableDepartments={editableDepartments}
-                        onSubmit={onSubmit}
-                    />
+                    {step.key === 'pre_handover' ? (
+                        <PreHandoverForm
+                            looId={loo.id}
+                            section={section}
+                            defaults={preHandoverDefaults}
+                            priceAdjustment={priceAdjustment}
+                            submitting={submitting}
+                            readOnly={Boolean(readOnlyNotice)}
+                            onSubmit={onSubmit}
+                        />
+                    ) : (
+                        <LooSectionForm
+                            key={step.key}
+                            looId={loo.id}
+                            sectionKey={step.sectionKey}
+                            config={config}
+                            section={section}
+                            options={{}}
+                            submitting={submitting}
+                            readOnly={Boolean(readOnlyNotice)}
+                            editableDepartments={editableDepartments}
+                            onSubmit={onSubmit}
+                        />
+                    )}
                     {footer}
                 </>
             )}
@@ -277,6 +293,8 @@ export default function FitoutChecklist({
     postConfig = null,
     preHandoverConfig = null,
     progress = null,
+    priceAdjustment = null,
+    preHandoverDefaults = {},
     canEditPre = false,
     canEditPost = false,
     canEditPreHandover = false,
@@ -302,7 +320,11 @@ export default function FitoutChecklist({
 
     // Prasyarat satu langkah = langkah sebelumnya; untuk langkah pertama,
     // fase pipeline sebelum Pengukuran Ulang (Pengisian Divisi).
+    // Bila penyesuaian harga sedang tertunda, Sebelum Fitout menunggu Accounting.
     const prerequisiteFor = (key) => {
+        if (key === 'pre' && priceAdjustment?.required) {
+            return 'Penyesuaian Harga oleh Accounting';
+        }
         const i = STEPS.findIndex((s) => s.key === key);
         return i <= 0 ? phaseLabel('pengisian_divisi') : STEPS[i - 1].railLabel;
     };
@@ -499,6 +521,44 @@ export default function FitoutChecklist({
 
                 <KpiStrip items={kpis} />
 
+                {priceAdjustment?.required && (
+                    <div
+                        role="status"
+                        className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                        <div className="text-xs text-amber-900">
+                            <p className="font-semibold">Menunggu Penyesuaian Harga oleh Accounting</p>
+                            <p className="mt-0.5">
+                                {priceAdjustment.initial_area !== null ? (
+                                    <>
+                                        Luas berubah dari <span className="font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> menjadi{' '}
+                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>.
+                                    </>
+                                ) : (
+                                    <>
+                                        Luas hasil pengukuran ulang tercatat <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
+                                    </>
+                                )}{' '}
+                                Tahap Sebelum Fitout baru dapat dilanjutkan setelah Accounting meninjau dan mengonfirmasi penyesuaian harga.
+                            </p>
+                        </div>
+                        {priceAdjustment.can_confirm && (
+                            <Link href={`/loos/${loo.id}`} className="shrink-0">
+                                <Button variant="warning" size="sm">Buka Tab Accounting</Button>
+                            </Link>
+                        )}
+                    </div>
+                )}
+
+                {priceAdjustment?.confirmed && !priceAdjustment?.required && (
+                    <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+                        <span className="font-semibold">Penyesuaian harga dikonfirmasi:</span>{' '}
+                        luas final <span className="font-semibold tabular-nums">{priceAdjustment.confirmed_area} m²</span>
+                        {priceAdjustment.confirmed_by ? ` oleh ${priceAdjustment.confirmed_by}` : ''}
+                        {priceAdjustment.confirmed_at ? ` pada ${formatDateTimeShortID(priceAdjustment.confirmed_at)}` : ''}.
+                    </div>
+                )}
+
                 <StepRail
                     steps={STEPS}
                     activeKey={activeTab}
@@ -522,6 +582,8 @@ export default function FitoutChecklist({
                     loo={loo}
                     submitting={submitting}
                     onSubmit={(args, submit) => submitSection(args, submit, activeStep.sectionKey)}
+                    priceAdjustment={priceAdjustment}
+                    preHandoverDefaults={preHandoverDefaults}
                     headerBadges={activeTab === 'post' && gmApprovedPost ? <Badge color="green" size="sm">Disetujui Deputy GM</Badge> : null}
                     footer={activeTab === 'post' ? gmFooter : null}
                     jumpToDept={jumpToDept}

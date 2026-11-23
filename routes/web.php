@@ -305,11 +305,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:loos.transition')->prefix('loos')->name('loos.')->group(function () {
         Route::post('/{loo}/transition', [LooController::class, 'transition'])->name('transition');
         Route::post('/{loo}/sections/{key}', [LooController::class, 'section'])->name('section');
+        Route::post('/{loo}/price-adjustment/confirm', [LooController::class, 'confirmPriceAdjustment'])->name('price-adjustment.confirm');
         Route::post('/{loo}/fitout/approve', [LooFitoutController::class, 'acknowledgeGm'])->name('fitout.approve');
     });
 
     Route::middleware('can:loos.view')->prefix('loos')->name('loos.')->group(function () {
         Route::get('/{loo}/fitout', [LooFitoutController::class, 'show'])->name('fitout');
+        Route::get('/{loo}/fitout/export/pengukuran-ruang', [LooFitoutController::class, 'exportMeasurementDoc'])->name('fitout.export.measurement');
+        Route::get('/{loo}/fitout/export/serah-terima-ruang', [LooFitoutController::class, 'exportHandoverDoc'])->name('fitout.export.handover');
     });
 
     Route::middleware('can:loos.view')->get('/fitout-checklists', [LooFitoutController::class, 'index'])->name('fitout-checklists.index');

@@ -7,8 +7,11 @@ const at = (value) => (value ? formatDateTimeShortID(value) : null);
 
 /** Tahap selesai = section terakhir yang disubmit. null bila ada yang belum. */
 const phaseCompletedAt = (phase) => {
-    const stamps = (phase.sections ?? []).map((s) => s.submitted_at).filter(Boolean);
-    if (stamps.length !== (phase.sections ?? []).length) return null;
+    if (phase.completed_at) return phase.completed_at;
+    const sections = phase.sections ?? [];
+    if (sections.length === 0) return null;
+    const stamps = sections.map((s) => s.submitted_at).filter(Boolean);
+    if (stamps.length !== sections.length) return null;
     return stamps.reduce((latest, s) => (s > latest ? s : latest), stamps[0]);
 };
 
@@ -16,6 +19,7 @@ const STATUS_LABELS = {
     draft: 'Draft',
     pengisian_divisi: 'Pengisian Divisi',
     pengukuran_ulang: 'Pengukuran Ulang',
+    penyesuaian_harga: 'Penyesuaian Harga',
     sebelum_fitout: 'Sebelum Fitout',
     setelah_fitout: 'Setelah Fitout',
     completed: 'Completed',

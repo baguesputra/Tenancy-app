@@ -504,4 +504,42 @@ class LooTenantSyncTest extends TestCase
         $this->assertSame('active', $tenancy->status);
         $this->assertSame('2026-11-10', $tenancy->signed_date?->toDateString());
     }
+
+    public function test_adjusted_area_and_rent_are_synced_to_tenancy_on_completion(): void
+    {
+        $loo = $this->makeLoo();
+        $loo->sections()->where('section_key', 'ba_handover')->delete();
+        $acct = User::create([
+            'name' => 'Accounting Sync',
+            'email' => 'acct-sync@t.id',
+            'employee_number' => 'A-99',
+            'branch_id' => $this->branch->id,
+            'password' => bcrypt('x'),
+        ]);
+
+        // Simulasikan hasil pengukuran ulang 135 m2 dan penyesuaian harga Accounting.
+        $loo->sections()->where('section_key', 'pre_handover')->update([
+            'data' => [
+                'measured_area_sqm' => 135,
+                'handover_signed_date' => '2026-10-05',
+            ],
+        ]);
+
+        app(\App\Services\LooStateService::class)->confirmPriceAdjustment($loo, [
+            'monthly_rent' => 50625000,
+            'service_charge' => 6000000,
+            'security_deposit' => 3,
+            'fitout_dp_pct' => 30,
+            'rent_per_sqm' => 375000,
+            'contract_start_date' => '2026-10-01',
+            'contract_end_date' => '2029-09-30',
+        ], $acct, 'Penyesuaian ke 135 m2');
+
+        $this->complete($loo->fresh());
+
+        $tenancy = \App\Models\Tenancy::where('contract_number', $loo->loo_number)->firstOrFail();
+        $this->assertSame(135.0, (float) $tenancy->total_area_sqm);
+        $this->assertSame(50625000.0, (float) $tenancy->rent_value);
+        $this->assertSame('2026-10-05', $tenancy->signed_date?->toDateString());
+    }
 }

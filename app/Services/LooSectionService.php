@@ -77,7 +77,6 @@ class LooSectionService
                 continue;
             }
 
-            $target = $field['type'] === 'file_multiple' ? $field['name'].'.*' : $field['name'];
             $rule = ['file', 'max:'.$field['max_kb']];
 
             $extensions = array_filter(array_map(
@@ -89,7 +88,17 @@ class LooSectionService
                 $rule[] = 'mimes:'.implode(',', $extensions);
             }
 
-            $rules[$target] = $rule;
+            if ($field['type'] === 'file_multiple') {
+                $uploaded = $request->file($field['name']);
+                if (is_array($uploaded)) {
+                    $rules[$field['name']] = ['array'];
+                    $rules[$field['name'].'.*'] = $rule;
+                } else {
+                    $rules[$field['name']] = $rule;
+                }
+            } else {
+                $rules[$field['name']] = $rule;
+            }
         }
 
         if ($rules !== []) {
@@ -339,17 +348,42 @@ class LooSectionService
         return $current;
     }
 
-    private function storeMany(array $input, string $name, Loo $loo, array $current): array
+    private function storeMany(array $input, string $name, Loo $loo, mixed $current): array
     {
-        if ($this->hasUpload($input, $name)) {
-            foreach ($current as $old) {
-                Storage::disk('public')->delete($old);
-            }
+        $existing = array_values(array_filter(
+            is_array($current) ? $current : [],
+            fn ($path) => is_string($path) && $path !== ''
+        ));
 
-            return collect($input[$name])->map(fn (UploadedFile $f) => $f->store("loos/{$loo->id}/sections", 'public'))->all();
+        $existingKey = "{$name}_existing";
+        if (array_key_exists($existingKey, $input)) {
+            $requested = array_map('strval', self::decodeList($input[$existingKey]));
+            $retained = array_values(array_intersect($existing, $requested));
+            foreach (array_diff($existing, $retained) as $removed) {
+                Storage::disk('public')->delete($removed);
+            }
+        } else {
+            $retained = $existing;
         }
 
-        return $current;
+        $rawUpload = $input[$name] ?? null;
+        $uploads = [];
+        if ($rawUpload instanceof UploadedFile) {
+            $uploads = [$rawUpload];
+        } elseif (is_array($rawUpload)) {
+            $uploads = array_values(array_filter(
+                $rawUpload,
+                fn ($f) => $f instanceof UploadedFile
+            ));
+        }
+
+        foreach ($uploads as $file) {
+            if ($file->isValid()) {
+                $retained[] = $file->store("loos/{$loo->id}/sections", 'public');
+            }
+        }
+
+        return array_values(array_unique($retained));
     }
 
     private function collectRepeater(array $rows, array $fields, Loo $loo, array $existing): array

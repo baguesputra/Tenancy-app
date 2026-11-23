@@ -22,6 +22,7 @@ class LoosExport implements FromQuery, ShouldAutoSize, WithFreezePane, WithHeadi
         'draft' => 'Draft',
         'pengisian_divisi' => 'Pengisian Divisi',
         'pengukuran_ulang' => 'Pengukuran Ulang',
+        'penyesuaian_harga' => 'Penyesuaian Harga',
         'sebelum_fitout' => 'Sebelum Fitout',
         'setelah_fitout' => 'Setelah Fitout',
         'completed' => 'Selesai',
@@ -31,6 +32,7 @@ class LoosExport implements FromQuery, ShouldAutoSize, WithFreezePane, WithHeadi
     private const STAGE_LABELS = [
         'marketing' => 'Pengisian Divisi',
         'pre_handover' => 'Pengukuran Ulang',
+        'accounting' => 'Penyesuaian Harga',
         'ba_handover' => 'Sebelum Fitout',
         'fitout' => 'Setelah Fitout',
         'completed' => 'Completed',

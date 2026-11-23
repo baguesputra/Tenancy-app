@@ -111,9 +111,11 @@ class TenantSyncService
 
         $acct = $sections['biaya_termin'] ?? [];
         $ba = $sections['ba_handover'] ?? [];
+        $preHandover = $sections['pre_handover'] ?? [];
         $postFooter = $sections['fitout_checklist_post']['checklist']['footer'] ?? [];
         if (empty($ba['handover_date'])) {
-            $ba['handover_date'] = $postFooter['date']
+            $ba['handover_date'] = $preHandover['handover_signed_date']
+                ?? $postFooter['date']
                 ?? (! empty($postFooter['gm_approved_at']) ? substr((string) $postFooter['gm_approved_at'], 0, 10) : null);
         }
         $groupId = isset($mgmt['unit_group_id']) && $mgmt['unit_group_id'] !== ''
@@ -128,7 +130,7 @@ class TenantSyncService
                 ->orderBy('unit_number')
                 ->value('id') ?? $unitIds[0];
 
-            $tenancy = $this->syncTenancyForUnit($loo, $tenant, $primaryId, $acct, $ba, $group->id);
+            $tenancy = $this->syncTenancyForUnit($loo, $tenant, $primaryId, $acct, $ba, $group->id, $sections);
 
             // Unit lain di grup tidak boleh punya kontrak aktif lain.
             Tenancy::whereIn('unit_id', $unitIds)
@@ -149,7 +151,7 @@ class TenantSyncService
         $tenancies = [];
 
         foreach ($unitIds as $unitId) {
-            $tenancies[] = $this->syncTenancyForUnit($loo, $tenant, $unitId, $acct, $ba);
+            $tenancies[] = $this->syncTenancyForUnit($loo, $tenant, $unitId, $acct, $ba, null, $sections);
         }
 
         // Unit yang tidak lagi dipilih untuk kontrak ini tidak boleh tetap aktif.
@@ -169,6 +171,7 @@ class TenantSyncService
         array $acct,
         array $ba,
         ?int $unitGroupId = null,
+        array $sections = [],
     ): Tenancy {
         $existing = Tenancy::where('tenant_id', $tenant->id)
             ->where('unit_id', $unitId)
@@ -186,7 +189,7 @@ class TenantSyncService
             'status' => 'active',
             'rent_value' => $acct['monthly_rent'] ?? null,
             'service_charge' => $acct['service_charge'] ?? null,
-            'total_area_sqm' => $acct['area_sqm_loo'] ?? null,
+            'total_area_sqm' => $acct['area_sqm_loo'] ?? ($sections['pre_handover']['measured_area_sqm'] ?? null),
             'rent_per_sqm_indoor' => $acct['rent_per_sqm'] ?? null,
             'down_payment_percent' => $acct['fitout_dp_pct'] ?? null,
             'deposit_value' => $this->depositValue($acct),

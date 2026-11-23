@@ -520,12 +520,17 @@ function PreviewField({ field, value, looId, sectionKey }) {
     return <FormField label={field.label}><span className="text-sm text-gray-900 whitespace-pre-line">{text}</span></FormField>;
 }
 
-export default function LooSectionForm({ looId, sectionKey, config, section, options, submitting, onSubmit, readOnly = false, editableDepartments = null, previewFields = null }) {
+export default function LooSectionForm({ looId, sectionKey, config, section, options, submitting, onSubmit, readOnly = false, editableDepartments = null, previewFields = null, renderExtra = null }) {
     const initial = section?.data ?? {};
     const [data, setData] = useState(initial);
     const [files, setFiles] = useState({});
 
-    useEffect(() => setData(section?.data ?? {}), [section?.id]);
+    useEffect(() => {
+        setData(section?.data ?? {});
+        setFiles({});
+    }, [section?.id, section?.filled_at]);
+
+    const patchData = (patch) => setData((prev) => ({ ...prev, ...patch }));
 
     // Mode preview: hanya field terpilih, tampil sebagai nilai statis.
     if (Array.isArray(previewFields)) {
@@ -624,6 +629,11 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
 
     return (
         <div className="space-y-4">
+            {renderExtra && (
+                <div>
+                    {typeof renderExtra === 'function' ? renderExtra({ data, patchData }) : renderExtra}
+                </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {(config.fields ?? []).map((field) => {
                     if (hasChecklistTable && DEPT_SIG_RE.test(field.name)) return null;

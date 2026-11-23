@@ -128,6 +128,60 @@ class LooStateService
         return $section;
     }
 
+    public function confirmPriceAdjustment(Loo $loo, array $accountingData, User $actor, ?string $notes = null): Loo
+    {
+        return DB::transaction(function () use ($loo, $accountingData, $actor, $notes) {
+            $acctSection = $loo->sections()->where('section_key', 'biaya_termin')->first();
+            $oldAcct = $acctSection?->data ?? [];
+
+            $initialArea = $loo->price_adjustment_initial_area !== null
+                ? round((float) $loo->price_adjustment_initial_area, 2)
+                : (isset($oldAcct['area_sqm_loo']) && is_numeric($oldAcct['area_sqm_loo'])
+                    ? round((float) $oldAcct['area_sqm_loo'], 2)
+                    : null);
+
+            $measuredRaw = $loo->sections()->where('section_key', 'pre_handover')->first()?->data['measured_area_sqm'] ?? null;
+            $measuredArea = is_numeric($measuredRaw) ? round((float) $measuredRaw, 2) : null;
+
+            if ($measuredArea !== null) {
+                $accountingData['area_sqm_loo'] = $measuredArea;
+            }
+
+            LooSection::updateOrCreate(
+                ['loo_id' => $loo->id, 'section_key' => 'biaya_termin'],
+                [
+                    'section_label' => config('loo_sections.biaya_termin.label', 'Biaya & Termin'),
+                    'data' => $accountingData,
+                    'is_submitted' => true,
+                    'submitted_at' => $acctSection?->submitted_at ?? now(),
+                    'filled_by' => $actor->id,
+                    'filled_at' => now(),
+                ]
+            );
+
+            $loo->forceFill([
+                'price_adjustment_initial_area' => $initialArea,
+                'price_adjustment_confirmed_area' => $measuredArea,
+                'price_adjustment_confirmed_at' => now(),
+                'price_adjustment_confirmed_by' => $actor->id,
+                'price_adjustment_notes' => $notes ?: null,
+            ])->save();
+
+            $this->log($loo, $actor, 'price_adjusted', [
+                'changes' => [
+                    'before' => $oldAcct,
+                    'after' => $accountingData,
+                ],
+            ], [
+                'initial_area' => $initialArea,
+                'measured_area' => $measuredArea,
+                'notes' => $notes ?: null,
+            ]);
+
+            return $this->syncStatus($loo, $actor);
+        });
+    }
+
     public function log(Loo $loo, User $actor, string $action, array $attrs = [], array $meta = []): LooHistory
     {
         return LooHistory::create([

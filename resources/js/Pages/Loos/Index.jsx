@@ -18,6 +18,7 @@ const STATUS_LABELS = {
     draft: 'Draft',
     pengisian_divisi: 'Pengisian Divisi',
     pengukuran_ulang: 'Pengukuran Ulang',
+    penyesuaian_harga: 'Penyesuaian Harga',
     sebelum_fitout: 'Sebelum Fitout',
     setelah_fitout: 'Setelah Fitout',
     completed: 'Completed',
@@ -27,6 +28,7 @@ const STATUS_LABELS = {
 const STAGE_LABELS = {
     marketing: 'Pengisian Divisi',
     pre_handover: 'Pengukuran Ulang',
+    accounting: 'Penyesuaian Harga',
     ba_handover: 'Sebelum Fitout',
     fitout: 'Setelah Fitout',
     completed: 'Completed',
@@ -68,6 +70,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
     const inProgress = num(summary.draft)
         + num(summary.pengisian_divisi)
         + num(summary.pengukuran_ulang)
+        + num(summary.penyesuaian_harga)
         + num(summary.sebelum_fitout)
         + num(summary.setelah_fitout);
     const kpis = [

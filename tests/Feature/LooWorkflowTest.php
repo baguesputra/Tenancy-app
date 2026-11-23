@@ -525,9 +525,46 @@ class LooWorkflowTest extends TestCase
             ->assertNotFound();
     }
 
+    private function validPreHandoverPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'ba_measurement_number' => '030 / TC / X / 26',
+            'measurement_date' => '2026-09-28',
+            'first_party_name' => 'Dodi Triciptadi',
+            'first_party_position' => 'Deputy General Manager',
+            'first_party_address' => 'Jl. A. Yani Km. 2 No. 98 Banjarmasin',
+            'first_party_phone' => '0511-3278888 / 0511-3272345',
+            'second_party_name' => 'Ida Mupliha',
+            'second_party_store_name' => 'Russ & Co',
+            'second_party_position' => 'Penanggung Jawab',
+            'second_party_phone' => '+62 812-1991-0679',
+            'unit_location' => 'Lantai 3 Blok B No. 011',
+            'measured_area_sqm' => '71',
+            'ba_handover_number' => '029 / TC / X / 26',
+            'handover_city' => 'Banjarmasin',
+            'handover_signed_date' => '2026-10-05',
+            'unit_floor' => '3 (Tiga)',
+            'unit_block' => 'B',
+            'unit_number' => '011',
+            'condition_ceiling' => 'Bare',
+            'condition_floor' => 'Bare',
+            'condition_wall' => 'Partisi Gypsum',
+            'condition_door' => '-',
+            'electric_meter' => '-',
+            'electric_kwh' => '-',
+            'electric_switch' => '-',
+            'electric_mcb' => '-',
+            'mech_ducting' => '1 Main Line',
+            'mech_sprinkler' => '4 Titik',
+            'mech_smoke_detector' => '2 Titik',
+            'condition_shopfront' => '-',
+            'keys_condition' => '-',
+            'documentation_note' => '',
+        ], $overrides);
+    }
+
     public function test_pengukuran_ulang_locked_until_all_divisions_submitted(): void
     {
-        Storage::fake('public');
         $loo = $this->makeLoo();
         $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
 
@@ -538,89 +575,55 @@ class LooWorkflowTest extends TestCase
 
         $this->submitDivisions($loo);
 
-        // Dua berita acara wajib ada sebelum submit.
         $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_pengukuran_ulang_path' => UploadedFile::fake()->create('pengukuran.pdf', 10, 'application/pdf'),
-            ])
-            ->assertRedirect();
-
-        $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_serah_terima_ruangan_path' => UploadedFile::fake()->create('serah-terima.pdf', 10, 'application/pdf'),
+            ->post("/loos/{$loo->id}/sections/pre_handover", $this->validPreHandoverPayload([
+                'measured_area_sqm' => '71',
                 'submit' => '1',
-            ])
+            ]))
             ->assertRedirect();
 
-        $this->assertSame('sebelum_fitout', $loo->fresh()->status);
+        // Luas awal di biaya_termin kosong (null) saat pengukuran ulang diisi → butuh konfirmasi Accounting.
+        $this->assertSame('penyesuaian_harga', $loo->fresh()->status);
     }
 
-    public function test_submit_pre_handover_requires_both_berita_acara(): void
+    public function test_submit_pre_handover_requires_mandatory_berita_acara_fields(): void
     {
-        Storage::fake('public');
         $loo = $this->makeLoo();
         $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
         $this->submitDivisions($loo);
 
-        // Hanya BA Pengukuran Ulang, lalu submit → BA Serah Terima masih kurang.
+        // Draft boleh disimpan walau belum lengkap.
         $this->actingAs($tm)
             ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_pengukuran_ulang_path' => UploadedFile::fake()->create('pengukuran.pdf', 10, 'application/pdf'),
+                'ba_measurement_number' => '030 / TC / X / 26',
             ])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()
+            ->assertRedirect();
 
+        // Submit tanpa field wajib ditolak dengan error validasi.
         $this->actingAs($tm)
             ->post("/loos/{$loo->id}/sections/pre_handover", ['submit' => '1'])
-            ->assertSessionHasErrors('ba_serah_terima_ruangan_path');
+            ->assertSessionHasErrors([
+                'measurement_date',
+                'measured_area_sqm',
+                'ba_handover_number',
+                'unit_floor',
+                'unit_number',
+            ]);
 
         $this->assertSame('pengukuran_ulang', $loo->fresh()->status);
 
-        // Lengkapi BA Serah Terima → submit lolos.
+        // Bila luas awal Accounting sama dengan hasil ukur ulang → langsung ke sebelum_fitout.
+        $this->seedSubmitted($loo, 'biaya_termin', ['area_sqm_loo' => '71']);
+
         $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_serah_terima_ruangan_path' => UploadedFile::fake()->create('serah-terima.pdf', 10, 'application/pdf'),
+            ->post("/loos/{$loo->id}/sections/pre_handover", $this->validPreHandoverPayload([
+                'measured_area_sqm' => '71',
                 'submit' => '1',
-            ])
+            ]))
             ->assertRedirect();
 
         $this->assertSame('sebelum_fitout', $loo->fresh()->status);
-    }
-
-    public function test_ba_serah_terima_requires_ba_pengukuran_ulang_saved(): void
-    {
-        Storage::fake('public');
-        $loo = $this->makeLoo();
-        $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
-        $this->submitDivisions($loo);
-
-        // BA Serah Terima dikirim tanpa BA Pengukuran Ulang tersimpan → ditolak.
-        $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_serah_terima_ruangan_path' => UploadedFile::fake()->create('serah-terima.pdf', 10, 'application/pdf'),
-            ])
-            ->assertStatus(422);
-
-        // Simpan BA Pengukuran Ulang dulu.
-        $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_pengukuran_ulang_path' => UploadedFile::fake()->create('pengukuran.pdf', 10, 'application/pdf'),
-            ])
-            ->assertRedirect();
-
-        $stored = $loo->sections()->where('section_key', 'pre_handover')->first()->data;
-        $this->assertNotEmpty($stored['ba_pengukuran_ulang_path']);
-        Storage::disk('public')->assertExists($stored['ba_pengukuran_ulang_path']);
-
-        // Setelah prasyarat tersimpan, BA Serah Terima lolos.
-        $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_serah_terima_ruangan_path' => UploadedFile::fake()->create('serah-terima.pdf', 10, 'application/pdf'),
-            ])
-            ->assertRedirect();
-
-        $data = $loo->sections()->where('section_key', 'pre_handover')->first()->data;
-        $this->assertNotEmpty($data['ba_serah_terima_ruangan_path']);
-        Storage::disk('public')->assertExists($data['ba_serah_terima_ruangan_path']);
     }
 
     public function test_upload_wins_when_post_and_files_share_the_same_key(): void
@@ -630,33 +633,33 @@ class LooWorkflowTest extends TestCase
         // paling akhir, jadi tanpa normalisasi field dianggap bukan file.
         Storage::fake('public');
         $loo = $this->makeLoo();
-        $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
-        $this->submitDivisions($loo);
+        $legal = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit']);
 
-        $this->actingAs($tm)->call(
+        $this->actingAs($legal)->call(
             'POST',
-            "/loos/{$loo->id}/sections/pre_handover",
-            ['ba_pengukuran_ulang_path' => '{}'],
+            "/loos/{$loo->id}/sections/legalitas",
+            ['entity_name' => 'PT Uji', 'npwp' => '{}'],
             [],
-            ['ba_pengukuran_ulang_path' => UploadedFile::fake()->create('pengukuran.pdf', 10, 'application/pdf')],
+            ['npwp' => UploadedFile::fake()->create('npwp.pdf', 10, 'application/pdf')],
         )->assertSessionHasNoErrors()->assertRedirect();
 
-        $stored = $loo->sections()->where('section_key', 'pre_handover')->first()->data;
-        $this->assertIsString($stored['ba_pengukuran_ulang_path']);
-        Storage::disk('public')->assertExists($stored['ba_pengukuran_ulang_path']);
+        $stored = $loo->sections()->where('section_key', 'legalitas')->first()->data;
+        $this->assertIsString($stored['npwp']);
+        Storage::disk('public')->assertExists($stored['npwp']);
     }
 
     public function test_sebelum_fitout_locked_until_pengukuran_ulang_submitted(): void
     {
-        Storage::fake('public');
         $loo = $this->makeLoo();
         $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
-        $this->submitDivisions($loo);
+        $this->seedSubmitted($loo, 'legalitas', ['entity_name' => 'PT A']);
+        $this->seedSubmitted($loo, 'biaya_termin', ['area_sqm_loo' => 71]);
+        $this->seedSubmitted($loo, 'manajemen_tenant', ['brand_name' => 'Russ & Co']);
 
         // Pengukuran Ulang baru draft → Sebelum Fitout terkunci.
         $this->actingAs($tm)
             ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_pengukuran_ulang_path' => UploadedFile::fake()->create('pengukuran.pdf', 10, 'application/pdf'),
+                'ba_measurement_number' => '030 / TC / X / 26',
             ])
             ->assertRedirect();
         $this->assertSame('pengukuran_ulang', $loo->fresh()->status);
@@ -665,19 +668,219 @@ class LooWorkflowTest extends TestCase
             ->post("/loos/{$loo->id}/sections/fitout_checklist_pre", ['submit' => '1'])
             ->assertStatus(422);
 
-        // Setelah Pengukuran Ulang disubmit, baru terbuka.
+        // Setelah Pengukuran Ulang disubmit (luas sama), baru terbuka.
         $this->actingAs($tm)
-            ->post("/loos/{$loo->id}/sections/pre_handover", [
-                'ba_serah_terima_ruangan_path' => UploadedFile::fake()->create('serah-terima.pdf', 10, 'application/pdf'),
+            ->post("/loos/{$loo->id}/sections/pre_handover", $this->validPreHandoverPayload([
+                'measured_area_sqm' => 71,
                 'submit' => '1',
-            ])
+            ]))
             ->assertRedirect();
+
+        $this->assertSame('sebelum_fitout', $loo->fresh()->status);
 
         $this->actingAs($tm)
             ->post("/loos/{$loo->id}/sections/fitout_checklist_pre", ['submit' => '1'])
             ->assertRedirect();
 
         $this->assertSame('setelah_fitout', $loo->fresh()->status);
+    }
+
+    public function test_area_change_triggers_penyesuaian_harga_and_blocks_sebelum_fitout_until_accounting_confirms(): void
+    {
+        $loo = $this->makeLoo();
+        $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
+        $acct = $this->userWithRole('accounting', ['loos.view', 'loos.accounting_edit']);
+
+        $this->seedSubmitted($loo, 'legalitas', ['entity_name' => 'PT A']);
+        $this->seedSubmitted($loo, 'biaya_termin', [
+            'area_sqm_loo' => 65,
+            'rent_per_sqm' => 100000,
+            'monthly_rent' => 6500000,
+        ], $acct);
+        $this->seedSubmitted($loo, 'manajemen_tenant', ['brand_name' => 'Russ & Co']);
+
+        // Submit pengukuran ulang dengan luas berbeda (65 → 71 m²)
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/pre_handover", $this->validPreHandoverPayload([
+                'measured_area_sqm' => 71,
+                'submit' => '1',
+            ]))
+            ->assertRedirect();
+
+        $fresh = $loo->fresh();
+        $this->assertSame('penyesuaian_harga', $fresh->status);
+        $this->assertSame('accounting', $fresh->current_stage);
+
+        // Notifikasi terkirim ke tim Accounting
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $acct->id,
+            'notifiable_type' => User::class,
+        ]);
+
+        // Sebelum Fitout masih terkunci
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/fitout_checklist_pre", ['submit' => '1'])
+            ->assertStatus(422);
+
+        // Role selain Accounting tidak boleh mengonfirmasi penyesuaian harga
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/price-adjustment/confirm", [
+                'monthly_rent' => 7100000,
+            ])
+            ->assertForbidden();
+
+        // Accounting konfirmasi penyesuaian harga
+        $this->actingAs($acct)
+            ->post("/loos/{$loo->id}/price-adjustment/confirm", [
+                'monthly_rent' => 7100000,
+                'rent_per_sqm' => 100000,
+                'service_charge' => 1500000,
+                'price_adjustment_notes' => 'Disesuaikan ke luas aktual 71 m2',
+            ])
+            ->assertRedirect();
+
+        $after = $loo->fresh();
+        $this->assertSame('sebelum_fitout', $after->status);
+        $this->assertSame('ba_handover', $after->current_stage);
+        $this->assertSame(65.0, $after->price_adjustment_initial_area);
+        $this->assertSame(71.0, $after->price_adjustment_confirmed_area);
+        $this->assertSame($acct->id, $after->price_adjustment_confirmed_by);
+        $this->assertSame('Disesuaikan ke luas aktual 71 m2', $after->price_adjustment_notes);
+
+        $acctData = $after->sections()->where('section_key', 'biaya_termin')->first()->data;
+        $this->assertSame(71.0, (float) $acctData['area_sqm_loo']);
+        $this->assertSame(7100000, (int) $acctData['monthly_rent']);
+
+        $this->assertDatabaseHas('loo_histories', [
+            'loo_id' => $loo->id,
+            'action' => 'price_adjusted',
+        ]);
+
+        // Notifikasi pembukaan Sebelum Fitout terkirim ke Tenant Mgmt
+        $this->assertDatabaseHas('notifications', [
+            'notifiable_id' => $tm->id,
+            'notifiable_type' => User::class,
+        ]);
+
+        // Sekarang Sebelum Fitout bisa disubmit
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/fitout_checklist_pre", ['submit' => '1'])
+            ->assertRedirect();
+
+        $this->assertSame('setelah_fitout', $loo->fresh()->status);
+
+        // Bila pengukuran ulang direvisi ke angka baru sebelum selesai, penyesuaian harga aktif kembali
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/pre_handover", $this->validPreHandoverPayload([
+                'measured_area_sqm' => 73.5,
+                'submit' => '1',
+            ]))
+            ->assertRedirect();
+
+        $this->assertSame('penyesuaian_harga', $loo->fresh()->status);
+    }
+
+    public function test_pre_handover_photos_can_be_uploaded_added_deleted_individually_and_exported_to_word(): void
+    {
+        Storage::fake('public');
+        $loo = $this->makeLoo();
+        $tm = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit']);
+        $viewer = $this->userWithRole('marketing', ['loos.view']);
+        $this->seedSubmitted($loo, 'legalitas', ['entity_name' => 'PT A']);
+        $this->seedSubmitted($loo, 'biaya_termin', ['area_sqm_loo' => 71]);
+        $this->seedSubmitted($loo, 'manajemen_tenant', ['brand_name' => 'Russ & Co']);
+
+        // Belum disimpan -> export Word 422
+        $this->actingAs($tm)
+            ->get("/loos/{$loo->id}/fitout/export/pengukuran-ruang")
+            ->assertStatus(422);
+
+        $photo1 = UploadedFile::fake()->image('ruang1.jpg', 800, 600);
+        $photo2 = UploadedFile::fake()->image('ruang2.jpg', 800, 600);
+
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/pre_handover", array_merge(
+                $this->validPreHandoverPayload(['measured_area_sqm' => 71]),
+                ['room_photos' => [$photo1, $photo2]]
+            ))
+            ->assertRedirect();
+
+        $stored = $loo->sections()->where('section_key', 'pre_handover')->first()->data;
+        $this->assertCount(2, $stored['room_photos']);
+        foreach ($stored['room_photos'] as $p) {
+            Storage::disk('public')->assertExists($p);
+        }
+
+        // Role lain dengan loos.view boleh membuka foto
+        $this->actingAs($viewer)
+            ->get("/loos/{$loo->id}/sections/pre_handover/file?path=".urlencode($stored['room_photos'][0]))
+            ->assertOk();
+
+        // Masih draft (belum submit) -> export Word tetap ditolak 422
+        $this->actingAs($viewer)
+            ->get("/loos/{$loo->id}/fitout/export/pengukuran-ruang")
+            ->assertStatus(422);
+        $this->actingAs($viewer)
+            ->get("/loos/{$loo->id}/fitout/export/serah-terima-ruang")
+            ->assertStatus(422);
+
+        // Tambah photo3 sambil menghapus photo1 (simpan photo2 saja di room_photos_existing) & submit
+        $photo3 = UploadedFile::fake()->image('ruang3.jpg', 800, 600);
+        $kept = $stored['room_photos'][1];
+        $removed = $stored['room_photos'][0];
+
+        $this->actingAs($tm)
+            ->post("/loos/{$loo->id}/sections/pre_handover", array_merge(
+                $this->validPreHandoverPayload(['measured_area_sqm' => 71, 'submit' => '1']),
+                [
+                    'room_photos_existing' => json_encode([$kept]),
+                    'room_photos' => [$photo3],
+                ]
+            ))
+            ->assertRedirect();
+
+        $updated = $loo->sections()->where('section_key', 'pre_handover')->first()->data;
+        $this->assertCount(2, $updated['room_photos']);
+        $this->assertContains($kept, $updated['room_photos']);
+        Storage::disk('public')->assertMissing($removed);
+        Storage::disk('public')->assertExists($kept);
+
+        // Export BA Pengukuran Ruang (.docx)
+        $res1 = $this->actingAs($viewer)->get("/loos/{$loo->id}/fitout/export/pengukuran-ruang");
+        $res1->assertOk();
+        $res1->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $doc1Path = $res1->getFile()->getPathname();
+        $zip1 = new \ZipArchive;
+        $this->assertTrue($zip1->open($doc1Path) === true);
+        $xml1 = $zip1->getFromName('word/document.xml');
+        $this->assertIsString($xml1);
+        $this->assertStringContainsString('PENGUKURAN RUANG', $xml1);
+        $this->assertStringContainsString('Russ &amp; Co', $xml1);
+        $this->assertStringContainsString('030 / TC / X / 26', $xml1);
+        $this->assertStringContainsString('71 m', $xml1);
+        $zip1->close();
+
+        // Export BA Serah Terima Ruang (.docx)
+        $res2 = $this->actingAs($viewer)->get("/loos/{$loo->id}/fitout/export/serah-terima-ruang");
+        $res2->assertOk();
+        $res2->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        $doc2Path = $res2->getFile()->getPathname();
+        $zip2 = new \ZipArchive;
+        $this->assertTrue($zip2->open($doc2Path) === true);
+        $xml2 = $zip2->getFromName('word/document.xml');
+        $this->assertIsString($xml2);
+        $this->assertStringContainsString('SERAH TERIMA RUANG', $xml2);
+        $this->assertStringContainsString('Partisi Gypsum', $xml2);
+        $this->assertStringContainsString('Terlampir', $xml2);
+        $this->assertStringContainsString('DOKUMENTASI RUANG LANTAI 3 BLOK B NO. 011', $xml2);
+        $mediaCount = 0;
+        for ($i = 0; $i < $zip2->numFiles; $i++) {
+            if (str_starts_with($zip2->getNameIndex($i), 'word/media/')) {
+                $mediaCount++;
+            }
+        }
+        $this->assertSame(2, $mediaCount);
+        $zip2->close();
     }
 
     public function test_setelah_fitout_locked_until_sebelum_fitout_submitted(): void

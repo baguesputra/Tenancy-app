@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Loo;
 use App\Models\LooSection;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -39,10 +40,16 @@ class LooProgressService
 
     /**
      * Fase sudah selesai = semua section-nya disubmit (dan bila fase butuh
-     * approval, Deputy GM sudah approve).
+     * approval, Deputy GM sudah approve). Fase `penyesuaian_harga` bersifat
+     * kondisional: selesai otomatis bila luas ukur ulang sama dengan luas LOO
+     * atau sudah dikonfirmasi Accounting.
      */
     public function phaseDone(Loo $loo, string $phase): bool
     {
+        if ($phase === 'penyesuaian_harga') {
+            return ! $this->needsPriceAdjustment($loo);
+        }
+
         $config = config("loo.pipeline.{$phase}");
 
         if (! $config) {
@@ -62,6 +69,84 @@ class LooProgressService
         }
 
         return true;
+    }
+
+    public function initialAreaSqm(Loo $loo): ?float
+    {
+        $raw = $this->sections($loo)->get('biaya_termin')?->data['area_sqm_loo'] ?? null;
+
+        return is_numeric($raw) ? round((float) $raw, 2) : null;
+    }
+
+    public function measuredAreaSqm(Loo $loo): ?float
+    {
+        $raw = $this->sections($loo)->get('pre_handover')?->data['measured_area_sqm'] ?? null;
+
+        return is_numeric($raw) ? round((float) $raw, 2) : null;
+    }
+
+    public function needsPriceAdjustment(Loo $loo): bool
+    {
+        $preHandover = $this->sections($loo)->get('pre_handover');
+        if (! ($preHandover?->is_submitted ?? false)) {
+            return false;
+        }
+
+        $measured = $this->measuredAreaSqm($loo);
+        if ($measured === null) {
+            return false;
+        }
+
+        if ($loo->price_adjustment_confirmed_at !== null && $loo->price_adjustment_confirmed_area !== null) {
+            $confirmed = round((float) $loo->price_adjustment_confirmed_area, 2);
+            if (abs($confirmed - $measured) < 0.005) {
+                return false;
+            }
+        }
+
+        $initial = $this->initialAreaSqm($loo);
+        if ($initial === null) {
+            return true;
+        }
+
+        return abs($initial - $measured) >= 0.005;
+    }
+
+    /**
+     * Ringkasan non-finansial penyesuaian luas untuk tampilan & gating (tanpa nominal Rupiah).
+     */
+    public function priceAdjustmentSummary(Loo $loo, ?User $user = null): array
+    {
+        $loo->loadMissing('priceAdjustmentConfirmer:id,name');
+
+        $currentAccountingArea = $this->initialAreaSqm($loo);
+        $initialSnapshot = $loo->price_adjustment_initial_area !== null
+            ? round((float) $loo->price_adjustment_initial_area, 2)
+            : null;
+        $measured = $this->measuredAreaSqm($loo);
+        $required = $this->needsPriceAdjustment($loo);
+        $confirmed = $loo->price_adjustment_confirmed_at !== null && ! $required;
+        $baseline = $confirmed ? ($initialSnapshot ?? $currentAccountingArea) : $currentAccountingArea;
+        $diff = ($baseline !== null && $measured !== null)
+            ? round($measured - $baseline, 2)
+            : null;
+
+        return [
+            'required' => $required,
+            'confirmed' => $confirmed,
+            'initial_area' => $baseline,
+            'current_accounting_area' => $currentAccountingArea,
+            'measured_area' => $measured,
+            'diff' => $diff,
+            'confirmed_area' => $loo->price_adjustment_confirmed_area !== null
+                ? round((float) $loo->price_adjustment_confirmed_area, 2)
+                : null,
+            'confirmed_at' => $loo->price_adjustment_confirmed_at?->toISOString(),
+            'confirmed_by' => $loo->priceAdjustmentConfirmer?->name,
+            'notes' => $loo->price_adjustment_notes,
+            'can_confirm' => ! in_array($loo->status, self::TERMINAL, true)
+                && ($user?->can('loos.accounting_edit') ?? false),
+        ];
     }
 
     /** Fase aktif = fase pertama yang belum selesai; null bila semua selesai. */
@@ -156,8 +241,14 @@ class LooProgressService
         $activeIndex = $active === null ? count($keys) : array_search($active, $keys, true);
         $status = $this->derivedStatus($loo);
 
+        $includeAdjustment = $this->needsPriceAdjustment($loo) || $loo->price_adjustment_confirmed_at !== null;
+
         $phases = [];
         foreach ($keys as $i => $phase) {
+            if ($phase === 'penyesuaian_harga' && ! $includeAdjustment) {
+                continue;
+            }
+
             $config = $this->pipeline()[$phase];
 
             $phaseSections = [];
@@ -165,12 +256,18 @@ class LooProgressService
                 $phaseSections[] = $this->sectionProgress($key, $sections->get($key));
             }
 
-            $phases[] = [
+            $entry = [
                 'key' => $phase,
                 'label' => $config['label'],
                 'state' => $i < $activeIndex ? 'done' : ($i === $activeIndex ? 'active' : 'locked'),
                 'sections' => $phaseSections,
             ];
+
+            if ($phase === 'penyesuaian_harga') {
+                $entry['completed_at'] = $loo->price_adjustment_confirmed_at?->toISOString();
+            }
+
+            $phases[] = $entry;
         }
 
         return [
@@ -199,6 +296,10 @@ class LooProgressService
 
         if ($status === 'completed') {
             return 'Selesai & tersinkron ke master Tenant.';
+        }
+
+        if ($status === 'penyesuaian_harga') {
+            return 'Menunggu: Penyesuaian harga oleh Accounting';
         }
 
         $phases ??= $this->progress($loo)['phases'];

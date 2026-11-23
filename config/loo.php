@@ -19,6 +19,11 @@ return [
             'label' => 'Pengukuran Ulang',
             'sections' => ['pre_handover'],
         ],
+        'penyesuaian_harga' => [
+            'label' => 'Penyesuaian Harga',
+            'sections' => [],
+            'conditional' => true,
+        ],
         'sebelum_fitout' => [
             'label' => 'Sebelum Fitout',
             'sections' => ['fitout_checklist_pre'],
@@ -42,6 +47,20 @@ return [
         'hidden_sections' => ['biaya_termin'],
         'readonly_sections' => [
             'legalitas' => ['entity_name', 'entity_type', 'npwp', 'nib'],
+        ],
+    ],
+
+    /*
+     * Default data Pihak Pertama pada Berita Acara Pengukuran Ruang & Serah
+     * Terima Ruang per kode cabang; tetap bisa diedit langsung di form.
+     */
+    'ba_defaults' => [
+        'BJM' => [
+            'first_party_name' => 'Dodi Triciptadi',
+            'first_party_position' => 'Deputy General Manager',
+            'first_party_address' => 'Jl. A. Yani Km. 2 No. 98 Banjarmasin',
+            'first_party_phone' => '0511-3278888 / 0511-3272345',
+            'handover_city' => 'Banjarmasin',
         ],
     ],
 ];

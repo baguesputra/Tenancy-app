@@ -57,6 +57,7 @@ const statusConfig = {
     terminated: { label: 'Diakhiri', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
     pengisian_divisi: { label: 'Pengisian Divisi', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
     pengukuran_ulang: { label: 'Ukur Ulang', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+    penyesuaian_harga: { label: 'Penyesuaian Harga', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
     sebelum_fitout: { label: 'Pra-Fitout', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
     setelah_fitout: { label: 'Pasca-Fitout', cls: 'bg-teal-50 text-teal-800 border-teal-200' },
 };

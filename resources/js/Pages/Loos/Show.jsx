@@ -8,6 +8,7 @@ import LooSectionForm from '@/Components/Loo/LooSectionForm';
 import LooStatusCard from '@/Components/Loo/LooStatusCard';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import Modal from '@/Components/Modal';
+import { formatDateTimeShortID } from '@/utils/format';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
 
 // Tab form per divisi. Section fitout (pre/post, pre_handover) tidak tampil
@@ -58,6 +59,7 @@ const STATUS_LABELS = {
     draft: 'Draft',
     pengisian_divisi: 'Pengisian Divisi',
     pengukuran_ulang: 'Pengukuran Ulang',
+    penyesuaian_harga: 'Penyesuaian Harga',
     sebelum_fitout: 'Sebelum Fitout',
     setelah_fitout: 'Setelah Fitout',
     completed: 'Selesai',
@@ -71,6 +73,7 @@ const ACTION_LABELS = {
     measurement_recorded: 'Measurement dicatat', ba_created: 'BA dibuat',
     fitout_started: 'Fitout dimulai', fitout_checklist_updated: 'Checklist diupdate',
     fitout_completed: 'Fitout selesai', pre_handover_submitted: 'Pre-handover disubmit',
+    price_adjusted: 'Penyesuaian harga dikonfirmasi',
     handover_completed: 'Handover selesai', cancelled: 'Dibatalkan',
 };
 
@@ -146,11 +149,12 @@ function KpiStrip({ items = [] }) {
     );
 }
 
-export default function Show({ loo, sectionConfigs = {}, canEditSections = [], visibleSectionKeys = null, readOnlySections = {}, canEditLoo = false, canCancel = false, files = [], attachments = [], progress = null, options = {}, unitCodes = [], unitGroupName = null }) {
+export default function Show({ loo, sectionConfigs = {}, canEditSections = [], visibleSectionKeys = null, readOnlySections = {}, canEditLoo = false, canCancel = false, files = [], attachments = [], progress = null, priceAdjustment = null, options = {}, unitCodes = [], unitGroupName = null }) {
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState(null);
     const [cancelModal, setCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
+    const [adjustmentNotes, setAdjustmentNotes] = useState('');
 
     const terminal = ['completed', 'cancelled'].includes(loo.status);
 
@@ -221,6 +225,22 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
         });
     };
 
+    const confirmPriceAdjustment = (liveAccountingData) => {
+        setSubmitting(true);
+        router.post(
+            `/loos/${loo.id}/price-adjustment/confirm`,
+            {
+                ...liveAccountingData,
+                price_adjustment_notes: adjustmentNotes,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setAdjustmentNotes(''),
+                onFinish: () => setSubmitting(false),
+            }
+        );
+    };
+
     const confirmCancel = () => {
         setSubmitting(true);
         const fd = new FormData();
@@ -258,6 +278,45 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                 </div>
 
                 <KpiStrip items={kpis} />
+
+                {priceAdjustment?.required && (
+                    <div
+                        role="status"
+                        className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                        <div className="text-xs text-amber-900">
+                            <p className="font-semibold">Penyesuaian Harga Diperlukan (Hasil Pengukuran Ulang)</p>
+                            <p className="mt-0.5">
+                                {priceAdjustment.initial_area !== null ? (
+                                    <>
+                                        Luas berubah dari <span className="font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> menjadi{' '}
+                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>
+                                        {priceAdjustment.diff !== null && (
+                                            <> (selisih <span className="font-semibold tabular-nums">{priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²</span>)</>
+                                        )}
+                                        .
+                                    </>
+                                ) : (
+                                    <>
+                                        Luas hasil pengukuran ulang tercatat <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
+                                    </>
+                                )}{' '}
+                                Tahap Sebelum Fitout terkunci sampai Accounting mengonfirmasi penyesuaian harga.
+                            </p>
+                        </div>
+                        {priceAdjustment.can_confirm && current?.key !== 'biaya_termin' && (
+                            <Button
+                                type="button"
+                                variant="warning"
+                                size="sm"
+                                className="shrink-0"
+                                onClick={() => setActiveTab('biaya_termin')}
+                            >
+                                Tinjau di Tab Accounting
+                            </Button>
+                        )}
+                    </div>
+                )}
 
                 <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem] items-start">
                     {/* Sidebar: Status LOO + Riwayat */}
@@ -384,6 +443,94 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                                             options={options}
                                             submitting={submitting}
                                             onSubmit={submitSection(current.key)}
+                                            renderExtra={current.key === 'biaya_termin' && (priceAdjustment?.required || priceAdjustment?.confirmed)
+                                                ? ({ data, patchData }) => (
+                                                    <div className="space-y-3">
+                                                        {priceAdjustment?.required && priceAdjustment?.can_confirm && (
+                                                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
+                                                                <div>
+                                                                    <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                                                                        Penyesuaian Harga Pengukuran Ulang
+                                                                    </p>
+                                                                    <p className="text-xs text-amber-900 mt-1">
+                                                                        Luas awal LOO:{' '}
+                                                                        <span className="font-semibold tabular-nums">
+                                                                            {priceAdjustment.initial_area !== null ? `${priceAdjustment.initial_area} m²` : 'Belum diisi'}
+                                                                        </span>
+                                                                        {' → '}
+                                                                        Luas pengukuran ulang:{' '}
+                                                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>
+                                                                        {priceAdjustment.diff !== null && (
+                                                                            <>
+                                                                                {' '}
+                                                                                (selisih{' '}
+                                                                                <span className="font-semibold tabular-nums">
+                                                                                    {priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²
+                                                                                </span>
+                                                                                )
+                                                                            </>
+                                                                        )}
+                                                                        . Sesuaikan biaya di bawah lalu klik konfirmasi untuk membuka tahap Sebelum Fitout.
+                                                                    </p>
+                                                                </div>
+                                                                <div className="flex flex-wrap gap-2">
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="secondary"
+                                                                        onClick={() => {
+                                                                            const rentPerSqm = Number(data.rent_per_sqm ?? 0);
+                                                                            const measured = Number(priceAdjustment.measured_area);
+                                                                            patchData({
+                                                                                area_sqm_loo: measured,
+                                                                                ...(rentPerSqm > 0 ? { monthly_rent: Math.round(measured * rentPerSqm) } : {}),
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        Terapkan Luas Baru{Number(data.rent_per_sqm ?? 0) > 0 ? ' & Hitung Ulang Sewa' : ''}
+                                                                    </Button>
+                                                                </div>
+                                                                <div>
+                                                                    <label htmlFor="price-adjustment-notes" className="block text-xs font-medium text-amber-900 mb-1">
+                                                                        Catatan Penyesuaian Harga (opsional)
+                                                                    </label>
+                                                                    <textarea
+                                                                        id="price-adjustment-notes"
+                                                                        rows={2}
+                                                                        value={adjustmentNotes}
+                                                                        onChange={(e) => setAdjustmentNotes(e.target.value)}
+                                                                        placeholder="Catatan hasil penyesuaian harga / kesepakatan ulang..."
+                                                                        className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                                                    />
+                                                                </div>
+                                                                <div className="flex justify-end">
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="success"
+                                                                        loading={submitting}
+                                                                        onClick={() => confirmPriceAdjustment(data)}
+                                                                    >
+                                                                        Simpan &amp; Konfirmasi Penyesuaian Harga
+                                                                    </Button>
+                                                                </div>
+                                                            </div>
+                                                        )}
+
+                                                        {priceAdjustment?.confirmed && !priceAdjustment?.required && (
+                                                            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+                                                                <p className="font-semibold">Penyesuaian harga sudah dikonfirmasi</p>
+                                                                <p className="mt-0.5">
+                                                                    Luas final <span className="font-semibold tabular-nums">{priceAdjustment.confirmed_area} m²</span>
+                                                                    {priceAdjustment.confirmed_by ? ` · ${priceAdjustment.confirmed_by}` : ''}
+                                                                    {priceAdjustment.confirmed_at ? ` · ${formatDateTimeShortID(priceAdjustment.confirmed_at)}` : ''}
+                                                                </p>
+                                                                {priceAdjustment.notes && (
+                                                                    <p className="mt-1 text-emerald-800">Catatan: {priceAdjustment.notes}</p>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )
+                                                : null}
                                         />
                                     ) : readOnlySections[current.key] ? (
                                         <LooSectionForm

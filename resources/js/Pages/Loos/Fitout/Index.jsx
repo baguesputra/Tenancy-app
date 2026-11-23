@@ -13,6 +13,7 @@ const STATUS_LABELS = {
     draft: 'Draft',
     pengisian_divisi: 'Pengisian Divisi',
     pengukuran_ulang: 'Pengukuran Ulang',
+    penyesuaian_harga: 'Penyesuaian Harga',
     sebelum_fitout: 'Sebelum Fitout',
     setelah_fitout: 'Setelah Fitout',
     completed: 'Completed',

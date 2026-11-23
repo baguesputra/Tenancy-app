@@ -41,6 +41,7 @@ class LooController extends Controller
         'draft' => 'Draft',
         'pengisian_divisi' => 'Pengisian Divisi',
         'pengukuran_ulang' => 'Pengukuran Ulang',
+        'penyesuaian_harga' => 'Penyesuaian Harga',
         'sebelum_fitout' => 'Sebelum Fitout',
         'setelah_fitout' => 'Setelah Fitout',
         'completed' => 'Completed',
@@ -50,6 +51,7 @@ class LooController extends Controller
     private const STAGES = [
         'marketing' => 'Pengisian Divisi',
         'pre_handover' => 'Pengukuran Ulang',
+        'accounting' => 'Penyesuaian Harga',
         'ba_handover' => 'Sebelum Fitout',
         'fitout' => 'Setelah Fitout',
         'completed' => 'Completed',
@@ -73,6 +75,7 @@ class LooController extends Controller
             ->selectRaw('sum(status = "draft") as draft')
             ->selectRaw('sum(status = "pengisian_divisi") as pengisian_divisi')
             ->selectRaw('sum(status = "pengukuran_ulang") as pengukuran_ulang')
+            ->selectRaw('sum(status = "penyesuaian_harga") as penyesuaian_harga')
             ->selectRaw('sum(status = "sebelum_fitout") as sebelum_fitout')
             ->selectRaw('sum(status = "setelah_fitout") as setelah_fitout')
             ->selectRaw('sum(status = "completed") as completed')
@@ -154,7 +157,7 @@ class LooController extends Controller
     public function show(Loo $loo, Request $request)
     {
         $this->authorizeAccess($loo, $request);
-        $loo->load(['branch', 'tenant', 'tenantCategory', 'marketing', 'unit', 'sections.filler', 'history.user']);
+        $loo->load(['branch', 'tenant', 'tenantCategory', 'marketing', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer']);
 
         $tenantSection = $loo->sections->firstWhere('section_key', 'manajemen_tenant');
         $unitIds = $this->unitIdsFor($loo, $tenantSection);
@@ -209,6 +212,7 @@ class LooController extends Controller
                 ? []
                 : $this->attachmentRows($loo),
             'progress' => $this->progress->progress($loo),
+            'priceAdjustment' => $this->progress->priceAdjustmentSummary($loo, $request->user()),
             'unitCodes' => $units->pluck('unit_code')->all(),
             'unitGroupName' => $unitGroupName,
             'options' => [
@@ -294,7 +298,7 @@ class LooController extends Controller
 
     private function hasSectionFilePermission(Request $request, string $sectionKey, string $path, array $sectionData): bool
     {
-        if (in_array($sectionKey, LooSectionService::FITOUT_CHECKLIST_KEYS, true)) {
+        if (in_array($sectionKey, [...LooSectionService::FITOUT_CHECKLIST_KEYS, 'pre_handover'], true)) {
             return true;
         }
 
@@ -498,6 +502,8 @@ class LooController extends Controller
             $this->sections->assertRequired($config, $data);
         }
 
+        $beforeStatus = $loo->status;
+
         $section = $this->state->fillSection(
             $loo,
             $key,
@@ -507,9 +513,41 @@ class LooController extends Controller
             $request->boolean('submit'),
         );
 
+        $loo->refresh();
+        if ($key === 'pre_handover' && $loo->status === 'penyesuaian_harga' && $beforeStatus !== 'penyesuaian_harga') {
+            $this->notifyAccountingPriceAdjustment($loo, $request->user());
+        }
+
         return back()->with('success', $section->is_submitted
             ? "Section {$config['label']} disubmit."
             : "Section {$config['label']} disimpan.");
+    }
+
+    public function confirmPriceAdjustment(Request $request, Loo $loo)
+    {
+        $this->authorizeAccess($loo, $request);
+
+        abort_unless(
+            $request->user()->can('loos.accounting_edit'),
+            403,
+            'Hanya tim Accounting yang berwenang mengonfirmasi penyesuaian harga.'
+        );
+        abort_unless(! in_array($loo->status, LooProgressService::TERMINAL, true), 422, 'LOO sudah selesai atau dibatalkan.');
+        abort_unless($this->progress->needsPriceAdjustment($loo), 422, 'LOO ini tidak memerlukan penyesuaian harga.');
+
+        $request->validate([
+            'price_adjustment_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $acctConfig = config('loo_sections.biaya_termin');
+        $currentAcct = $loo->sections()->where('section_key', 'biaya_termin')->first();
+        $acctData = $this->sections->collect($request->all(), $acctConfig, $loo, $currentAcct?->data ?? []);
+        $notes = trim((string) $request->input('price_adjustment_notes', '')) ?: null;
+
+        $updated = $this->state->confirmPriceAdjustment($loo, $acctData, $request->user(), $notes);
+        $this->notifyTenantMgmtChecklistUnlocked($updated, $request->user());
+
+        return back()->with('success', 'Penyesuaian harga berhasil dikonfirmasi. Tahap Sebelum Fitout kini terbuka.');
     }
 
     public function transition(Request $request, Loo $loo)
@@ -555,6 +593,53 @@ class LooController extends Controller
         $loo->delete();
 
         return redirect()->route('loos.index')->with('success', 'LOO berhasil dihapus.');
+    }
+
+    private function notifyAccountingPriceAdjustment(Loo $loo, User $actor): void
+    {
+        $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
+        $this->notifyUsersWithPermission(
+            $loo,
+            $actor,
+            'loos.accounting_edit',
+            'Penyesuaian Harga LOO: '.$loo->loo_number,
+            "{$tenantName} mengalami perubahan luas pada Pengukuran Ulang — menunggu penyesuaian harga oleh Accounting.",
+            "/loos/{$loo->id}",
+        );
+    }
+
+    private function notifyTenantMgmtChecklistUnlocked(Loo $loo, User $actor): void
+    {
+        $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
+        $this->notifyUsersWithPermission(
+            $loo,
+            $actor,
+            'loos.tenant_mgmt_edit',
+            'Penyesuaian Harga Selesai: '.$loo->loo_number,
+            "{$tenantName} sudah disesuaikan oleh Accounting — Checklist Sebelum Fitout kini terbuka.",
+            "/loos/{$loo->id}/fitout",
+        );
+    }
+
+    private function notifyUsersWithPermission(Loo $loo, User $actor, string $permission, string $title, string $message, string $url): void
+    {
+        $allBranchRoles = ['manager', 'admin', 'super_admin'];
+
+        $recipients = User::query()
+            ->where('id', '!=', $actor->id)
+            ->where('is_active', true)
+            ->where(fn ($q) => $q
+                ->whereHas('roles', fn ($r) => $r->whereHas('permissions', fn ($p) => $p->where('name', $permission)))
+                ->orWhereHas('permissions', fn ($p) => $p->where('name', $permission))
+                ->orWhereHas('roles', fn ($r) => $r->where('name', 'super_admin')))
+            ->where(fn ($q) => $q
+                ->where('branch_id', $loo->branch_id)
+                ->orWhereHas('roles', fn ($r) => $r->whereIn('name', $allBranchRoles)))
+            ->get();
+
+        foreach ($recipients as $user) {
+            $this->notifications->notify($user, $title, $message, $url);
+        }
     }
 
     private function notifyLooViewers(Loo $loo, User $creator): void

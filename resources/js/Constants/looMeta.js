@@ -4,6 +4,7 @@ export const LOO_STATUS_COLORS = {
     draft: 'gray',
     pengisian_divisi: 'blue',
     pengukuran_ulang: 'indigo',
+    penyesuaian_harga: 'amber',
     sebelum_fitout: 'cyan',
     setelah_fitout: 'amber',
     completed: 'green',

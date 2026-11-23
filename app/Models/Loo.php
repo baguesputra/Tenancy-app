@@ -26,6 +26,11 @@ class Loo extends Model
         'completed_at',
         'cancelled_at',
         'cancel_reason',
+        'price_adjustment_initial_area',
+        'price_adjustment_confirmed_area',
+        'price_adjustment_confirmed_at',
+        'price_adjustment_confirmed_by',
+        'price_adjustment_notes',
     ];
 
     protected $casts = [
@@ -33,6 +38,9 @@ class Loo extends Model
         'submitted_at' => 'datetime',
         'completed_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'price_adjustment_initial_area' => 'float',
+        'price_adjustment_confirmed_area' => 'float',
+        'price_adjustment_confirmed_at' => 'datetime',
     ];
 
     public function branch()
@@ -75,6 +83,11 @@ class Loo extends Model
         return $this->hasMany(LooAttachment::class)->orderBy('id');
     }
 
+    public function priceAdjustmentConfirmer()
+    {
+        return $this->belongsTo(User::class, 'price_adjustment_confirmed_by');
+    }
+
     public function updateStatus(string $status): bool
     {
         $oldStatus = $this->status;
@@ -103,6 +116,7 @@ class Loo extends Model
         return match ($status) {
             'draft', 'pengisian_divisi' => 'marketing',
             'pengukuran_ulang' => 'pre_handover',
+            'penyesuaian_harga' => 'accounting',
             'sebelum_fitout' => 'ba_handover',
             'setelah_fitout' => 'fitout',
             // Status terminal tidak punya stage sendiri.

@@ -9,7 +9,9 @@ use App\Services\BranchScopeService;
 use App\Services\LooProgressService;
 use App\Services\LooSectionService;
 use App\Services\LooStateService;
+use App\Services\PreHandoverWordService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class LooFitoutController extends Controller
@@ -19,6 +21,7 @@ class LooFitoutController extends Controller
         private LooStateService $state,
         private LooSectionService $sections,
         private LooProgressService $progress,
+        private PreHandoverWordService $wordService,
     ) {}
 
     public function index(Request $request)
@@ -39,7 +42,7 @@ class LooFitoutController extends Controller
                 } elseif ($stage === 'post_fitout') {
                     $q->whereIn('status', ['setelah_fitout', 'completed']);
                 } elseif ($stage === 'pre_handover') {
-                    $q->where('status', 'pengukuran_ulang');
+                    $q->whereIn('status', ['pengukuran_ulang', 'penyesuaian_harga']);
                 }
             });
 
@@ -47,7 +50,7 @@ class LooFitoutController extends Controller
 
         $summary = [
             'total' => (clone $query)->count(),
-            'fitout_active' => (clone $query)->whereIn('status', ['pengukuran_ulang', 'sebelum_fitout', 'setelah_fitout'])->count(),
+            'fitout_active' => (clone $query)->whereIn('status', ['pengukuran_ulang', 'penyesuaian_harga', 'sebelum_fitout', 'setelah_fitout'])->count(),
             'waiting_gm' => (clone $query)->where('status', 'setelah_fitout')->count(),
             'completed' => (clone $query)->where('status', 'completed')->count(),
         ];
@@ -104,7 +107,7 @@ class LooFitoutController extends Controller
     public function show(Loo $loo, Request $request)
     {
         $this->authorizeAccess($loo, $request);
-        $loo->load(['branch', 'tenant', 'unit', 'sections.filler', 'history.user']);
+        $loo->load(['branch', 'tenant', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer']);
 
         $preSection = $loo->sections()->where('section_key', 'fitout_checklist_pre')->first();
         $postSection = $loo->sections()->where('section_key', 'fitout_checklist_post')->first();
@@ -133,6 +136,8 @@ class LooFitoutController extends Controller
             'postConfig' => $postConfig,
             'preHandoverConfig' => $preHandoverConfig,
             'progress' => $this->progress->progress($loo),
+            'priceAdjustment' => $this->progress->priceAdjustmentSummary($loo, $request->user()),
+            'preHandoverDefaults' => $this->buildPreHandoverDefaults($loo),
             'unitCodes' => $this->unitCodes($loo),
             'canEditPre' => $canEditDepartments && $preUnlocked,
             'canEditPost' => $canEditDepartments && $postUnlocked,
@@ -140,6 +145,117 @@ class LooFitoutController extends Controller
             'editableDepartments' => $editableDepartments,
             'canGmAcknowledge' => ! $terminal && $postUnlocked && $request->user()->can('loos.fitout_approve'),
         ]);
+    }
+
+    public function exportMeasurementDoc(Loo $loo, Request $request)
+    {
+        return $this->exportPreHandoverDoc($loo, $request, 'measurement');
+    }
+
+    public function exportHandoverDoc(Loo $loo, Request $request)
+    {
+        return $this->exportPreHandoverDoc($loo, $request, 'handover');
+    }
+
+    private function exportPreHandoverDoc(Loo $loo, Request $request, string $kind)
+    {
+        $this->authorizeAccess($loo, $request);
+
+        $section = $loo->sections()->where('section_key', 'pre_handover')->first();
+        abort_unless($section?->is_submitted, 422, 'Submit form Pengukuran Ulang terlebih dahulu sebelum mengunduh dokumen.');
+
+        $loo->loadMissing(['branch', 'tenant', 'unit', 'sections']);
+        $defaults = $this->buildPreHandoverDefaults($loo);
+        $saved = $section->data ?? [];
+
+        $merged = $defaults;
+        foreach ($saved as $key => $val) {
+            if ($val !== null && $val !== '') {
+                $merged[$key] = $val;
+            }
+        }
+        $merged['room_photos'] = is_array($saved['room_photos'] ?? null) ? $saved['room_photos'] : [];
+
+        $path = $kind === 'measurement'
+            ? $this->wordService->generateMeasurementDoc($loo, $merged)
+            : $this->wordService->generateHandoverDoc($loo, $merged);
+
+        $safeNo = Str::slug($loo->loo_number ?: "loo-{$loo->id}");
+        $prefix = $kind === 'measurement' ? 'BA-Pengukuran-Ruang' : 'BA-Serah-Terima-Ruang';
+
+        return response()->download($path, "{$prefix}-{$safeNo}.docx", [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ])->deleteFileAfterSend(true);
+    }
+
+    private function buildPreHandoverDefaults(Loo $loo): array
+    {
+        $loo->loadMissing(['branch', 'tenant', 'unit', 'sections']);
+
+        $branchCode = strtoupper((string) ($loo->branch?->code ?? ''));
+        $branchDefaults = config("loo.ba_defaults.{$branchCode}", []);
+        $mgmt = $loo->sections->firstWhere('section_key', 'manajemen_tenant')?->data ?? [];
+
+        $unitIds = $this->extractUnitIds($loo);
+        $units = $unitIds === []
+            ? collect()
+            : Unit::whereIn('id', $unitIds)->orderBy('unit_number')->get(['id', 'unit_code', 'floor', 'block', 'unit_number']);
+
+        if ($units->isEmpty() && $loo->unit) {
+            $units = collect([$loo->unit]);
+        }
+
+        $firstUnit = $units->first();
+        $unitFloor = (string) ($firstUnit?->floor ?? '');
+        $unitBlock = $units->pluck('block')->filter()->unique()->implode(', ');
+        $unitNumber = $units->pluck('unit_number')->filter()->unique()->implode(', ');
+
+        if ($units->count() === 1 && $firstUnit) {
+            $floorLabel = is_numeric($unitFloor) ? "Lantai {$unitFloor}" : $unitFloor;
+            $blockLabel = $unitBlock !== '' ? (Str::startsWith(strtolower($unitBlock), 'blok') ? $unitBlock : "Blok {$unitBlock}") : '';
+            $numberLabel = $unitNumber !== '' ? "No. {$unitNumber}" : '';
+            $unitLocation = collect([$floorLabel, $blockLabel, $numberLabel])->filter()->implode(' ');
+        } else {
+            $unitLocation = $units->pluck('unit_code')->filter()->implode(', ');
+        }
+
+        $initialArea = $this->progress->initialAreaSqm($loo);
+        $today = now()->timezone('Asia/Makassar')->toDateString();
+
+        return [
+            'ba_measurement_number' => '',
+            'measurement_date' => $today,
+            'first_party_name' => $branchDefaults['first_party_name'] ?? '',
+            'first_party_position' => $branchDefaults['first_party_position'] ?? 'Deputy General Manager',
+            'first_party_address' => $branchDefaults['first_party_address'] ?? '',
+            'first_party_phone' => $branchDefaults['first_party_phone'] ?? '',
+            'second_party_name' => (string) ($mgmt['contact_person_name'] ?? ''),
+            'second_party_store_name' => (string) ($mgmt['brand_name'] ?? $loo->tenant?->name ?? $loo->prospective_tenant_name ?? ''),
+            'second_party_position' => 'Penanggung Jawab',
+            'second_party_phone' => (string) ($mgmt['contact_person_phone'] ?? ''),
+            'unit_location' => $unitLocation,
+            'measured_area_sqm' => $initialArea !== null ? (string) $initialArea : '',
+            'ba_handover_number' => '',
+            'handover_city' => $branchDefaults['handover_city'] ?? ($loo->branch?->name ?? ''),
+            'handover_signed_date' => $today,
+            'unit_floor' => $unitFloor,
+            'unit_block' => $unitBlock,
+            'unit_number' => $unitNumber,
+            'condition_ceiling' => '',
+            'condition_floor' => '',
+            'condition_wall' => '',
+            'condition_door' => '',
+            'electric_meter' => '',
+            'electric_kwh' => '',
+            'electric_switch' => '',
+            'electric_mcb' => '',
+            'mech_ducting' => '',
+            'mech_sprinkler' => '',
+            'mech_smoke_detector' => '',
+            'condition_shopfront' => '',
+            'keys_condition' => '',
+            'documentation_note' => '',
+        ];
     }
 
     public function acknowledgeGm(Loo $loo, Request $request)

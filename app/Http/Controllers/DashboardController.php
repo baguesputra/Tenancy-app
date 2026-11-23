@@ -23,7 +23,7 @@ class DashboardController extends Controller
     /** Status LOO yang masih berjalan di pipeline — dipakai kartu dashboard. */
     private const LOO_IN_PROGRESS = [
         'draft', 'pengisian_divisi', 'pengukuran_ulang',
-        'sebelum_fitout', 'setelah_fitout',
+        'penyesuaian_harga', 'sebelum_fitout', 'setelah_fitout',
     ];
 
     public function __construct(
