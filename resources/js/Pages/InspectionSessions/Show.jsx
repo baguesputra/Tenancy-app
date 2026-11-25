@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import TextInput from '@/Components/Form/TextInput';
@@ -99,7 +98,7 @@ export default function Show({ session, availableTenants, staffByDepartment = {}
     };
 
     return (
-        <AppLayout>
+        <>
             <main className="min-h-full bg-gray-50 text-[#0F1E36]">
                 <div className="mx-auto w-full max-w-7xl px-4 py-5 pb-28 sm:px-6 sm:py-7 lg:px-8 lg:pb-10">
                     <section className="overflow-hidden rounded-2xl border border-[#1E2D4A] bg-[#0F1E36] text-white shadow-sm">
@@ -239,6 +238,6 @@ export default function Show({ session, availableTenants, staffByDepartment = {}
                 <ConfirmRow label="Tenant disidak" value={`${inspections.length} tenant`} />
                 <ConfirmRow label="Selesai checklist" value={`${done} dari ${inspections.length}`} />
             </ConfirmModal>
-        </AppLayout>
+        </>
     );
 }

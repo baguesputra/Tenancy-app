@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { usePage, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
@@ -171,7 +170,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
     const activeTabMeta = visibleTabs.find((t) => t.key === activityFilter) ?? visibleTabs[0];
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-5">
                 {/* 1. COMMAND HEADER & QUICK ACTIONS */}
                 <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -658,7 +657,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                 {/* 4. KALENDER OPERASIONAL */}
                 <EventCalendar calendar={calendar} />
             </div>
-        </AppLayout>
+        </>
     );
 }
 

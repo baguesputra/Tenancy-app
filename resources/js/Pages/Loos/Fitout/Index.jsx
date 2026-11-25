@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import Button from '@/Components/Form/Button';
@@ -50,7 +49,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
     ];
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <h1 className="mb-5 text-xl font-semibold tracking-tight text-slate-900">Checklist Operasional</h1>
 
@@ -149,6 +148,6 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
 
                 <Pagination links={loos.links} />
             </div>
-        </AppLayout>
+        </>
     );
 }

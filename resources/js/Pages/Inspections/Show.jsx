@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
 import Button from '@/Components/Form/Button';
@@ -198,7 +197,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
     };
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-6xl mx-auto pb-32 lg:pb-10">
                 <div className="bg-white rounded-2xl border border-[#E2E5EA] shadow-sm p-4 sm:p-5 mb-4">
                     <div className="flex items-center gap-3">
@@ -607,7 +606,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                     />
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }
 

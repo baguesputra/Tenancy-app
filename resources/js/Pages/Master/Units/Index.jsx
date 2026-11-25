@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { useForm, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
@@ -312,7 +311,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
     );
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>
@@ -632,6 +631,6 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                 <ConfirmRow label="Kode" value={confirmDelete?.unit_code} />
                 <ConfirmRow label="Tenant" value={confirmDelete?.active_tenancy?.tenant?.name} />
             </ConfirmModal>
-        </AppLayout>
+        </>
     );
 }

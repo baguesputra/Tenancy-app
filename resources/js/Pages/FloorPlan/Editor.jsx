@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react';
-import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import Button from '@/Components/Form/Button';
@@ -213,7 +212,7 @@ export default function Editor({
     };
 
     return (
-        <AppLayout>
+        <>
             <Head title={`Editor Denah Lantai - ${currentPlan?.name || activeFloor}`} />
 
             <div className="space-y-4">
@@ -616,7 +615,7 @@ export default function Editor({
                     </div>
                 </div>
             </Modal>
-        </AppLayout>
+        </>
     );
 }
 

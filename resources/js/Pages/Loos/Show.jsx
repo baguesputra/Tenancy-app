@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Badge from '@/Components/Badge';
@@ -253,7 +252,7 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
     };
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-6xl w-full mx-auto">
                 {/* Header record */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3">
@@ -582,6 +581,6 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                     </div>
                 </Modal>
             </div>
-        </AppLayout>
+        </>
     );
 }

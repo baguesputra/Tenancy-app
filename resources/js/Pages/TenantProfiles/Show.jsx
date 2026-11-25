@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link } from '@inertiajs/react';
 import { useState, useMemo } from 'react';
 import Badge from '@/Components/Badge';
@@ -459,7 +458,7 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
     };
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-6 lg:px-8 py-6 flex-1 max-w-7xl w-full mx-auto space-y-5">
 
                 {/* ═══════════════════════════════════════════════════════════ */}
@@ -1260,7 +1259,7 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                     </div>
                 </Modal>
             )}
-        </AppLayout>
+        </>
     );
 }
 

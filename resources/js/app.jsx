@@ -5,6 +5,7 @@ import { Component } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import AppLayout from './Layouts/AppLayout';
 
 class ErrorBoundary extends Component {
     constructor(props) {
@@ -64,6 +65,16 @@ createInertiaApp({
             `./Pages/${name}.jsx`,
             import.meta.glob('./Pages/**/*.jsx'),
         ),
+    layout: (name) => {
+        if (
+            name.startsWith('Auth/') ||
+            name.startsWith('Scan/') ||
+            name.startsWith('ApiDocs/')
+        ) {
+            return null;
+        }
+        return AppLayout;
+    },
     setup({ el, App, props }) {
         createRoot(el).render(
             <ErrorBoundary>

@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { useForm, router, usePage, Link } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import SlideOver from '@/Components/SlideOver';
@@ -151,7 +150,7 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
     ];
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <PageHeader
                     title="Master Tenant"
@@ -486,6 +485,6 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                 <ConfirmRow label="Kategori" value={confirmDelete?.tenant_category?.name} />
                 <ConfirmRow label="Cabang" value={confirmDelete?.branch?.name} />
             </ConfirmModal>
-        </AppLayout>
+        </>
     );
 }

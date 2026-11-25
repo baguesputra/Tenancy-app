@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import useCan from '@/hooks/useCan';
 import { useEffect, useState } from 'react';
@@ -111,7 +110,7 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
     ];
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3 mb-5">
                     <div>
@@ -444,6 +443,6 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
                     </div>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

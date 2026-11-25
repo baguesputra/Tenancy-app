@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ACTIVITY_TYPES } from '@/Constants/permitActivityTypes';
@@ -389,7 +388,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
     );
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-6xl w-full mx-auto">
                 {/* 1. Header record */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3">
@@ -1222,7 +1221,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                     </div>
                 </Modal>
             )}
-        </AppLayout>
+        </>
     );
 }
 

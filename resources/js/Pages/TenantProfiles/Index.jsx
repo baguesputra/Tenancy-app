@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import TextInput from '@/Components/Form/TextInput';
@@ -80,7 +79,7 @@ export default function Index({
     ];
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-5 sm:py-7 flex-1 max-w-7xl w-full mx-auto space-y-5">
                 {/* Header Title */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3">
@@ -481,6 +480,6 @@ export default function Index({
                     </div>
                 </div>
             </div>
-        </AppLayout>
+        </>
     );
 }

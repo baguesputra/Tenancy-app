@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import useCan from '@/hooks/useCan';
 import Modal from '@/Components/Modal';
@@ -109,7 +108,7 @@ export default function Index({
         'inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]';
 
     return (
-        <AppLayout>
+        <>
             <Head title="Denah Lantai" />
 
             <div className="space-y-4">
@@ -340,6 +339,6 @@ export default function Index({
                 </Modal>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

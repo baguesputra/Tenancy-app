@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, useForm } from '@inertiajs/react';
 import FormSection from '@/Components/Form/FormSection';
 import FormField from '@/Components/Form/FormField';
@@ -26,7 +25,7 @@ export default function Create({ picName, staffByDepartment }) {
     };
 
     return (
-        <AppLayout>
+        <>
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-2xl mx-auto">
                 <div className="mb-5">
                     <h1 className="text-lg sm:text-xl font-semibold text-gray-900">Mulai Sesi Sidak Baru</h1>
@@ -88,6 +87,6 @@ export default function Create({ picName, staffByDepartment }) {
                     </div>
                 </form>
             </div>
-        </AppLayout>
+        </>
     );
 }

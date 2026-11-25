@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { ACTIVITY_TYPES, KEGIATAN_TYPES } from '@/Constants/permitActivityTypes';
@@ -346,7 +345,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         : 'Mode kerja — nomor TC otomatis, approval Tenancy › Building Service › Security';
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <div className="min-w-0">
@@ -1384,7 +1383,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                     />
                 </ConfirmModal>
             </div>
-        </AppLayout>
+        </>
     );
 }
 

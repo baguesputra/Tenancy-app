@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Button from '@/Components/Form/Button';
@@ -100,7 +99,7 @@ export default function Index({
     ];
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
                 <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="min-w-0">
@@ -386,6 +385,6 @@ export default function Index({
                     </>
                 )}
             </div>
-        </AppLayout>
+        </>
     );
 }

@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import FormField from '@/Components/Form/FormField';
@@ -113,7 +112,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
     const jumpTo = (key) => sectionRefs[ERROR_SECTION[key]]?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <header className="mb-6">
                     <div className="flex flex-wrap items-center gap-2">
@@ -397,7 +396,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                     type={preview?.type ?? 'pdf'}
                 />
             </div>
-        </AppLayout>
+        </>
     );
 }
 

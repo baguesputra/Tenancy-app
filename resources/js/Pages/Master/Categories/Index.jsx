@@ -1,4 +1,3 @@
-import AppLayout from '@/Layouts/AppLayout';
 import { useForm, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
@@ -95,7 +94,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
     };
 
     return (
-        <AppLayout>
+        <>
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <PageHeader
                     title="Kategori"
@@ -340,6 +339,6 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                 <ConfirmRow label="Nama" value={confirmDelete?.name} />
                 <ConfirmRow label="Dipakai" value={confirmDelete ? `${confirmDelete.tenants_count ?? 0} tenant` : ''} />
             </ConfirmModal>
-        </AppLayout>
+        </>
     );
 }
