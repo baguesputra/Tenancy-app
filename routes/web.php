@@ -15,6 +15,7 @@ use App\Http\Controllers\PermitCheckController;
 use App\Http\Controllers\PermitRequestController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\PublicFindingController;
+use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\Settings\AccessControlController;
 use App\Http\Controllers\Settings\GateSyncController;
@@ -132,6 +133,7 @@ use App\Http\Controllers\LooFitoutController;
 Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/quick-search', QuickSearchController::class)->middleware('throttle:60,1')->name('quick-search');
 
     Route::get('/api-docs', fn () => Inertia::render('ApiDocs/Index'))->name('api-docs');
 

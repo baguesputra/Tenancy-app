@@ -26,6 +26,7 @@ class HandleInertiaRequests extends Middleware
                     'id' => $webUser->id,
                     'name' => $webUser->name,
                     'email' => $webUser->email,
+                    'employee_number' => $webUser->employee_number,
                     'photo_url' => $webUser->photo_url,
                     'branch_id' => $webUser->branch_id,
                     'branch' => $webUser->branch ? ['id' => $webUser->branch->id, 'name' => $webUser->branch->name] : null,
@@ -50,6 +51,7 @@ class HandleInertiaRequests extends Middleware
                 'credl' => fn () => $request->session()->get('credl'),
             ],
             'breadcrumbs' => fn () => BreadcrumbService::forRequest($request),
+            'navBadges' => fn () => $webUser ? app(\App\Services\NavBadgeService::class)->forUser($webUser) : [],
         ];
     }
 }
