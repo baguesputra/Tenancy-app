@@ -1,4 +1,13 @@
-import { IconUsers, IconKey, IconRefresh, IconQr, IconClipboard, IconDocument } from '@/Components/Icons';
+import {
+    IconUsers,
+    IconKey,
+    IconRefresh,
+    IconQr,
+    IconClipboard,
+    IconClipboardList,
+    IconDocument,
+    IconFolderDoc,
+} from '@/Components/Icons';
 
 const ICONS = {
     users: IconUsers,
@@ -6,7 +15,9 @@ const ICONS = {
     refresh: IconRefresh,
     qr: IconQr,
     clipboard: IconClipboard,
+    'clipboard-list': IconClipboardList,
     document: IconDocument,
+    'folder-doc': IconFolderDoc,
 };
 
 export default function SettingsIcon({ name, className = 'h-4 w-4' }) {

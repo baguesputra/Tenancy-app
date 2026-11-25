@@ -1,19 +1,25 @@
 import { Link, usePage, router } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Breadcrumbs from '@/Components/Breadcrumbs';
 import QrScanModal from '@/Components/Scan/QrScanModal';
 import useCan from '@/hooks/useCan';
 import EmptyState from '@/Components/EmptyState';
 import SidebarNav from '@/Components/Nav/SidebarNav';
+import CommandPalette from '@/Components/Nav/CommandPalette';
 import initials from '@/utils/initials';
 
 export default function AppLayout({ children }) {
-    const { auth } = usePage().props;
+    const { auth, navBadges = {} } = usePage().props;
     const currentUrl = usePage().url;
+    const user = auth?.user;
 
     const { can } = useCan();
+    const isSuperAdmin = user?.roles?.includes('super_admin');
+    const canScan = Boolean(isSuperAdmin || can('sidak.view') || can('permits.view'));
 
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [scanOpen, setScanOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(() => {
         if (typeof window === 'undefined') return false;
         return localStorage.getItem('sidebar-collapsed') === '1';
@@ -37,13 +43,44 @@ export default function AppLayout({ children }) {
         if (previous && document.contains(previous)) previous.focus?.();
     };
 
-    const toggleCollapsed = () => {
+    const toggleCollapsed = useCallback(() => {
         setCollapsed((prev) => {
             const next = !prev;
             localStorage.setItem('sidebar-collapsed', next ? '1' : '0');
             return next;
         });
-    };
+    }, []);
+
+    // Shortcut keyboard korporat: Ctrl+K untuk Command Palette, Ctrl+B untuk ciut/perluas rail desktop.
+    useEffect(() => {
+        const onGlobalKeyDown = (e) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+            const key = e.key.toLowerCase();
+
+            if (key === 'k') {
+                e.preventDefault();
+                setSearchOpen((prev) => !prev);
+                return;
+            }
+
+            if (key === 'b' && window.innerWidth >= 1024) {
+                const target = e.target;
+                const isEditing = target instanceof HTMLElement && (
+                    target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable
+                );
+                if (isEditing) return;
+
+                e.preventDefault();
+                toggleCollapsed();
+            }
+        };
+
+        document.addEventListener('keydown', onGlobalKeyDown);
+        return () => document.removeEventListener('keydown', onGlobalKeyDown);
+    }, [toggleCollapsed]);
 
     // Pindah halaman = navigasi sudah terjadi, drawer mobile tidak diperlukan lagi.
     useEffect(() => {
@@ -99,27 +136,42 @@ export default function AppLayout({ children }) {
                 // Drawer mobile selalu tampil penuh walau rail desktop disetel ciut.
                 collapsed={collapsed && !mobileNavOpen}
                 onToggleCollapse={toggleCollapsed}
+                onOpenSearch={() => setSearchOpen(true)}
                 can={can}
-                user={auth.user}
+                user={user}
+                navBadges={navBadges}
                 mobileNavOpen={mobileNavOpen}
                 onRequestClose={closeMobileNav}
             />
 
             <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-[232px]'}`}>
-                <Topbar user={auth.user} onMenuClick={openMobileNav} csrfToken={csrfToken} />
+                <Topbar
+                    user={user}
+                    onMenuClick={openMobileNav}
+                    csrfToken={csrfToken}
+                    canScan={canScan}
+                    onOpenScan={() => setScanOpen(true)}
+                />
                 <FlashBanner />
                 <div className="flex-1 flex flex-col">{children}</div>
             </div>
+
+            <CommandPalette
+                open={searchOpen}
+                onClose={() => setSearchOpen(false)}
+                can={can}
+                canScan={canScan}
+                navBadges={navBadges}
+                onOpenScan={() => setScanOpen(true)}
+            />
+            <QrScanModal open={scanOpen} onClose={() => setScanOpen(false)} />
         </div>
     );
 }
 
-function Topbar({ user, onMenuClick, csrfToken }) {
+function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan }) {
     const [profileOpen, setProfileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
-    const [scanOpen, setScanOpen] = useState(false);
-    const isSuperAdmin = user?.roles?.includes('super_admin');
-    const canScan = isSuperAdmin || user?.permissions?.includes('sidak.view') || user?.permissions?.includes('permits.view');
     const profileRef = useRef(null);
     const notifRef = useRef(null);
     const profileBtnRef = useRef(null);
@@ -173,7 +225,7 @@ function Topbar({ user, onMenuClick, csrfToken }) {
                     {canScan && (
                         <button
                             type="button"
-                            onClick={() => setScanOpen(true)}
+                            onClick={onOpenScan}
                             className="h-10 w-10 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             aria-label="Scan QR"
                         >
@@ -301,7 +353,6 @@ function Topbar({ user, onMenuClick, csrfToken }) {
                     </div>
                 </div>
             </div>
-            <QrScanModal open={scanOpen} onClose={() => setScanOpen(false)} />
         </header>
     );
 }

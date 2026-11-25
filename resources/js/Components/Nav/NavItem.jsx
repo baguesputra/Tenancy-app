@@ -1,37 +1,33 @@
 import { Link } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { matchNavItem } from './navConfig';
 
 /**
  * Satu baris navigasi sidebar (rail navy).
  *
- * Saat rail diciutkan label disembunyikan dan diganti tooltip visual yang
- * muncul pada hover maupun fokus keyboard (bukan `title` native yang lambat).
- * Nama aksesibel tetap dibawa `aria-label`, jadi tooltip cukup `aria-hidden`.
- *
- * Tooltip diposisikan `fixed` dan koordinatnya dihitung saat muncul, bukan
- * `absolute left-full`: rail ciut punya scroll container (`overflow-y-auto`),
- * dan sumbu overflow yang non-`visible` akan memotong tooltip. `aside` memakai
- * `translate` sehingga menjadi containing block untuk elemen `fixed`, jadi
- * koordinat dihitung relatif ke `aside`.
- *
- * Ikon diskalakan lewat pembungkus (`[&>svg]`): 16px saat rail terbuka agar
- * sejajar teks, 20px saat ciut karena rail ikon murni butuh presence lebih.
- *
- * Item aktif berwarna sama dengan kanvas halaman (`slate-50`) dan menempel
- * rata di tepi kanan rail, jadi terbaca sebagai bagian halaman yang terbuka,
- * bukan baris yang disorot. Sisi kiri saja yang beradius. Saat rail ciut
- * tidak ada label yang bisa menyambung ke kanvas, jadi penandanya kotak putih
- * di belakang ikon, dengan ikon navy.
+ * - Mode terbuka: item aktif memakai permukaan dark-glass simetris (`bg-white/[0.12]`)
+ *   dengan ring halus + indikator aksen presisi di sisi kiri, seragam di desktop
+ *   maupun drawer mobile.
+ * - Rail ciut: kotak ikon simetris `40×40px` dengan aksen kiri dan tooltip `fixed`
+ *   berbayangan agar tidak terpotong scroll container.
  */
-export default function NavItem({ href, currentUrl, children, icon, collapsed = false }) {
-    const isActive = currentUrl === href || currentUrl.startsWith(href + '/') || (href !== '/dashboard' && currentUrl.startsWith(href));
-    const label = typeof children === 'string' ? children : undefined;
+export default function NavItem({
+    item,
+    currentUrl,
+    collapsed = false,
+    badge = null,
+    scrollTick = 0,
+}) {
+    const isActive = matchNavItem(item, currentUrl);
+    const label = item.label;
 
     const linkRef = useRef(null);
     const [tipTop, setTipTop] = useState(null);
 
-    // Hitung posisi vertikal tooltip relatif terhadap containing block `aside`
-    // (tercipta karena `aside` memakai `translate`). Hanya dipakai saat ciut.
+    useEffect(() => {
+        setTipTop(null);
+    }, [scrollTick, collapsed]);
+
     const showTip = () => {
         const el = linkRef.current;
         if (!el) return;
@@ -42,39 +38,108 @@ export default function NavItem({ href, currentUrl, children, icon, collapsed = 
     };
     const hideTip = () => setTipTop(null);
 
+    const rowClass = collapsed
+        ? `justify-center h-10 w-10 mx-auto rounded-lg ${
+            isActive
+                ? 'bg-white/[0.14] text-white ring-1 ring-inset ring-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                : 'text-white/65 hover:bg-white/[0.08] hover:text-white'
+        }`
+        : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13.5px] ${
+            isActive
+                ? 'bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]'
+                : 'text-white/75 font-normal hover:bg-white/[0.07] hover:text-white'
+        }`;
+
+    const badgeText = badge?.count > 99 ? '99+' : badge?.count;
+
+    const expandedBadgeClass = isActive
+        ? badge?.tone === 'urgent'
+            ? 'bg-[#FF6B6B]/25 text-white ring-1 ring-inset ring-[#FF6B6B]/45'
+            : badge?.tone === 'live'
+                ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-inset ring-emerald-400/45'
+                : 'bg-white/20 text-white'
+        : badge?.tone === 'urgent'
+            ? 'bg-[#FF6B6B]/20 text-[#FFB4B4] ring-1 ring-inset ring-[#FF6B6B]/30'
+            : badge?.tone === 'live'
+                ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-inset ring-emerald-400/30'
+                : 'bg-white/10 text-white/75';
+
+    const collapsedDotClass = badge?.liveDot
+        ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none'
+        : badge?.tone === 'urgent'
+            ? 'bg-[#FF6B6B]'
+            : 'bg-white/80';
+
     return (
         <Link
             ref={linkRef}
-            href={href}
-            aria-label={collapsed && label ? label : undefined}
+            href={item.href}
+            aria-label={collapsed ? (badge ? `${label}, ${badge.title}` : label) : undefined}
             aria-current={isActive ? 'page' : undefined}
             onMouseEnter={collapsed ? showTip : undefined}
             onMouseLeave={collapsed ? hideTip : undefined}
             onFocus={collapsed ? showTip : undefined}
             onBlur={collapsed ? hideTip : undefined}
-            className={`group relative flex items-center gap-3 py-2.5 min-h-10 text-sm transition-colors duration-150 motion-reduce:transition-none
-                ${collapsed
-                    ? `justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${isActive ? '' : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}`
-                    : `pl-3 pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 ${isActive ? 'rounded-l-md bg-slate-50 text-[#0F1E36] focus-visible:outline-[#0F1E36]' : 'rounded-md mr-2.5 text-white/65 hover:bg-white/[0.06] hover:text-white focus-visible:outline-white'}`}`}
+            className={`group relative flex items-center transition-all duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
         >
-            {icon && (
+            {isActive && (
                 <span
-                    className={`shrink-0 ${collapsed
-                        ? `[&>svg]:h-5 [&>svg]:w-5 ${isActive ? 'flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#0F1E36]' : 'text-white/70 group-hover:text-white'}`
-                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? '' : 'text-white/70 group-hover:text-white'}`}`}
+                    aria-hidden="true"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-r-full bg-white"
+                />
+            )}
+
+            {item.icon && (
+                <span
+                    className={`shrink-0 transition-colors ${collapsed
+                        ? '[&>svg]:h-[18px] [&>svg]:w-[18px]'
+                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? 'text-white' : 'text-white/55 group-hover:text-white/90'}`}`}
                     aria-hidden="true"
                 >
-                    {icon}
+                    {item.icon}
                 </span>
             )}
-            {!collapsed && <span className="truncate">{children}</span>}
-            {collapsed && label && tipTop !== null && (
+
+            {collapsed && badge && (
+                <span
+                    aria-hidden="true"
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-[#0F1E36] ${collapsedDotClass}`}
+                />
+            )}
+
+            {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+
+            {!collapsed && badge && (
+                <span
+                    title={badge.title}
+                    className="ml-auto shrink-0 flex items-center gap-1.5"
+                >
+                    {badge.liveDot && (
+                        <span
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse motion-reduce:animate-none"
+                            aria-hidden="true"
+                        />
+                    )}
+                    <span
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono font-semibold tabular-nums leading-none ${expandedBadgeClass}`}
+                    >
+                        {badgeText}
+                    </span>
+                </span>
+            )}
+
+            {collapsed && tipTop !== null && (
                 <span
                     aria-hidden="true"
                     style={{ top: tipTop }}
-                    className="pointer-events-none fixed left-full z-50 ml-2 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F1E36]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F1E36] shadow-lg shadow-[#0F1E36]/15 animate-[fadeIn_120ms_ease-out] flex items-center gap-2"
                 >
-                    {label}
+                    <span>{label}</span>
+                    {badge?.count > 0 && (
+                        <span className="rounded-full bg-[#0F1E36]/8 px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[#0F1E36]">
+                            {badgeText}
+                        </span>
+                    )}
                 </span>
             )}
         </Link>

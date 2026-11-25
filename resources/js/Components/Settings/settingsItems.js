@@ -1,6 +1,6 @@
 /**
- * Sumber tunggal daftar modul Pengaturan: dipakai rail `SettingsLayout`
- * dan halaman hub `Settings/Home` agar label, urutan, dan izin tidak beda.
+ * Sumber tunggal daftar modul Pengaturan: dipakai seksi Pengaturan di sidebar
+ * dan halaman redirect `Settings/Home` agar label, urutan, dan izin seragam.
  */
 export const SETTINGS_ITEMS = [
     {
@@ -40,7 +40,7 @@ export const SETTINGS_ITEMS = [
         label: 'Template Inspeksi',
         href: '/settings/inspection-templates',
         permission: 'settings.templates',
-        icon: 'clipboard',
+        icon: 'clipboard-list',
         description: 'Section dan item form sidak',
     },
     {
@@ -48,7 +48,7 @@ export const SETTINGS_ITEMS = [
         label: 'Dokumen Statis',
         href: '/settings/documents',
         permission: 'settings.documents',
-        icon: 'document',
+        icon: 'folder-doc',
         description: 'PDF/DOCX yang dipakai tombol unduh',
     },
 ];

@@ -105,20 +105,30 @@
   display: none;
 }
 
-/* Scrollbar tipis untuk rail navigasi gelap */
+/* Scrollbar tipis & tenang untuk rail navigasi gelap — muncul halus saat hover */
 .thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-color: transparent transparent;
+}
+.thin-scrollbar:hover {
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
 }
 .thin-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 4px;
 }
 .thin-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: transparent;
   border-radius: 9999px;
+}
+.thin-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.38);
 }
 
 @media print {
