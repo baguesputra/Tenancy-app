@@ -49,6 +49,12 @@ export default function Create({ tenants, departments, isMarketingLocked = false
             .map((group) => ({ ...group, items: group.items.filter((type) => type.value !== 'pameran') }))
             .filter((group) => group.items.length > 0);
 
+    const prefillDate = (() => {
+        if (typeof window === 'undefined') return '';
+        const raw = new URLSearchParams(window.location.search).get('date') ?? '';
+        return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
+    })();
+
     const { data, setData, post, processing, errors } = useForm({
         form_mode: isMarketingLocked ? 'pameran' : formMode,
         tenant_id: '',
@@ -70,8 +76,8 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         contractor_address: '',
         contractor_phone: '',
         job_type: '',
-        work_start_date: '',
-        work_end_date: '',
+        work_start_date: prefillDate,
+        work_end_date: prefillDate,
         work_start_time: '',
         work_end_time: '',
         access_route: '',
