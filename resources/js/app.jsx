@@ -60,6 +60,11 @@ router.on('httpException', (event) => {
 });
 
 createInertiaApp({
+    title: (title) => (title ? `${title} · Tenant Management` : 'Tenant Management'),
+    progress: {
+        color: '#0F1E36',
+        showSpinner: false,
+    },
     resolve: (name) =>
         resolvePageComponent(
             `./Pages/${name}.jsx`,

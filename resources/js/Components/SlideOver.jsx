@@ -1,30 +1,93 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { IconX } from '@/Components/Icons';
 
 export default function SlideOver({ open, onClose, title, subtitle, icon, children, footer, maxWidth = 'max-w-xl' }) {
+    const titleId = useId();
+    const panelRef = useRef(null);
+    const prevFocusRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
-        const handleEsc = (e) => e.key === 'Escape' && onClose();
-        if (open) {
-            document.addEventListener('keydown', handleEsc);
-            document.body.style.overflow = 'hidden';
-        }
-        return () => {
-            document.removeEventListener('keydown', handleEsc);
-            document.body.style.overflow = '';
+        if (!open) return undefined;
+
+        prevFocusRef.current = document.activeElement;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const focusTimer = setTimeout(() => {
+            const node = panelRef.current;
+            if (!node) return;
+            const auto = node.querySelector('[autofocus], [data-autofocus]');
+            if (auto instanceof HTMLElement) {
+                auto.focus();
+            } else {
+                const first = node.querySelector('input, select, textarea, button:not([disabled]), a[href]');
+                if (first instanceof HTMLElement) first.focus();
+                else node.focus();
+            }
+        }, 20);
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                onCloseRef.current?.();
+                return;
+            }
+            if (e.key !== 'Tab' || !panelRef.current) return;
+
+            const focusables = Array.from(
+                panelRef.current.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                ),
+            );
+            if (focusables.length === 0) return;
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         };
-    }, [open, onClose]);
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            document.removeEventListener('keydown', handleKeyDown);
+            document.body.style.overflow = prevOverflow;
+            const previous = prevFocusRef.current;
+            prevFocusRef.current = null;
+            if (previous && document.contains(previous)) {
+                previous.focus?.();
+            }
+        };
+    }, [open]);
 
     return (
-        <div className={`fixed inset-0 z-50 ${open ? '' : 'pointer-events-none'}`}>
+        <div
+            aria-hidden={!open}
+            className={`fixed inset-0 z-50 transition-[visibility] duration-200 ${open ? 'visible' : 'invisible pointer-events-none'}`}
+        >
             <div
                 onClick={onClose}
-                className={`absolute inset-0 bg-black/30 transition-opacity duration-200 ${
+                className={`absolute inset-0 bg-[#0F1E36]/35 backdrop-blur-[1.5px] transition-opacity duration-200 ${
                     open ? 'opacity-100' : 'opacity-0'
                 }`}
+                aria-hidden="true"
             />
 
             <div
-                className={`absolute inset-y-0 right-0 w-full ${maxWidth} bg-white shadow-xl flex flex-col
-                    transition-transform duration-200 ease-out
+                ref={panelRef}
+                role={open ? 'dialog' : undefined}
+                aria-modal={open ? 'true' : undefined}
+                aria-labelledby={open && title ? titleId : undefined}
+                tabIndex={-1}
+                className={`absolute inset-y-0 right-0 w-full ${maxWidth} bg-white border-l border-[#E2E5EA] shadow-2xl flex flex-col
+                    transition-transform duration-200 ease-out focus:outline-none
                     ${open ? 'translate-x-0' : 'translate-x-full'}`}
             >
                 <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5EA] bg-white shrink-0">
@@ -35,18 +98,17 @@ export default function SlideOver({ open, onClose, title, subtitle, icon, childr
                             </div>
                         )}
                         <div className="min-w-0">
-                            <h2 className="text-sm font-semibold text-gray-900 line-clamp-2">{title}</h2>
-                            {subtitle && <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">{subtitle}</p>}
+                            <h2 id={titleId} className="text-sm font-semibold text-slate-900 line-clamp-2">{title}</h2>
+                            {subtitle && <p className="text-xs text-slate-500 line-clamp-2 mt-0.5">{subtitle}</p>}
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-1.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="p-1.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         aria-label="Tutup"
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <IconX className="w-4 h-4" aria-hidden="true" />
                     </button>
                 </div>
 

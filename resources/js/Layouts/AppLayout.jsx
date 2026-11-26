@@ -6,6 +6,7 @@ import useCan from '@/hooks/useCan';
 import EmptyState from '@/Components/EmptyState';
 import SidebarNav from '@/Components/Nav/SidebarNav';
 import CommandPalette from '@/Components/Nav/CommandPalette';
+import ToastContainer from '@/Components/ToastContainer';
 import initials from '@/utils/initials';
 
 export default function AppLayout({ children }) {
@@ -151,11 +152,13 @@ export default function AppLayout({ children }) {
                     csrfToken={csrfToken}
                     canScan={canScan}
                     onOpenScan={() => setScanOpen(true)}
+                    onOpenSearch={() => setSearchOpen(true)}
                 />
                 <FlashBanner />
                 <div className="flex-1 flex flex-col">{children}</div>
             </div>
 
+            <ToastContainer />
             <CommandPalette
                 open={searchOpen}
                 onClose={() => setSearchOpen(false)}
@@ -169,7 +172,7 @@ export default function AppLayout({ children }) {
     );
 }
 
-function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan }) {
+function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearch }) {
     const [profileOpen, setProfileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const profileRef = useRef(null);
@@ -221,12 +224,26 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan }) {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                        type="button"
+                        onClick={onOpenSearch}
+                        className="h-9 inline-flex items-center gap-2 px-2.5 sm:px-3 rounded-lg border border-[#E2E5EA] bg-slate-50/80 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        aria-label="Cari cepat (Ctrl+K)"
+                    >
+                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                        </svg>
+                        <span className="hidden md:inline text-xs font-medium text-slate-500">Cari…</span>
+                        <kbd className="hidden md:inline-flex items-center rounded border border-[#E2E5EA] bg-white px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
+                            Ctrl K
+                        </kbd>
+                    </button>
                     {canScan && (
                         <button
                             type="button"
                             onClick={onOpenScan}
-                            className="h-10 w-10 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             aria-label="Scan QR"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
@@ -358,35 +375,17 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan }) {
 }
 
 function FlashBanner() {
-    const { flash, errors } = usePage().props;
+    const { errors } = usePage().props;
     const errorMessages = Object.values(errors ?? {}).flat().filter(Boolean);
-    if (!flash?.success && !flash?.error && errorMessages.length === 0) return null;
+    if (errorMessages.length === 0) return null;
 
     return (
         <div className="shrink-0">
-            {flash?.success && (
-                <div className="bg-emerald-50 border-b border-emerald-100 text-emerald-700 text-sm px-4 sm:px-6 py-3 flex items-center gap-2 whitespace-pre-line" role="status">
-                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                    {flash.success}
-                </div>
-            )}
-            {flash?.error && (
-                <div className="bg-red-50 border-b border-red-100 text-red-700 text-sm px-4 sm:px-6 py-3 flex items-center gap-2" role="alert">
-                    <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                    </svg>
-                    {flash.error}
-                </div>
-            )}
-            {errorMessages.length > 0 && (
-                <div className="bg-red-50 border-b border-red-100 text-red-700 text-sm px-4 sm:px-6 py-3" role="alert">
-                    <ul className="list-disc pl-5 space-y-0.5">
-                        {errorMessages.slice(0, 5).map((msg, i) => <li key={i}>{msg}</li>)}
-                    </ul>
-                </div>
-            )}
+            <div className="bg-red-50 border-b border-red-100 text-red-700 text-sm px-4 sm:px-6 py-3" role="alert">
+                <ul className="list-disc pl-5 space-y-0.5">
+                    {errorMessages.slice(0, 5).map((msg, i) => <li key={i}>{msg}</li>)}
+                </ul>
+            </div>
         </div>
     );
 }

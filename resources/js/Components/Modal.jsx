@@ -1,11 +1,71 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
+import { IconX } from '@/Components/Icons';
 
 export default function Modal({ open, onClose, title, icon, children, maxWidth = 'max-w-lg' }) {
+    const titleId = useId();
+    const dialogRef = useRef(null);
+    const prevFocusRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+    onCloseRef.current = onClose;
+
     useEffect(() => {
-        const handleEsc = (e) => e.key === 'Escape' && onClose();
-        if (open) document.addEventListener('keydown', handleEsc);
-        return () => document.removeEventListener('keydown', handleEsc);
-    }, [open, onClose]);
+        if (!open) return undefined;
+
+        prevFocusRef.current = document.activeElement;
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        const focusTimer = setTimeout(() => {
+            const node = dialogRef.current;
+            if (!node) return;
+            const auto = node.querySelector('[autofocus], [data-autofocus]');
+            if (auto instanceof HTMLElement) {
+                auto.focus();
+            } else {
+                const first = node.querySelector('input, select, textarea, button:not([disabled]), a[href]');
+                if (first instanceof HTMLElement) first.focus();
+                else node.focus();
+            }
+        }, 10);
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                onCloseRef.current?.();
+                return;
+            }
+            if (e.key !== 'Tab' || !dialogRef.current) return;
+
+            const focusables = Array.from(
+                dialogRef.current.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                ),
+            );
+            if (focusables.length === 0) return;
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            clearTimeout(focusTimer);
+            document.removeEventListener('keydown', handleKeyDown);
+            document.body.style.overflow = prevOverflow;
+            const previous = prevFocusRef.current;
+            prevFocusRef.current = null;
+            if (previous && document.contains(previous)) {
+                previous.focus?.();
+            }
+        };
+    }, [open]);
 
     if (!open) return null;
 
@@ -13,27 +73,34 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
                 onClick={onClose}
-                className="absolute inset-0 bg-black/30 transition-opacity duration-200"
+                className="absolute inset-0 bg-[#0F1E36]/35 backdrop-blur-[1.5px] transition-opacity duration-200"
+                aria-hidden="true"
             />
 
-            <div className={`relative w-full ${maxWidth} bg-white rounded-xl shadow-xl transition-all duration-200`}>
-                <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5EA]">
-                    <div className="flex items-center gap-2.5">
+            <div
+                ref={dialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={title ? titleId : undefined}
+                tabIndex={-1}
+                className={`relative w-full ${maxWidth} bg-white rounded-xl border border-[#E2E5EA] shadow-2xl animate-[scaleIn_140ms_ease-out] focus:outline-none`}
+            >
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5EA]">
+                    <div className="flex items-center gap-2.5 min-w-0">
                         {icon && (
-                            <div className="w-8 h-8 rounded-lg bg-[#0F1E36]/5 flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-lg bg-[#0F1E36]/5 flex items-center justify-center shrink-0" aria-hidden="true">
                                 {icon}
                             </div>
                         )}
-                        <h2 className="text-sm font-semibold text-gray-800">{title}</h2>
+                        <h2 id={titleId} className="text-sm font-semibold text-slate-900 truncate">{title}</h2>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
-                        className="p-1.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="p-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         aria-label="Tutup"
                     >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
+                        <IconX className="w-4 h-4" aria-hidden="true" />
                     </button>
                 </div>
 
