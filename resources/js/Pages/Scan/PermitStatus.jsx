@@ -1,3 +1,5 @@
+import { Head } from '@inertiajs/react';
+
 const statusTone = {
     pending: 'bg-amber-100 text-amber-800',
     completed: 'bg-emerald-100 text-emerald-800',
@@ -28,6 +30,7 @@ export default function PermitStatus({ permit }) {
 
     return (
         <div className="min-h-screen bg-[#FAF8F5] px-4 py-8 sm:py-12">
+            <Head title={permit?.permit_number ? `Status Izin — ${permit.permit_number}` : 'Status Surat Izin'} />
             <div className="w-full max-w-2xl mx-auto space-y-4">
                 <div className="bg-white border border-[#E2E5EA] rounded-2xl p-6 sm:p-8 text-center">
                     <img src="/images/logo.png" alt="Duta Mall" className="h-10 w-auto mx-auto" />

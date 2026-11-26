@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
@@ -253,6 +253,7 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
 
     return (
         <>
+            <Head title={loo?.loo_number ? `LOO ${loo.loo_number}` : 'Detail LOO'} />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-6xl w-full mx-auto">
                 {/* Header record */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3">

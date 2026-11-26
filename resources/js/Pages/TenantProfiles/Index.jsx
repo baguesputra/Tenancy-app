@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import TextInput from '@/Components/Form/TextInput';
 import SelectInput from '@/Components/Form/SelectInput';
@@ -6,7 +6,7 @@ import Badge from '@/Components/Badge';
 import DataTable from '@/Components/DataTable';
 import Pagination from '@/Components/Pagination';
 import EmptyState from '@/Components/EmptyState';
-import { IconClipboard, IconAlert } from '@/Components/Icons';
+import { IconClipboard, IconAlert, IconSearch } from '@/Components/Icons';
 import initials from '@/utils/initials';
 
 export default function Index({
@@ -80,6 +80,7 @@ export default function Index({
 
     return (
         <>
+            <Head title="Profil Tenant" />
             <div className="px-4 sm:px-8 py-5 sm:py-7 flex-1 max-w-7xl w-full mx-auto space-y-5">
                 {/* Header Title */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3">
@@ -121,37 +122,17 @@ export default function Index({
                 {/* Filter Toolbar */}
                 <div className="bg-white rounded-lg border border-[#E2E5EA] p-3.5">
                     <div className="flex flex-col lg:flex-row gap-2.5">
-                        <div className="relative min-w-0 flex-1">
-                            <svg
-                                 className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"
-                                />
-                            </svg>
+                        <div className="min-w-0 flex-1">
                             <TextInput
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                clearable
+                                onClear={() => setSearchText('')}
                                 placeholder="Cari nama, unit, atau telepon..."
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
-                                className="!pl-9 min-h-[42px]"
+                                className="min-h-[42px]"
                                 aria-label="Cari tenant"
                             />
-                            {searchText && (
-                                <button
-                                    onClick={() => setSearchText('')}
-                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 p-1"
-                                    aria-label="Hapus kata kunci"
-                                >
-                                    <span aria-hidden="true">×</span>
-                                </button>
-                            )}
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-row items-center">

@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Button from '@/Components/Form/Button';
 import Badge from '@/Components/Badge';
@@ -100,13 +100,14 @@ export default function Index({
 
     return (
         <>
+            <Head title="Sidak Operasional" />
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
                 <header className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="min-w-0">
                         <h1 className="text-xl font-semibold tracking-tight text-[#0F1E36] sm:text-2xl">
                             {isCapa ? 'Temuan & Tindak Lanjut Sidak' : 'Riwayat Sesi Sidak'}
                         </h1>
-                        <p className="mt-1 text-sm text-gray-500">
+                        <p className="mt-1 text-sm text-slate-500">
                             {isCapa
                                 ? `${capaSummary?.total ?? 0} temuan tercatat · pantau perbaikan CAPA lintas tenant`
                                 : `${sessions?.total ?? 0} sesi tercatat`}
@@ -186,14 +187,14 @@ export default function Index({
                                     value={filters.date_from ?? ''}
                                     onChange={(e) => updateSessionFilter('date_from', e.target.value)}
                                     aria-label="Dari tanggal sesi"
-                                    className="min-h-[44px] rounded-lg border border-gray-300 px-3 text-sm text-gray-700"
+                                    className="min-h-[44px] rounded-lg border border-[#E2E5EA] px-3 text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                                 />
                                 <input
                                     type="date"
                                     value={filters.date_to ?? ''}
                                     onChange={(e) => updateSessionFilter('date_to', e.target.value)}
                                     aria-label="Sampai tanggal sesi"
-                                    className="min-h-[44px] rounded-lg border border-gray-300 px-3 text-sm text-gray-700"
+                                    className="min-h-[44px] rounded-lg border border-[#E2E5EA] px-3 text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                                 />
                                 {hasSessionFilter && <FilterReset onClick={resetSessionFilters} />}
                             </div>

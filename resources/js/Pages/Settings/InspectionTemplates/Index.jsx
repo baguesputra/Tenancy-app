@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { useForm, usePage } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
@@ -70,6 +70,7 @@ export default function Index({ templates = [], productCategories = [] }) {
 
     return (
         <SettingsLayout>
+            <Head title="Form Sidak" />
             <div>
                 <PageHeader
                     title="Form Sidak"

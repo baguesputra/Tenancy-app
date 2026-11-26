@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { useForm, router, usePage } from '@inertiajs/react';
+import { Head, useForm, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import FormField from '@/Components/Form/FormField';
 import FormSection from '@/Components/Form/FormSection';
@@ -175,6 +175,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
 
     return (
         <SettingsLayout>
+            <Head title="Manajemen User" />
             <div>
                 <PageHeader
                     title="Manajemen User"

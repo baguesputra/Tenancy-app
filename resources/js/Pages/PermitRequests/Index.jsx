@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import useCan from '@/hooks/useCan';
 import { useEffect, useState } from 'react';
 import TextInput from '@/Components/Form/TextInput';
@@ -10,7 +10,7 @@ import Pagination from '@/Components/Pagination';
 import StepProgressMini from '@/Components/StepProgressMini';
 import FilterBar, { FilterReset } from '@/Components/FilterBar';
 import EmptyState from '@/Components/EmptyState';
-import { IconStorefront, IconCalendarEvent, IconWrench, IconBuilding, IconCar, IconChevronDown, IconDownload } from '@/Components/Icons';
+import { IconStorefront, IconCalendarEvent, IconWrench, IconBuilding, IconCar, IconChevronDown, IconDownload, IconSearch } from '@/Components/Icons';
 import { PERMIT_CATEGORY_META, PERMIT_STATUS_META } from '@/Constants/permitMeta';
 import { formatRelativeID, formatDateID } from '@/utils/format';
 import { buildExportUrl } from '@/utils/exportUrl';
@@ -111,6 +111,7 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
 
     return (
         <>
+            <Head title="Izin Kerja & Keluar-Masuk" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3 mb-5">
                     <div>
@@ -139,8 +140,8 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
                     </div>
                 </div>
 
-                <section className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] sm:grid-cols-4" aria-label="Ringkasan pengajuan">
-                    <StatTile label="Total pengajuan" value={summary.filtered_total ?? summary.total ?? 0} className="border-r border-[#94A3B8]" />
+                <section className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA] sm:grid-cols-4" aria-label="Ringkasan pengajuan">
+                    <StatTile label="Total pengajuan" value={summary.filtered_total ?? summary.total ?? 0} />
                     <StatTile label="Menunggu" value={summary.status?.pending ?? 0} />
                     <StatTile label="Perlu tindakan" value={myTurnCount} />
                     <StatTile label="Selesai" value={summary.status?.completed ?? 0} />
@@ -182,15 +183,14 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
                         )}
 
                         <div className="flex flex-col gap-2 sm:flex-row">
-                            <div className="relative min-w-0 flex-1">
-                                <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
+                            <div className="min-w-0 flex-1">
                                 <TextInput
+                                    leadingIcon={<IconSearch className="w-4 h-4" />}
+                                    clearable
+                                    onClear={() => setSearchText('')}
                                     placeholder="Cari nomor / toko..."
                                     value={searchText}
                                     onChange={(e) => setSearchText(e.target.value)}
-                                    className="!min-h-[44px] !pl-10 !rounded-lg !leading-5"
                                     aria-label="Cari nomor atau toko"
                                 />
                             </div>

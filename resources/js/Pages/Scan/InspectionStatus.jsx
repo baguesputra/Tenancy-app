@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { formatDateID, formatDateTimeShortID } from '@/utils/format';
 
@@ -73,6 +73,7 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
 
     return (
         <div className="min-h-screen bg-[#FAF8F5] px-4 py-8 sm:py-12">
+            <Head title="Status Inspeksi Sidak" />
             <div className="w-full max-w-2xl mx-auto space-y-4">
                 <div className="bg-white border border-[#E2E5EA] rounded-2xl p-6 sm:p-8 text-center">
                     <img src="/images/logo.png" alt="Duta Mall" className="h-10 w-auto mx-auto" />

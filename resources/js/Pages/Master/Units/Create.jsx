@@ -1,12 +1,29 @@
+import { Head, Link } from '@inertiajs/react';
+import PageHeader from '@/Components/Settings/PageHeader';
 import UnitForm from './Partials/UnitForm';
 
 export default function Create(props) {
     return (
-        <>
-            <div className="p-6">
-                <h1 className="text-2xl font-bold text-gray-800 mb-6">Tambah Unit</h1>
+        <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto">
+            <Head title="Tambah Unit" />
+
+            <PageHeader
+                eyebrow="Master Data"
+                title="Tambah Unit"
+                description="Daftarkan unit sewa baru lengkap dengan lantai, luas area, dan cabang terkait."
+                actions={
+                    <Link
+                        href="/units"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-[#E2E5EA] rounded-lg hover:bg-slate-50 transition-colors"
+                    >
+                        Kembali ke Daftar Unit
+                    </Link>
+                }
+            />
+
+            <div className="bg-white rounded-lg border border-[#E2E5EA] p-5 sm:p-6">
                 <UnitForm {...props} />
             </div>
-        </>
+        </div>
     );
 }

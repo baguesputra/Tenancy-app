@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { router, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import FormSection from '@/Components/Form/FormSection';
 import TextInput from '@/Components/Form/TextInput';
@@ -158,6 +158,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
     return (
         <SettingsLayout>
+            <Head title="Hak Akses" />
             <div>
                 <PageHeader
                     title="Hak Akses"

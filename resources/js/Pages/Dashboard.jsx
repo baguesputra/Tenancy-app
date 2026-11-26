@@ -1,4 +1,4 @@
-import { usePage, Link, router } from '@inertiajs/react';
+import { Head, usePage, Link, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import {
@@ -171,6 +171,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
 
     return (
         <>
+            <Head title="Dashboard" />
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-5">
                 {/* 1. COMMAND HEADER & QUICK ACTIONS */}
                 <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

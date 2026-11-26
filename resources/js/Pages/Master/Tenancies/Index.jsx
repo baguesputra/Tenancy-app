@@ -1,5 +1,6 @@
-import { useForm, router } from '@inertiajs/react';
+import { Head, useForm, router } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
+import PageHeader from '@/Components/Settings/PageHeader';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
 import FormSection from '@/Components/Form/FormSection';
@@ -17,7 +18,7 @@ import Pagination from '@/Components/Pagination';
 import StatFilter from '@/Components/StatFilter';
 import FilterBar, { FilterReset } from '@/Components/FilterBar';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
-import { IconPlus, IconEdit, IconTrash, IconDownload } from '@/Components/Icons';
+import { IconPlus, IconEdit, IconTrash, IconDownload, IconSearch } from '@/Components/Icons';
 import { buildExportUrl } from '@/utils/exportUrl';
 import { formatDateID } from '@/utils/format';
 
@@ -139,37 +140,38 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
 
     return (
         <>
+            <Head title="Kontrak / Tenancy" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
-                <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3 mb-5">
-                    <div>
-                        <h1 className="text-lg sm:text-xl font-semibold text-gray-900 tracking-tight">Kontrak / Tenancy</h1>
-                        <p className="text-sm text-gray-500 mt-0.5">{summary.total} kontrak tercatat · {summary.active} aktif</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-xs text-gray-400">Kontrak dibuat otomatis dari LOO yang selesai</p>
-                        <a
-                            href={buildExportUrl('/tenancies/export', filters)}
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
-                        >
-                            <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                            <span>Export Excel</span>
-                        </a>
-                    </div>
-                </div>
+                <PageHeader
+                    eyebrow="Master Data"
+                    title="Kontrak / Tenancy"
+                    description={`${summary.total} kontrak tercatat · ${summary.active} aktif`}
+                    actions={
+                        <>
+                            <p className="hidden sm:block text-xs text-slate-400">Kontrak dibuat otomatis dari LOO yang selesai</p>
+                            <a
+                                href={buildExportUrl('/tenancies/export', filters)}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#E2E5EA] bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            >
+                                <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                                <span>Export Excel</span>
+                            </a>
+                        </>
+                    }
+                />
 
                 <StatFilter stats={stats} activeKey={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} columns="grid-cols-2 sm:grid-cols-5" />
 
                 <FilterBar>
                     <div className="flex flex-col sm:flex-row gap-2 w-full">
-                        <div className="relative flex-1">
-                            <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-                            </svg>
+                        <div className="flex-1 min-w-0">
                             <TextInput
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                clearable
+                                onClear={() => setSearchText('')}
                                 placeholder="Cari tenant / unit / nomor kontrak…"
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
-                                className="!pl-9"
                                 aria-label="Cari tenancy"
                             />
                         </div>

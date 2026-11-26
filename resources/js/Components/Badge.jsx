@@ -1,5 +1,6 @@
 const colorMap = {
-    gray: { solid: 'bg-gray-100 text-gray-800', outline: 'border-gray-300 text-gray-800', soft: 'bg-gray-50 text-gray-800' },
+    gray: { solid: 'bg-slate-100 text-slate-700', outline: 'border-slate-300 text-slate-700', soft: 'bg-slate-50 text-slate-700' },
+    slate: { solid: 'bg-slate-100 text-slate-700', outline: 'border-slate-300 text-slate-700', soft: 'bg-slate-50 text-slate-700' },
     green: { solid: 'bg-emerald-100 text-emerald-800', outline: 'border-emerald-400 text-emerald-800', soft: 'bg-emerald-50 text-emerald-800' },
     yellow: { solid: 'bg-amber-100 text-amber-900', outline: 'border-amber-400 text-amber-900', soft: 'bg-amber-50 text-amber-900' },
     red: { solid: 'bg-red-100 text-red-800', outline: 'border-red-400 text-red-800', soft: 'bg-red-50 text-red-800' },

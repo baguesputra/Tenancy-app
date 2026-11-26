@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import Button from '@/Components/Form/Button';
 import TextInput from '@/Components/Form/TextInput';
 import Toggle from '@/Components/Form/Toggle';
@@ -26,6 +26,7 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
 
     return (
         <SettingsLayout>
+            <Head title="Jam Akses QR" />
             <div>
                 <PageHeader
                     title="Jam Akses QR"

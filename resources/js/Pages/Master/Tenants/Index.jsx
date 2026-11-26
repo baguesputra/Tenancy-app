@@ -1,4 +1,4 @@
-import { useForm, router, usePage, Link } from '@inertiajs/react';
+import { Head, useForm, router, usePage, Link } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
@@ -151,6 +151,7 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
 
     return (
         <>
+            <Head title="Master Tenant" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <PageHeader
                     title="Master Tenant"

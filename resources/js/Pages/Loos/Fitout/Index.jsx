@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Button from '@/Components/Form/Button';
 import DataTable from '@/Components/DataTable';
@@ -6,6 +6,8 @@ import Pagination from '@/Components/Pagination';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Badge from '@/Components/Badge';
+import PageHeader from '@/Components/Settings/PageHeader';
+import { IconSearch } from '@/Components/Icons';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
 
 const STATUS_LABELS = {
@@ -50,8 +52,9 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
 
     return (
         <>
+            <Head title="Checklist Operasional" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
-                <h1 className="mb-5 text-xl font-semibold tracking-tight text-slate-900">Checklist Operasional</h1>
+                <PageHeader eyebrow="Operasional" title="Checklist Operasional" />
 
                 {/* Summary Cards */}
                 <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA] sm:grid-cols-4">
@@ -69,9 +72,12 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                 </div>
 
                 {/* Filter Bar */}
-                <form onSubmit={handleSearchSubmit} className="flex flex-col lg:flex-row gap-3 mb-4">
+                <form onSubmit={handleSearchSubmit} className="bg-white rounded-lg border border-[#E2E5EA] p-3 flex flex-col lg:flex-row gap-2.5 mb-4">
                     <div className="flex-1 min-w-0">
                         <TextInput
+                            leadingIcon={<IconSearch className="w-4 h-4" />}
+                            clearable
+                            onClear={() => { setSearch(''); updateFilter('search', ''); }}
                             placeholder="Cari no LOO / nama tenant..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}

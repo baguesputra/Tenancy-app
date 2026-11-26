@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import useCan from '@/hooks/useCan';
 import { useState } from 'react';
 import SelectInput from '@/Components/Form/SelectInput';
@@ -56,6 +56,7 @@ export default function Index({ gateStatus, summary = {}, companies = [], branch
 
     return (
         <SettingsLayout>
+            <Head title="Sinkronisasi Gate" />
             <div>
                 <PageHeader
                     title="Sinkronisasi Gate"

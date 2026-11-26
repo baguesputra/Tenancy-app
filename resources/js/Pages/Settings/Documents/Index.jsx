@@ -1,5 +1,5 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import Button from '@/Components/Form/Button';
 import Badge from '@/Components/Badge';
 import EmptyState from '@/Components/EmptyState';
@@ -53,6 +53,7 @@ export default function Index({ docs = [], branches = [], records = {} }) {
 
     return (
         <SettingsLayout>
+            <Head title="Dokumen Statis" />
             <div>
                 <PageHeader
                     title="Dokumen Statis"

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import TextInput from '@/Components/Form/TextInput';
 import FormField from '@/Components/Form/FormField';
 
@@ -24,6 +24,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
 
     return (
         <div className="min-h-screen bg-[#F4F6FA] grid grid-cols-1 lg:grid-cols-[1fr_1.1fr]">
+            <Head title="Masuk" />
             <main className="flex items-center justify-center px-6 pt-8 pb-4 sm:px-12 sm:py-10 lg:px-16 animate-stagger-in order-1">
                 <div className="w-full max-w-sm">
                     <div className="flex items-center gap-2.5">

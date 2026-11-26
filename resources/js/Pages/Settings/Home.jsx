@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useEffect } from 'react';
 import useCan from '@/hooks/useCan';
 import { SETTINGS_ITEMS } from '@/Components/Settings/settingsItems';
@@ -18,6 +18,7 @@ export default function Home() {
 
     return (
         <>
+            <Head title="Pengaturan" />
             <div className="flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mx-auto w-full max-w-3xl">
                     <h1 className="text-xl font-semibold tracking-tight text-gray-900">Pengaturan</h1>

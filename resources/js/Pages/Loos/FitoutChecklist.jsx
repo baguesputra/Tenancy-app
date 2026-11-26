@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
@@ -477,6 +477,7 @@ export default function FitoutChecklist({
 
     return (
         <>
+            <Head title={(loo.tenant?.name ?? loo.prospective_tenant_name) ? `Checklist Operasional — ${loo.tenant?.name ?? loo.prospective_tenant_name}` : 'Checklist Operasional'} />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-5xl w-full mx-auto">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3">

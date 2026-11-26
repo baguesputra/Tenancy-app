@@ -1,4 +1,4 @@
-import { useForm, router } from '@inertiajs/react';
+import { Head, useForm, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
@@ -312,6 +312,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
 
     return (
         <>
+            <Head title="Master Unit" />
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>

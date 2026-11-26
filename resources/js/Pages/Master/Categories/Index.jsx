@@ -1,4 +1,4 @@
-import { useForm, router } from '@inertiajs/react';
+import { Head, useForm, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
@@ -95,6 +95,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
 
     return (
         <>
+            <Head title="Kategori" />
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <PageHeader
                     title="Kategori"
