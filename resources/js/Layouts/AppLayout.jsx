@@ -8,6 +8,7 @@ import SidebarNav from '@/Components/Nav/SidebarNav';
 import CommandPalette from '@/Components/Nav/CommandPalette';
 import ToastContainer from '@/Components/ToastContainer';
 import initials from '@/utils/initials';
+import { getRoleLabel } from '@/utils/roles';
 
 export default function AppLayout({ children }) {
     const { auth, navBadges = {} } = usePage().props;
@@ -126,7 +127,7 @@ export default function AppLayout({ children }) {
     }, [mobileNavOpen]);
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-[#EDF1F7]">
             {mobileNavOpen && (
                 <div onClick={closeMobileNav} className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-30 lg:hidden" aria-hidden="true" />
             )}
@@ -137,7 +138,6 @@ export default function AppLayout({ children }) {
                 // Drawer mobile selalu tampil penuh walau rail desktop disetel ciut.
                 collapsed={collapsed && !mobileNavOpen}
                 onToggleCollapse={toggleCollapsed}
-                onOpenSearch={() => setSearchOpen(true)}
                 can={can}
                 user={user}
                 navBadges={navBadges}
@@ -205,13 +205,16 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
         };
     }, [notifOpen, profileOpen]);
 
+    const primaryRoleLabel = user?.roles?.length ? getRoleLabel(user.roles[0]) : 'Staff';
+    const allRolesLabel = user?.roles?.length ? user.roles.map((r) => getRoleLabel(r)).join(' · ') : 'Staff';
+
     return (
-        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/80 border-b border-[#E2E5EA] print:hidden">
+        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.03)] print:hidden">
             <div className="flex items-center justify-between h-full px-4 sm:px-6 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button
                         onClick={onMenuClick}
-                        className="lg:hidden h-10 w-10 flex items-center justify-center -ml-2 rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] shrink-0"
+                        className="lg:hidden h-10 w-10 flex items-center justify-center -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] shrink-0"
                         aria-label="Buka menu"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -228,14 +231,16 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                     <button
                         type="button"
                         onClick={onOpenSearch}
-                        className="h-9 inline-flex items-center gap-2 px-2.5 sm:px-3 rounded-lg border border-[#E2E5EA] bg-slate-50/80 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="h-9 sm:w-48 md:w-60 inline-flex items-center justify-between gap-2 px-2.5 sm:px-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         aria-label="Cari cepat (Ctrl+K)"
                     >
-                        <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-                        </svg>
-                        <span className="hidden md:inline text-xs font-medium text-slate-500">Cari…</span>
-                        <kbd className="hidden md:inline-flex items-center rounded border border-[#E2E5EA] bg-white px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                            <svg className="w-4 h-4 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                            </svg>
+                            <span className="hidden sm:inline text-xs font-medium text-slate-600 truncate">Cari cepat…</span>
+                        </span>
+                        <kbd className="hidden sm:inline-flex items-center shrink-0 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-500">
                             Ctrl K
                         </kbd>
                     </button>
@@ -290,13 +295,13 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                                             <button
                                                 key={n.id}
                                                 onClick={() => markAsRead(n.id, n.url)}
-                                                className="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors border-b border-gray-50 last:border-0 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex gap-2.5"
+                                                className="w-full text-left px-4 py-3 row-interactive border-b border-slate-100 last:border-0 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex gap-2.5"
                                             >
                                                 <span className="mt-1.5 h-2 w-2 rounded-full bg-[#FF6B6B] shrink-0" aria-hidden="true" />
                                                 <span className="min-w-0">
-                                                    <span className="block text-sm font-medium text-gray-800 truncate">{n.title}</span>
-                                                    <span className="block text-xs text-gray-500 mt-0.5 line-clamp-2">{n.message}</span>
-                                                    <span className="block text-xs text-gray-400 mt-1">{n.created_at}</span>
+                                                    <span className="block text-sm font-medium text-slate-800 truncate">{n.title}</span>
+                                                    <span className="block text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</span>
+                                                    <span className="block text-xs text-slate-400 mt-1">{n.created_at}</span>
                                                 </span>
                                             </button>
                                         ))
@@ -310,7 +315,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                         <button
                             ref={profileBtnRef}
                             onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }}
-                            className="flex items-center gap-2 h-10 pl-1.5 pr-2 rounded-xl hover:bg-gray-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="flex items-center gap-2.5 h-10 pl-1.5 pr-2 rounded-lg hover:bg-slate-100/80 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             aria-expanded={profileOpen}
                             aria-label="Menu pengguna"
                         >
@@ -321,14 +326,17 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                                     {initials(user?.name ?? '?')}
                                 </span>
                             )}
-                            <span className="hidden sm:block text-sm font-medium text-gray-700 truncate max-w-[140px]">{user?.name}</span>
-                            <svg className={`hidden sm:block w-4 h-4 text-gray-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                            <span className="hidden sm:block text-left min-w-0 max-w-[160px] leading-tight">
+                                <span className="block text-[13px] font-semibold text-slate-900 truncate">{user?.name}</span>
+                                <span className="block text-[11px] font-medium text-slate-500 truncate" title={allRolesLabel}>{primaryRoleLabel}</span>
+                            </span>
+                            <svg className={`hidden sm:block w-4 h-4 text-slate-400 transition-transform ${profileOpen ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
                         {profileOpen && (
-                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl border border-[#E2E5EA] shadow-xl z-30 overflow-hidden">
-                                <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
+                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-[#E2E5EA] shadow-xl z-30 overflow-hidden">
+                                <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
                                     {user?.photo_url ? (
                                         <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-9 h-9 rounded-full object-cover shrink-0" />
                                     ) : (
@@ -337,17 +345,17 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                                         </span>
                                     )}
                                     <span className="min-w-0">
-                                        <span className="block text-sm font-medium text-gray-800 truncate">{user?.name}</span>
-                                        <span className="block text-xs text-gray-500 truncate">{user?.branch?.name ?? 'Semua Cabang'}</span>
-                                        <span className="block text-xs text-gray-400 mt-0.5 font-mono truncate">{user?.employee_number}</span>
+                                        <span className="block text-sm font-semibold text-slate-900 truncate">{user?.name}</span>
+                                        <span className="block text-[11px] font-medium text-[#0F1E36]/80 truncate">{allRolesLabel}</span>
+                                        <span className="block text-xs text-slate-400 mt-0.5 truncate">{user?.branch?.name ?? 'Semua Cabang'} · <span className="font-mono">{user?.employee_number}</span></span>
                                     </span>
                                 </div>
                                 <div className="py-1.5">
                                     <Link
                                         href="/password/change"
-                                        className="flex items-center gap-2.5 px-4 py-2.5 min-h-[40px] text-sm text-gray-700 hover:bg-gray-50 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="flex items-center gap-2.5 px-4 py-2.5 min-h-[40px] text-sm text-slate-700 row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                     >
-                                        <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                                        <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                                         </svg>
                                         Ubah Kata Sandi

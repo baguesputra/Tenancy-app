@@ -3,13 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { matchNavItem } from './navConfig';
 
 /**
- * Satu baris navigasi sidebar (rail navy).
+ * Satu baris navigasi sidebar (Enterprise Charcoal `#111827`).
  *
- * - Mode terbuka: item aktif memakai pill putih solid (`bg-white text-[#0F1E36]`),
- *   sedangkan hover memakai highlight translusen tegas (`hover:bg-white/[0.12]`)
- *   agar hierarki active tetap jelas dan tidak silau saat kursor melintas.
- * - Rail ciut: kotak ikon simetris `40×40px` (putih solid saat aktif) dan
- *   tooltip `fixed` berbayangan agar tidak terpotong scroll container.
+ * - Mode terbuka: item aktif memakai pill putih solid (`bg-white text-[#111827]`),
+ *   sedangkan hover memakai highlight translusen tegas (`hover:bg-white/[0.12]`).
+ * - Rail ciut: kotak ikon simetris `40×40px` + tooltip `fixed`.
  */
 export default function NavItem({
     item,
@@ -41,12 +39,12 @@ export default function NavItem({
     const rowClass = collapsed
         ? `justify-center h-10 w-10 mx-auto rounded-lg ${
             isActive
-                ? 'bg-white text-[#0F1E36] shadow-sm'
+                ? 'bg-white text-[#111827] shadow-sm'
                 : 'text-white/65 hover:bg-white/[0.12] hover:text-white'
         }`
         : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13.5px] ${
             isActive
-                ? 'bg-white text-[#0F1E36] font-semibold shadow-sm'
+                ? 'bg-white text-[#111827] font-semibold shadow-sm'
                 : 'text-white/75 font-normal hover:bg-white/[0.12] hover:text-white'
         }`;
 
@@ -57,7 +55,7 @@ export default function NavItem({
             ? 'bg-[#D64545]/12 text-[#D64545]'
             : badge?.tone === 'live'
                 ? 'bg-emerald-600/12 text-emerald-700'
-                : 'bg-[#0F1E36]/10 text-[#0F1E36]'
+                : 'bg-[#111827]/10 text-[#111827]'
         : badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]/20 text-[#FFB4B4] ring-1 ring-inset ring-[#FF6B6B]/30'
             : badge?.tone === 'live'
@@ -69,7 +67,7 @@ export default function NavItem({
         : badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]'
             : isActive
-                ? 'bg-[#0F1E36]'
+                ? 'bg-[#111827]'
                 : 'bg-white/85';
 
     return (
@@ -88,7 +86,7 @@ export default function NavItem({
                 <span
                     className={`shrink-0 transition-colors ${collapsed
                         ? '[&>svg]:h-[18px] [&>svg]:w-[18px]'
-                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? 'text-[#0F1E36]' : 'text-white/60 group-hover:text-white'}`}`}
+                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? 'text-[#111827]' : 'text-white/60 group-hover:text-white'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
@@ -98,7 +96,7 @@ export default function NavItem({
             {collapsed && badge && (
                 <span
                     aria-hidden="true"
-                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-white' : 'ring-[#0F1E36]'} ${collapsedDotClass}`}
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-white' : 'ring-[#111827]'} ${collapsedDotClass}`}
                 />
             )}
 
@@ -127,14 +125,16 @@ export default function NavItem({
                 <span
                     aria-hidden="true"
                     style={{ top: tipTop }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F1E36] shadow-lg shadow-[#0F1E36]/15 animate-[fadeIn_120ms_ease-out] flex items-center gap-2"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111827] shadow-lg shadow-slate-900/15 animate-[fadeIn_120ms_ease-out]"
                 >
-                    <span>{label}</span>
-                    {badge?.count > 0 && (
-                        <span className="rounded-full bg-[#0F1E36]/8 px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[#0F1E36]">
-                            {badgeText}
-                        </span>
-                    )}
+                    <span className="flex items-center gap-2">
+                        <span>{label}</span>
+                        {badge && (
+                            <span className="rounded bg-[#111827]/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[#111827]">
+                                {badgeText}
+                            </span>
+                        )}
+                    </span>
                 </span>
             )}
         </Link>

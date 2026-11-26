@@ -2,11 +2,9 @@ import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NavItem from './NavItem';
 import { NAV_SECTIONS, SETTINGS_SECTION, getItemBadge } from './navConfig';
-import { getRoleLabel } from '@/utils/roles';
 import {
     IconChevronDown,
     IconPanelLeft,
-    IconSearch,
     IconX,
 } from '@/Components/Icons';
 
@@ -15,7 +13,6 @@ export default function SidebarNav({
     currentUrl,
     collapsed = false,
     onToggleCollapse,
-    onOpenSearch,
     can,
     user,
     navBadges = {},
@@ -117,9 +114,6 @@ export default function SidebarNav({
         setRailTip(null);
     }, [collapsed, mobileNavOpen]);
 
-    const roles = user?.roles ?? [];
-    const primaryRoleLabel = roles.length > 0 ? getRoleLabel(roles[0]) : 'Staff';
-    const allRolesTooltip = roles.map((r) => getRoleLabel(r)).join(' · ') || 'Staff';
     const branchLabel = user?.branch?.name ?? 'Semua Cabang';
 
     return (
@@ -128,12 +122,12 @@ export default function SidebarNav({
             role={mobileNavOpen ? 'dialog' : undefined}
             aria-modal={mobileNavOpen ? 'true' : undefined}
             aria-label="Navigasi utama"
-            className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#0F1E36] transition-[width,transform] duration-200 motion-reduce:transition-none print:hidden
+            className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#111827] border-r border-[#090D16] transition-[width,transform] duration-200 motion-reduce:transition-none print:hidden
                 ${collapsed ? 'w-[72px]' : 'w-[232px]'}
                 ${mobileNavOpen ? 'translate-x-0 visible' : '-translate-x-full max-lg:invisible'} lg:translate-x-0`}
         >
-            {/* Header Brand */}
-            <div className="shrink-0 border-b border-white/10">
+            {/* Header Brand — Enterprise Charcoal */}
+            <div className="shrink-0 bg-[#0B0F19] border-b border-white/[0.12]">
                 <div className={`flex items-center h-16 ${collapsed ? 'justify-center px-2' : 'gap-2 px-3'}`}>
                     <Link
                         href="/dashboard"
@@ -175,36 +169,11 @@ export default function SidebarNav({
                 </div>
             </div>
 
-            {/* Pemicu Command Palette / Pencarian Cepat */}
-            <div className={`shrink-0 pt-3 pb-1 ${collapsed ? 'px-2.5 flex justify-center' : 'px-2.5'}`}>
-                <button
-                    type="button"
-                    onClick={onOpenSearch}
-                    aria-label="Pencarian cepat (Ctrl+K)"
-                    onMouseEnter={(e) => showRailTip(e, 'Pencarian cepat (Ctrl+K)')}
-                    onMouseLeave={hideRailTip}
-                    onFocus={(e) => showRailTip(e, 'Pencarian cepat (Ctrl+K)')}
-                    onBlur={hideRailTip}
-                    className={`flex items-center rounded-lg border border-white/12 bg-white/[0.05] text-white/70 hover:border-white/20 hover:bg-white/[0.1] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white
-                        ${collapsed ? 'h-9 w-9 justify-center' : 'w-full h-9 gap-2 px-2.5 text-xs'}`}
-                >
-                    <IconSearch className="h-4 w-4 shrink-0 text-white/65" aria-hidden="true" />
-                    {!collapsed && (
-                        <>
-                            <span className="flex-1 text-left truncate">Cari cepat…</span>
-                            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono font-medium text-white/75">
-                                Ctrl K
-                            </kbd>
-                        </>
-                    )}
-                </button>
-            </div>
-
             {/* Daftar Navigasi + Indikator Fade Scroll */}
             <div className="relative flex-1 min-h-0 flex flex-col">
                 <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-[#0F1E36] to-transparent transition-opacity duration-150 ${scrollFade.top ? 'opacity-100' : 'opacity-0'}`}
+                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-[#111827] to-transparent transition-opacity duration-150 ${scrollFade.top ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 <nav
@@ -236,14 +205,14 @@ export default function SidebarNav({
 
                 <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#0F1E36] to-transparent transition-opacity duration-150 ${scrollFade.bottom ? 'opacity-100' : 'opacity-0'}`}
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#111827] to-transparent transition-opacity duration-150 ${scrollFade.bottom ? 'opacity-100' : 'opacity-0'}`}
                 />
             </div>
 
-            {/* Footer Anchor: Identitas Role + Tombol Ciut/Perluas Permanen */}
-            <div className="shrink-0 border-t border-white/10">
+            {/* Footer Rail: Kontrol Ciut/Perluas Permanen (identitas user terpusat di Topbar) */}
+            <div className="hidden lg:block shrink-0 bg-[#0B0F19] border-t border-white/[0.12]">
                 {collapsed ? (
-                    <div className="hidden lg:flex justify-center py-2.5">
+                    <div className="flex justify-center py-2.5">
                         <button
                             type="button"
                             onClick={onToggleCollapse}
@@ -253,28 +222,27 @@ export default function SidebarNav({
                             onMouseLeave={hideRailTip}
                             onFocus={(e) => showRailTip(e, 'Perluas navigasi (Ctrl+B)')}
                             onBlur={hideRailTip}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/[0.12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
                             <IconPanelLeft className="h-4 w-4 rotate-180" aria-hidden="true" />
                         </button>
                     </div>
                 ) : (
-                    <div className="flex items-center justify-between gap-2 px-3 py-2.5">
-                        <div className="flex items-center gap-2 min-w-0" title={allRolesTooltip}>
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400/85 shrink-0" aria-hidden="true" />
-                            <span className="text-[11px] font-medium text-white/70 truncate">
-                                {primaryRoleLabel}
-                            </span>
-                        </div>
+                    <div className="p-2.5">
                         <button
                             type="button"
                             onClick={onToggleCollapse}
                             aria-expanded="true"
                             aria-label="Ciutkan panel navigasi"
-                            title="Ciutkan navigasi (Ctrl+B)"
-                            className="hidden lg:flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/[0.1] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
-                            <IconPanelLeft className="h-4 w-4" aria-hidden="true" />
+                            <span className="inline-flex items-center gap-2 min-w-0">
+                                <IconPanelLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                <span className="truncate">Ciutkan sidebar</span>
+                            </span>
+                            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-white/70">
+                                Ctrl B
+                            </kbd>
                         </button>
                     </div>
                 )}
@@ -284,7 +252,7 @@ export default function SidebarNav({
                 <span
                     aria-hidden="true"
                     style={{ top: railTip.top }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-medium text-[#0F1E36] shadow-lg shadow-[#0F1E36]/15 animate-[fadeIn_120ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111827] shadow-lg shadow-slate-900/15 animate-[fadeIn_120ms_ease-out]"
                 >
                     {railTip.text}
                 </span>
@@ -308,7 +276,7 @@ function NavSection({
     onToggleExpand,
 }) {
     const labelId = `nav-section-${section.key}`;
-    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.08]' : undefined;
+    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.1]' : undefined;
 
     return (
         <div role="group" aria-labelledby={labelId} className={dividerClass}>
@@ -320,17 +288,17 @@ function NavSection({
                     id={labelId}
                     aria-expanded={isExpanded}
                     onClick={onToggleExpand}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/55 hover:text-white/90 hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                     <span>{section.label}</span>
                     <span className="flex items-center gap-1.5">
                         {!isExpanded && (
-                            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/75 leading-none">
+                            <span className="rounded-full bg-white/12 px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/80 leading-none">
                                 {section.visibleItems.length}
                             </span>
                         )}
                         <IconChevronDown
-                            className={`h-3.5 w-3.5 text-white/55 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                            className={`h-3.5 w-3.5 text-white/60 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
                             aria-hidden="true"
                         />
                     </span>
@@ -338,7 +306,7 @@ function NavSection({
             ) : (
                 <p
                     id={labelId}
-                    className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/50"
+                    className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/60"
                 >
                     {section.label}
                 </p>
