@@ -305,6 +305,10 @@ export default function EventCalendar({
         if (view !== "month") data.view = view;
         const jenis = serializeFilterParam(domain, permitSub);
         if (jenis) data.jenis = jenis;
+        if (typeof window !== "undefined") {
+            const branchId = new URLSearchParams(window.location.search).get("branch_id");
+            if (branchId) data.branch_id = branchId;
+        }
         return data;
     };
 
@@ -440,7 +444,7 @@ export default function EventCalendar({
     return (
         <section
             aria-label="Kalender operasional"
-            className="mt-4 bg-white rounded-lg border border-[#E2E5EA] shadow-sm"
+            className="mt-4 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]"
         >
             <CalendarToolbar
                 view={view}

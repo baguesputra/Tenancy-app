@@ -26,25 +26,39 @@ class DashboardCalendarService
     public function forRequest(Request $request): array
     {
         $user = $request->user();
-        $branchScoped = ! $user->canViewAllBranches();
+        $effectiveBranchId = $this->resolveBranchId($request, $user);
+        $branchScoped = $effectiveBranchId !== null;
         $monthInput = (string) $request->input('cal_month', now()->format('Y-m'));
 
         $key = implode('|', [
-            'dashboard.calendar.v2',
-            $branchScoped ? 'b'.$user->branch_id : 'all',
+            'dashboard.calendar.v3',
+            $branchScoped ? 'b'.$effectiveBranchId : 'all',
             $this->permitVisibility->cacheKey($user),
             $user->can('loos.view') ? 'loo' : 'noloo',
             $user->can('sidak.view') ? 'sidak' : 'nosidak',
             $monthInput,
         ]);
 
-        return Cache::remember($key, 60, fn () => $this->build($request, $monthInput));
+        return Cache::remember($key, 60, fn () => $this->build($request, $monthInput, $effectiveBranchId));
     }
 
-    private function build(Request $request, string $monthInput): array
+    private function resolveBranchId(Request $request, $user): ?int
+    {
+        if (! $user->canViewAllBranches()) {
+            return $user->branch_id ? (int) $user->branch_id : null;
+        }
+
+        if ($request->filled('branch_id')) {
+            return (int) $request->input('branch_id');
+        }
+
+        return null;
+    }
+
+    private function build(Request $request, string $monthInput, ?int $effectiveBranchId): array
     {
         $user = $request->user();
-        $branchScoped = ! $user->canViewAllBranches();
+        $branchScoped = $effectiveBranchId !== null;
         $isMarketingLocked = $this->permitVisibility->isMarketingLocked($user);
         $canViewLoo = $user->can('loos.view');
 
@@ -95,7 +109,10 @@ class DashboardCalendarService
                     // Form parkir & customer tidak punya rentang kerja; tanggal acaranya request_date.
                     ->orWhere(fn ($r) => $r->whereNull('work_start_date')->whereBetween('request_date', [$startStr, $endStr]))),
             $user
-        )->latest('work_start_date')->limit(200);
+        )
+            ->when($branchScoped, fn ($q) => $q->where('branch_id', $effectiveBranchId))
+            ->latest('work_start_date')
+            ->limit(200);
 
         $events = $permitQuery->get()->map(function (PermitRequest $p) {
             $types = $p->activity_types ?? [];
@@ -161,7 +178,7 @@ class DashboardCalendarService
                     ->whereBetween('start_date', [$startStr, $endStr])
                     ->orWhereBetween('end_date', [$startStr, $endStr])
                     ->when($warnFrom !== null, fn ($w) => $w->orWhere(fn ($x) => $x->whereBetween('end_date', [$warnFrom, $warnTo]))))
-                ->when($branchScoped, fn ($q) => $q->whereHas('unit', fn ($u) => $u->where('branch_id', $user->branch_id)))
+                ->when($branchScoped, fn ($q) => $q->whereHas('unit', fn ($u) => $u->where('branch_id', $effectiveBranchId)))
                 ->latest('end_date')
                 ->limit(500)
                 ->get();
@@ -217,7 +234,7 @@ class DashboardCalendarService
                     ->with('user:id,name')
                     ->where('started_at', '>=', $start->copy()->startOfDay())
                     ->where('started_at', '<=', $end->copy()->endOfDay())
-                    ->when($branchScoped, fn ($q) => $q->where('branch_id', $user->branch_id))
+                    ->when($branchScoped, fn ($q) => $q->where('branch_id', $effectiveBranchId))
                     ->latest('started_at')
                     ->limit(50)
                     ->get();
@@ -256,9 +273,12 @@ class DashboardCalendarService
                     ->whereNotNull('due_date')
                     ->whereBetween('due_date', [$startStr, $endStr])
                     ->where('status', '!=', 'verified')
+                    ->when($branchScoped, fn ($q) => $q->where('branch_id', $effectiveBranchId))
                     ->orderBy('due_date')
                     ->limit(100);
-                $this->branchScope->apply($findingsQuery, $user);
+                if (! $branchScoped) {
+                    $this->branchScope->apply($findingsQuery, $user);
+                }
 
                 foreach ($findingsQuery->get() as $f) {
                     $tenantName = $f->tenant?->name ?? 'Tenant';
@@ -284,7 +304,7 @@ class DashboardCalendarService
         if ($canViewLoo) {
             $looQuery = Loo::query()
                 ->select(['id', 'loo_number', 'prospective_tenant_name', 'status', 'loo_received_date', 'submitted_at', 'completed_at', 'cancelled_at', 'branch_id'])
-                ->when($branchScoped, fn ($q) => $q->where('branch_id', $user->branch_id))
+                ->when($branchScoped, fn ($q) => $q->where('branch_id', $effectiveBranchId))
                 ->where(function ($q) use ($startStr, $endStr) {
                     $q->whereBetween('loo_received_date', [$startStr, $endStr])
                         ->orWhereBetween('submitted_at', [$startStr, $endStr])
@@ -333,7 +353,7 @@ class DashboardCalendarService
                     $q->whereBetween('filled_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()])
                         ->orWhereBetween('submitted_at', [$start->copy()->startOfDay(), $end->copy()->endOfDay()]);
                 })
-                ->when($branchScoped, fn ($q) => $q->whereHas('loo', fn ($loo) => $loo->where('branch_id', $user->branch_id)))
+                ->when($branchScoped, fn ($q) => $q->whereHas('loo', fn ($loo) => $loo->where('branch_id', $effectiveBranchId)))
                 ->with(['loo:id,loo_number,prospective_tenant_name,status'])
                 ->limit(300)
                 ->get();

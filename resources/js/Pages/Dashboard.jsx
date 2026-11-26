@@ -12,6 +12,7 @@ import {
     IconHandshake,
     IconMap,
     IconPlus,
+    IconRefresh,
 } from '@/Components/Icons';
 import EventCalendar from '@/Components/Dashboard/EventCalendar';
 import EmptyState from '@/Components/EmptyState';
@@ -93,7 +94,14 @@ function isWaitingLong(dateStr) {
     return hours >= 24;
 }
 
-function permitCategoryBadge(item) {
+function actionItemBadge(item) {
+    if (item.kind === 'capa') {
+        return { label: 'CAPA Sidak', cls: 'bg-rose-50 text-rose-800 border-rose-200' };
+    }
+    if (item.kind === 'loo') {
+        return { label: 'LOO', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' };
+    }
+
     const types = Array.isArray(item.activity_types) ? item.activity_types : [];
     const num = String(item.permit_number ?? '');
     if (types.includes('pameran')) {
@@ -111,21 +119,56 @@ function permitCategoryBadge(item) {
     return { label: 'Izin Kerja', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
 }
 
-export default function Dashboard({ stats, actionNeeded, recentActivity, calendar }) {
+export default function Dashboard({
+    stats,
+    branches = [],
+    activeBranchId = null,
+    branchBreakdown = [],
+    actionNeeded,
+    recentActivity,
+    calendar,
+}) {
     const { auth } = usePage().props;
     const { can } = useCan();
-    const { setRefreshCallback } = useAutoRefresh(true, 60000);
+    const { refresh, lastUpdated, isRefreshing, formattedLastUpdated, setRefreshCallback } = useAutoRefresh(true, 60000);
     const [activityFilter, setActivityFilter] = useState('all');
 
     useEffect(() => {
-        setRefreshCallback(() => router.reload({ only: ['stats', 'actionNeeded', 'recentActivity', 'calendar'] }));
+        setRefreshCallback(() => new Promise((resolve) => {
+            router.reload({
+                only: ['stats', 'branches', 'activeBranchId', 'branchBreakdown', 'actionNeeded', 'recentActivity', 'calendar'],
+                onFinish: () => resolve(),
+            });
+        }));
     }, [setRefreshCallback]);
 
-    const byOldest = (a, b) => new Date(a.requested_at ?? a.time ?? 0) - new Date(b.requested_at ?? b.time ?? 0);
+    const handleBranchChange = (branchId) => {
+        const params = typeof window !== 'undefined'
+            ? Object.fromEntries(new URLSearchParams(window.location.search).entries())
+            : {};
+
+        if (branchId) {
+            params.branch_id = String(branchId);
+        } else {
+            delete params.branch_id;
+        }
+
+        router.get('/dashboard', params, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
     const queue = useMemo(
-        () => [...(Array.isArray(actionNeeded) ? actionNeeded : [])].sort(byOldest).slice(0, 6),
+        () => (Array.isArray(actionNeeded) ? actionNeeded : []).slice(0, 8),
         [actionNeeded]
     );
+    const actionTotal = stats?.action_needed_total ?? queue.length;
+    const overduePermits = stats?.overdue_permits ?? 0;
+    const expiringContracts = stats?.expiring_contracts ?? 0;
+    const openCapas = stats?.open_capas ?? 0;
+    const submittedCapas = stats?.submitted_capas ?? 0;
 
     const allActivities = useMemo(
         () => (Array.isArray(recentActivity) ? recentActivity : []),
@@ -149,12 +192,6 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
         return base.slice(0, 6);
     }, [allActivities, activityFilter]);
 
-    // Kontrak yang akan berakhir dalam 30 hari (dari event kalender yang ditandai urgent)
-    const urgentContracts = useMemo(() => {
-        const events = Array.isArray(calendar?.events) ? calendar.events : [];
-        return events.filter((e) => e.type === 'contract_end' && e.urgent);
-    }, [calendar]);
-
     const occupied = stats?.occupied_units ?? 0;
     const vacant = stats?.vacant_units ?? 0;
     const total = occupied + vacant;
@@ -168,6 +205,19 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
     const canUnits = can('units.view');
 
     const activeTabMeta = visibleTabs.find((t) => t.key === activityFilter) ?? visibleTabs[0];
+    const activeBranchName = activeBranchId
+        ? branches.find((b) => b.id === activeBranchId)?.name ?? 'Cabang Dipilih'
+        : auth.user?.branch?.name ?? 'Semua Cabang';
+
+    const sidakHint = openCapas > 0
+        ? `${openCapas} CAPA terbuka${submittedCapas > 0 ? ` · ${submittedCapas} verifikasi` : ''}`
+        : (stats?.active_sessions ?? 0) > 0 ? 'Sidak sedang berjalan' : 'Tidak ada sesi aktif';
+
+    const permitHint = overduePermits > 0
+        ? `${overduePermits} melewati >24 jam`
+        : actionTotal > 0
+            ? `${actionTotal} menunggu giliran Anda`
+            : 'Menunggu persetujuan';
 
     return (
         <>
@@ -176,13 +226,27 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                 {/* 1. COMMAND HEADER & QUICK ACTIONS */}
                 <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             <span>Ringkasan Operasional</span>
                             <span className="h-1 w-1 rounded-full bg-slate-300" aria-hidden="true" />
-                            <span className="inline-flex items-center gap-1.5 font-medium normal-case tracking-normal text-slate-500">
-                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
-                                Auto-sync tiap 1 menit
+                            <span className="inline-flex items-center gap-1.5 font-medium normal-case tracking-normal text-slate-600">
+                                <span
+                                    className={`h-1.5 w-1.5 rounded-full ${isRefreshing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`}
+                                    aria-hidden="true"
+                                />
+                                <span>{lastUpdated ? `Diperbarui ${formattedLastUpdated}` : 'Live · auto-sync 1 mnt'}</span>
                             </span>
+                            <button
+                                type="button"
+                                onClick={refresh}
+                                disabled={isRefreshing}
+                                aria-label="Segarkan data dashboard"
+                                title="Segarkan data dashboard"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            >
+                                <IconRefresh className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                                <span className="hidden sm:inline">{isRefreshing ? 'Memuat…' : 'Segarkan'}</span>
+                            </button>
                         </div>
                         <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
                             {getGreeting()}, {auth.user?.name?.split(' ')[0]}
@@ -199,7 +263,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             <span className="h-3.5 w-px bg-slate-200" aria-hidden="true" />
                             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
                                 <IconBuilding className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                                {auth.user?.branch?.name ?? 'Semua Cabang'}
+                                {activeBranchName}
                             </span>
                             {auth.user?.department?.name && (
                                 <>
@@ -210,15 +274,28 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                         </div>
                     </div>
 
-                    {/* Pintasan Kerja Kontekstual */}
+                    {/* Branch Switcher (Eksekutif) + Pintasan Kerja Kontekstual */}
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+                        {branches.length > 1 && (
+                            <select
+                                aria-label="Filter cabang dashboard"
+                                value={activeBranchId ?? ''}
+                                onChange={(e) => handleBranchChange(e.target.value)}
+                                className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-2xs hover:border-slate-400 focus:border-[#0F1E36] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            >
+                                <option value="">Semua Cabang ({branches.length})</option>
+                                {branches.map((b) => (
+                                    <option key={b.id} value={b.id}>{b.name}</option>
+                                ))}
+                            </select>
+                        )}
                         {canUnits && (
                             <Link
                                 href="/floor-plans"
                                 aria-label="Denah Lantai"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full bg-[#0F1E36]/5 text-xs font-medium text-[#0F1E36] hover:bg-[#0F1E36]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <IconMap className="w-3.5 h-3.5 text-[#0F1E36]/60" aria-hidden="true" />
+                                <IconMap className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Denah Lantai</span>
                             </Link>
                         )}
@@ -226,9 +303,9 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             <Link
                                 href="/inspection-sessions/current"
                                 aria-label="Sesi Sidak"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full bg-[#0F1E36]/5 text-xs font-medium text-[#0F1E36] hover:bg-[#0F1E36]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <IconClipboardCheck className="w-3.5 h-3.5 text-[#0F1E36]/60" aria-hidden="true" />
+                                <IconClipboardCheck className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Sesi Sidak</span>
                             </Link>
                         )}
@@ -236,16 +313,16 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             <Link
                                 href="/loos/create"
                                 aria-label="Buat LOO"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-3.5 rounded-full bg-[#0F1E36]/5 text-xs font-medium text-[#0F1E36] hover:bg-[#0F1E36]/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <IconPlus className="w-3.5 h-3.5 text-[#0F1E36]/60" aria-hidden="true" />
+                                <IconPlus className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Buat LOO</span>
                             </Link>
                         )}
                         {canCreatePermit && (
                             <Link
                                 href="/permit-requests/create"
-                                className="inline-flex items-center gap-1.5 h-9 px-3.5 sm:px-4 rounded-full bg-[#0F1E36] text-xs font-semibold text-white shadow-sm hover:bg-[#1a2f52] hover:shadow transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F1E36] text-xs font-semibold text-white shadow-2xs hover:bg-[#1a2f52] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                             >
                                 <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Buat Surat Izin</span>
@@ -259,7 +336,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                     aria-label="Indikator utama dan okupansi"
                     className={`grid grid-cols-1 sm:grid-cols-2 ${
                         canLoo ? 'xl:grid-cols-12' : 'xl:grid-cols-10'
-                    } gap-px bg-[#E2E5EA] rounded-lg border border-[#E2E5EA] overflow-hidden`}
+                    } gap-px bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden`}
                 >
                     {/* Hero Cell: Tingkat Hunian & Tenant Aktif */}
                     <div className="relative bg-white p-4 sm:p-5 sm:col-span-2 xl:col-span-5 flex flex-col justify-between">
@@ -269,24 +346,24 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                         />
                         <span
                             aria-hidden="true"
-                            className="hidden xl:block absolute inset-y-0 right-0 w-px bg-[#C9D0D9]"
+                            className="hidden xl:block absolute inset-y-0 right-0 w-px bg-[#CBD5E1]"
                         />
 
                         <div className="flex items-start justify-between gap-3">
                             <div>
                                 <div className="flex items-center gap-2">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                         Okupansi &amp; Unit Mal
                                     </span>
                                 </div>
                                 <div className="mt-2 flex items-baseline gap-3">
                                     <p className="text-3xl sm:text-4xl font-semibold font-mono tabular-nums text-slate-900 leading-none">
                                         {percentage}
-                                        <span className="text-lg text-slate-400 font-normal">%</span>
+                                        <span className="text-lg text-slate-500 font-normal">%</span>
                                     </p>
-                                    <p className="text-xs text-slate-500">
-                                        <strong className="font-mono tabular-nums text-slate-800">{occupied}</strong> dari{' '}
-                                        <strong className="font-mono tabular-nums text-slate-800">{total}</strong> unit terisi
+                                    <p className="text-xs text-slate-600">
+                                        <strong className="font-mono tabular-nums text-slate-900">{occupied}</strong> dari{' '}
+                                        <strong className="font-mono tabular-nums text-slate-900">{total}</strong> unit terisi
                                     </p>
                                 </div>
                             </div>
@@ -294,16 +371,16 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             <div className="flex items-center gap-1.5 shrink-0">
                                 <Link
                                     href="/units"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E2E5EA] bg-slate-50/70 hover:bg-slate-100 text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                                 >
-                                    <IconDoor className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                                    <IconDoor className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                                     <span>Unit</span>
                                 </Link>
                                 <Link
                                     href="/tenants"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E2E5EA] bg-slate-50/70 hover:bg-slate-100 text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                                 >
-                                    <IconBuilding className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                                    <IconBuilding className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                                     <span>Tenant</span>
                                 </Link>
                             </div>
@@ -312,7 +389,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                         {/* Bar Progres dengan Penanda Target 85% */}
                         <div className="mt-3.5">
                             <div
-                                className="relative h-2 rounded-full bg-slate-100 overflow-hidden"
+                                className="relative h-2 rounded-full bg-slate-200/80 overflow-hidden"
                                 role="progressbar"
                                 aria-valuenow={percentage}
                                 aria-valuemin="0"
@@ -343,13 +420,13 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                                         <strong className="font-mono tabular-nums text-slate-800">{vacant}</strong> unit kosong
                                     </span>
                                 </div>
-                                {urgentContracts.length > 0 && (
+                                {expiringContracts > 0 && (
                                     <Link
-                                        href="/tenancies"
+                                        href="/tenancies?expiring_in_days=30"
                                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D64545] hover:underline"
                                     >
                                         <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />
-                                        {urgentContracts.length} kontrak ≤30 hari
+                                        {expiringContracts} kontrak ≤30 hari
                                     </Link>
                                 )}
                             </div>
@@ -360,18 +437,14 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                     <div
                         className={`sm:col-span-2 grid grid-cols-1 ${
                             canLoo ? 'sm:grid-cols-3 xl:col-span-7' : 'sm:grid-cols-2 xl:col-span-5'
-                        } gap-px bg-[#E2E5EA]`}
+                        } gap-px bg-[#CBD5E1]`}
                     >
                         <KpiCell
                             icon={<IconDocument className="w-4 h-4" aria-hidden="true" />}
                             label="Izin Antre"
                             value={stats?.pending_permits ?? 0}
-                            hint={
-                                queue.length > 0
-                                    ? `${queue.length} menunggu giliran Anda`
-                                    : 'Menunggu persetujuan'
-                            }
-                            hintAlert={queue.length > 0}
+                            hint={permitHint}
+                            hintAlert={overduePermits > 0 || actionTotal > 0}
                             href="/permit-requests"
                             alert={(stats?.pending_permits ?? 0) > 0}
                             accent={(stats?.pending_permits ?? 0) > 0 ? 'bg-[#D64545]' : 'bg-[#0F1E36]'}
@@ -381,9 +454,11 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             icon={<IconClipboardCheck className="w-4 h-4" aria-hidden="true" />}
                             label="Sesi Sidak Aktif"
                             value={stats?.active_sessions ?? 0}
-                            hint={(stats?.active_sessions ?? 0) > 0 ? 'Sidak sedang berjalan' : 'Tidak ada sesi aktif'}
-                            href="/inspection-sessions"
-                            accent="bg-[#2563EB]"
+                            hint={sidakHint}
+                            hintAlert={submittedCapas > 0}
+                            href={submittedCapas > 0 ? '/inspection-sessions?tab=capa' : '/inspection-sessions'}
+                            alert={submittedCapas > 0}
+                            accent={submittedCapas > 0 ? 'bg-[#D64545]' : 'bg-[#2563EB]'}
                         />
 
                         {canLoo && (
@@ -400,31 +475,71 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                     </div>
                 </section>
 
+                {/* 2B. RINGKASAN ANTAR-CABANG (HANYA SAAT MODE SEMUA CABANG & CABANG > 1) */}
+                {activeBranchId === null && branchBreakdown.length > 1 && (
+                    <section aria-label="Perbandingan okupansi antar cabang" className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
+                        <div className="bg-[#F1F5F9] px-4 py-2 border-b border-[#CBD5E1] flex items-center justify-between">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                Ringkasan Per Cabang — klik untuk menyaring
+                            </span>
+                            <span className="text-[11px] font-mono font-medium tabular-nums text-slate-500">
+                                {branchBreakdown.length} cabang
+                            </span>
+                        </div>
+                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-[#CBD5E1]`}>
+                            {branchBreakdown.map((b) => (
+                                <button
+                                    key={b.id}
+                                    type="button"
+                                    onClick={() => handleBranchChange(b.id)}
+                                    className="bg-white px-4 py-3 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] group"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold text-slate-900 truncate">{b.name}</span>
+                                        <span className="font-mono text-sm font-bold tabular-nums text-[#0F1E36]">
+                                            {b.occupancy_pct}%
+                                        </span>
+                                    </div>
+                                    <div className="mt-1.5 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                                        <div className="h-full rounded-full bg-[#0F766E]" style={{ width: `${b.occupancy_pct}%` }} />
+                                    </div>
+                                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 font-mono tabular-nums">
+                                        <span>{b.occupied_units}/{b.total_units} unit</span>
+                                        {b.pending_permits > 0 && (
+                                            <span className="text-amber-700 font-semibold">{b.pending_permits} antre</span>
+                                        )}
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
                 {/* 3. WORKSPACE OPERASIONAL PRIORITAS (DI ATAS KALENDER — OPSI A) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                    {/* Kolom Kiri: Perlu Tindakan Anda (Antrian Persetujuan + Kontrak Segera Berakhir) */}
+                    {/* Kolom Kiri: Perlu Tindakan Anda (Antrian Lintas Modul + Kontrak Segera Berakhir) */}
                     <section
                         aria-label="Perlu tindakan Anda"
-                        className="lg:col-span-7 bg-white rounded-lg border border-[#E2E5EA] overflow-hidden flex flex-col"
+                        className="lg:col-span-7 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 border-b border-[#E2E5EA] flex items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <h2 className="text-sm font-semibold text-slate-900">
+                                    <h2 className="text-sm font-bold text-slate-900">
                                         Perlu Tindakan Anda
                                     </h2>
-                                    {queue.length > 0 ? (
-                                        <span className="inline-flex items-center min-w-[22px] h-5 px-1.5 rounded-full bg-[#FF6B6B]/15 text-[#D64545] text-xs font-semibold font-mono justify-center">
-                                            {queue.length}
+                                    {actionTotal > 0 ? (
+                                        <span className="inline-flex items-center min-w-[22px] h-5 px-1.5 rounded-full bg-[#FF6B6B]/20 text-[#B91C1C] text-xs font-bold font-mono justify-center tabular-nums">
+                                            {actionTotal}
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
                                             Terkendali
                                         </span>
                                     )}
                                 </div>
-                                <p className="text-xs text-slate-400 mt-0.5">
-                                    Antrean persetujuan giliran departemen Anda — urut dari pengajuan terlama
+                                <p className="text-xs text-slate-500 mt-0.5">
+                                    Antrean persetujuan izin, verifikasi CAPA sidak, &amp; LOO aktif giliran Anda
                                 </p>
                             </div>
                             {canPermits && (
@@ -437,17 +552,17 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             )}
                         </div>
 
-                        {/* Peringatan Kontrak Segera Berakhir (bila ada di bulan berjalan) */}
-                        {urgentContracts.length > 0 && (
+                        {/* Peringatan Kontrak Segera Berakhir (akurat 30 hari ke depan terlepas dari bulan kalender) */}
+                        {expiringContracts > 0 && (
                             <div className="px-5 py-2.5 bg-rose-50/70 border-b border-rose-200/70 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0 text-xs text-rose-900">
                                     <IconAlert className="w-4 h-4 text-[#D64545] shrink-0" aria-hidden="true" />
                                     <span className="truncate">
-                                        <strong>{urgentContracts.length} kontrak sewa</strong> akan berakhir dalam ≤ 30 hari ke depan
+                                        <strong>{expiringContracts} kontrak sewa</strong> akan berakhir dalam ≤ 30 hari ke depan
                                     </span>
                                 </div>
                                 <Link
-                                    href="/tenancies"
+                                    href="/tenancies?expiring_in_days=30"
                                     className="text-xs font-semibold text-rose-900 hover:underline shrink-0"
                                 >
                                     Cek Kontrak →
@@ -460,8 +575,8 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                                 variant="notification"
                                 size="md"
                                 className="flex-1"
-                                title="Tidak Ada Antrean Persetujuan"
-                                description="Seluruh pengajuan surat izin yang membutuhkan persetujuan bagian Anda sudah selesai ditangani."
+                                title="Tidak Ada Antrean Menunggu"
+                                description="Seluruh pengajuan izin, verifikasi CAPA, dan tahapan LOO giliran Anda sudah selesai ditangani."
                                 action={
                                     <div className="flex flex-wrap items-center justify-center gap-2">
                                         {canSidak && (
@@ -485,86 +600,101 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                                 }
                             />
                         ) : (
-                            <ol className="divide-y divide-[#E2E5EA] flex-1">
-                                {queue.map((item) => {
-                                    const badge = permitCategoryBadge(item);
-                                    const stale = isWaitingLong(item.requested_at);
-                                    return (
-                                        <li key={item.id}>
-                                            <Link
-                                                href={`/permit-requests/${item.id}`}
-                                                className="flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-slate-50/90 transition-colors group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
-                                            >
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span
-                                                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badge.cls}`}
-                                                        >
-                                                            {badge.label}
-                                                        </span>
-                                                        <span className="font-mono text-xs sm:text-sm font-semibold text-slate-900 truncate">
-                                                            {item.permit_number}
-                                                        </span>
-                                                        <span className="text-xs text-slate-400 hidden sm:inline" aria-hidden="true">
-                                                            ·
-                                                        </span>
-                                                        <span className="text-xs font-medium text-slate-700 truncate">
-                                                            {item.store_name}
-                                                        </span>
+                            <>
+                                <ol className="divide-y divide-slate-200 flex-1">
+                                    {queue.map((item) => {
+                                        const badge = actionItemBadge(item);
+                                        const stale = isWaitingLong(item.requested_at);
+                                        const itemHref = item.url ?? `/permit-requests/${item.id}`;
+                                        return (
+                                            <li key={`${item.kind ?? 'permit'}-${item.id}`}>
+                                                <Link
+                                                    href={itemHref}
+                                                    className="flex items-center justify-between gap-3 px-5 py-3.5 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span
+                                                                className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badge.cls}`}
+                                                            >
+                                                                {badge.label}
+                                                            </span>
+                                                            <span className="font-mono text-xs sm:text-sm font-semibold text-slate-900 truncate max-w-[220px]">
+                                                                {item.permit_number}
+                                                            </span>
+                                                            <span className="text-xs text-slate-400 hidden sm:inline" aria-hidden="true">
+                                                                ·
+                                                            </span>
+                                                            <span className="text-xs font-medium text-slate-700 truncate">
+                                                                {item.store_name}
+                                                            </span>
+                                                        </div>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                                            <span className="inline-flex items-center gap-1 text-slate-600 font-medium">
+                                                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                                                                {item.step_label}
+                                                            </span>
+                                                            {item.requested_at && (
+                                                                <>
+                                                                    <span className="text-slate-300" aria-hidden="true">·</span>
+                                                                    <span
+                                                                        className={
+                                                                            stale
+                                                                                ? 'font-medium text-[#D64545]'
+                                                                                : 'text-slate-400'
+                                                                        }
+                                                                    >
+                                                                        {formatRelativeTime(item.requested_at)}
+                                                                    </span>
+                                                                </>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-                                                        <span className="inline-flex items-center gap-1 text-slate-600 font-medium">
-                                                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                                                            {item.step_label}
-                                                        </span>
-                                                        {item.requested_at && (
-                                                            <>
-                                                                <span className="text-slate-300" aria-hidden="true">·</span>
-                                                                <span
-                                                                    className={
-                                                                        stale
-                                                                            ? 'font-medium text-[#D64545]'
-                                                                            : 'text-slate-400'
-                                                                    }
-                                                                >
-                                                                    Diajukan {formatRelativeTime(item.requested_at)}
-                                                                </span>
-                                                            </>
-                                                        )}
-                                                    </div>
-                                                </div>
 
-                                                <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E2E5EA] bg-white group-hover:border-[#0F1E36] group-hover:bg-[#0F1E36] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
-                                                    <span>Tinjau</span>
-                                                    <IconArrowRight
-                                                        className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
-                                                        aria-hidden="true"
-                                                    />
-                                                </span>
+                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E2E5EA] bg-white group-hover:border-[#0F1E36] group-hover:bg-[#0F1E36] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
+                                                        <span>Tinjau</span>
+                                                        <IconArrowRight
+                                                            className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </span>
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                                {actionTotal > queue.length && (
+                                    <div className="px-5 py-2.5 bg-[#F1F5F9]/80 border-t border-[#CBD5E1] flex items-center justify-between text-xs">
+                                        <span className="text-slate-600 font-mono tabular-nums">
+                                            Menampilkan {queue.length} dari {actionTotal} tugas aktif
+                                        </span>
+                                        {canPermits && (
+                                            <Link href="/permit-requests" className="font-semibold text-[#0F1E36] hover:underline">
+                                                Lihat semua (+{actionTotal - queue.length}) →
                                             </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ol>
+                                        )}
+                                    </div>
+                                )}
+                            </>
                         )}
                     </section>
 
                     {/* Kolom Kanan: Aktivitas Terbaru dengan Filter Cepat */}
                     <section
                         aria-label="Aktivitas terbaru"
-                        className="lg:col-span-5 bg-white rounded-lg border border-[#E2E5EA] overflow-hidden flex flex-col"
+                        className="lg:col-span-5 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 border-b border-[#E2E5EA] flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <h2 className="text-sm font-semibold text-slate-900">Aktivitas Terbaru</h2>
-                                <p className="text-xs text-slate-400 mt-0.5">Arus dokumen &amp; operasional cabang</p>
+                                <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
+                                <p className="text-xs text-slate-500 mt-0.5">Arus dokumen &amp; operasional cabang</p>
                             </div>
 
                             {/* Segmented Filter Mini */}
                             <div
                                 role="group"
                                 aria-label="Filter tipe aktivitas"
-                                className="inline-flex items-center rounded-lg bg-slate-100 p-0.5"
+                                className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5"
                             >
                                 {visibleTabs.map((tab) => {
                                     const active = activityFilter === tab.key;
@@ -595,7 +725,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                                 </p>
                             </div>
                         ) : (
-                            <ul className="divide-y divide-[#E2E5EA] flex-1">
+                            <ul className="divide-y divide-slate-200 flex-1">
                                 {filteredActivities.map((item, idx) => {
                                     const meta = activityMeta[item.type] ?? activityMeta.permit;
                                     const Icon = meta.icon;
@@ -607,7 +737,7 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                                         <li key={`${item.type}-${item.url}-${idx}`}>
                                             <Link
                                                 href={item.url}
-                                                className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition-colors group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                                className="flex items-center gap-3 px-5 py-3 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                             >
                                                 <span
                                                     className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${meta.iconBg}`}
@@ -641,13 +771,13 @@ export default function Dashboard({ stats, actionNeeded, recentActivity, calenda
                             </ul>
                         )}
 
-                        <div className="px-5 py-2.5 bg-slate-50/70 border-t border-[#E2E5EA] flex items-center justify-between text-xs">
-                            <span className="text-slate-400">
+                        <div className="px-5 py-2.5 bg-[#F1F5F9]/80 border-t border-[#CBD5E1] flex items-center justify-between text-xs">
+                            <span className="text-slate-600 font-mono tabular-nums">
                                 Menampilkan {filteredActivities.length} aktivitas terbaru
                             </span>
                             <Link
                                 href={activeTabMeta.href}
-                                className="font-medium text-[#0F1E36] hover:underline rounded focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="font-semibold text-[#0F1E36] hover:underline rounded focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
                                 {activeTabMeta.linkLabel} →
                             </Link>
@@ -675,7 +805,7 @@ function KpiCell({
     return (
         <Link
             href={href}
-            className="group relative bg-white p-4 sm:p-5 hover:bg-slate-50 transition-colors flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+            className="group relative bg-white p-4 sm:p-5 hover:bg-[#0F1E36]/[0.045] transition-colors flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
         >
             {accent === 'bg-[#D64545]' && (
                 <span
@@ -698,7 +828,7 @@ function KpiCell({
             {accent && <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 ${accent}`} />}
 
             <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {label}
                 </span>
                 <span className="w-8 h-8 rounded-lg bg-[#0F1E36]/5 text-[#0F1E36] flex items-center justify-center shrink-0 group-hover:bg-[#0F1E36] group-hover:text-white transition-colors">

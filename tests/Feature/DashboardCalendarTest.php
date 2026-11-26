@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\Department;
 use App\Models\Loo;
 use App\Models\LooSection;
 use App\Models\ProductCategory;
@@ -268,5 +269,93 @@ class DashboardCalendarTest extends TestCase
         }
 
         Carbon::setTestNow();
+    }
+
+    public function test_dashboard_expiring_contracts_persists_across_month_switches_and_crosses_month_boundary(): void
+    {
+        Carbon::setTestNow('2026-11-26');
+        $mgr = $this->manager();
+
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Retail']);
+        $branch = Branch::firstOrCreate(['code' => 'TST'], ['name' => 'Cabang Test']);
+        $tenant = Tenant::create([
+            'name' => 'Toko Lintas Bulan', 'branch_id' => $branch->id,
+            'tenant_category_id' => $cat->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        $unit = Unit::create(['branch_id' => $branch->id, 'floor' => 'GF', 'unit_number' => '15', 'unit_code' => 'GF-15', 'is_active' => true]);
+        Tenancy::create([
+            'unit_id' => $unit->id, 'tenant_id' => $tenant->id,
+            'start_date' => '2026-01-01', 'end_date' => '2026-12-05',
+            'status' => 'active',
+        ]);
+
+        // Meski melihat kalender November atau Januari, kontrak berakhir 5 Des (9 hari lagi) tetap terhitung.
+        foreach (['2026-11', '2027-01'] as $calMonth) {
+            $res = $this->actingAs($mgr)->get("/dashboard?cal_month={$calMonth}")->assertOk();
+            $this->assertSame(1, $res->viewData('page')['props']['stats']['expiring_contracts']);
+        }
+
+        Carbon::setTestNow();
+    }
+
+    public function test_dashboard_branch_filter_scopes_all_branches_role_and_ignores_others(): void
+    {
+        $adminRole = Role::firstOrCreate(['name' => 'super_admin']);
+        $staffRole = Role::firstOrCreate(['name' => 'staff']);
+        $branchA = Branch::firstOrCreate(['code' => 'BA'], ['name' => 'Cabang A']);
+        $branchB = Branch::firstOrCreate(['code' => 'BB'], ['name' => 'Cabang B']);
+
+        Unit::create(['branch_id' => $branchA->id, 'floor' => 'GF', 'unit_number' => 'A1', 'unit_code' => 'GF-A1', 'usage_type' => 'tenant', 'is_active' => true]);
+        Unit::create(['branch_id' => $branchB->id, 'floor' => 'GF', 'unit_number' => 'B1', 'unit_code' => 'GF-B1', 'usage_type' => 'tenant', 'is_active' => true]);
+        Unit::create(['branch_id' => $branchB->id, 'floor' => 'GF', 'unit_number' => 'B2', 'unit_code' => 'GF-B2', 'usage_type' => 'tenant', 'is_active' => true]);
+
+        $superAdmin = User::create([
+            'name' => 'SA', 'employee_number' => 'SA-1',
+            'branch_id' => $branchA->id, 'password' => bcrypt('x'),
+        ]);
+        $superAdmin->assignRole($adminRole);
+
+        $allRes = $this->actingAs($superAdmin)->get('/dashboard')->assertOk();
+        $this->assertSame(3, $allRes->viewData('page')['props']['stats']['vacant_units']);
+        $this->assertCount(2, $allRes->viewData('page')['props']['branchBreakdown']);
+
+        $filteredRes = $this->actingAs($superAdmin)->get("/dashboard?branch_id={$branchB->id}")->assertOk();
+        $this->assertSame(2, $filteredRes->viewData('page')['props']['stats']['vacant_units']);
+        $this->assertSame($branchB->id, $filteredRes->viewData('page')['props']['activeBranchId']);
+
+        // User cabang tunggal (`staff`) tidak bisa mengintip cabang lain via parameter branch_id.
+        $branchStaff = User::create([
+            'name' => 'ST', 'employee_number' => 'ST-1',
+            'branch_id' => $branchA->id, 'password' => bcrypt('x'),
+        ]);
+        $branchStaff->assignRole($staffRole);
+
+        $blockedRes = $this->actingAs($branchStaff)->get("/dashboard?branch_id={$branchB->id}")->assertOk();
+        $this->assertSame(1, $blockedRes->viewData('page')['props']['stats']['vacant_units']);
+        $this->assertNull($blockedRes->viewData('page')['props']['activeBranchId']);
+    }
+
+    public function test_dashboard_reports_real_action_needed_total_beyond_six(): void
+    {
+        $dept = Department::firstOrCreate(['name' => 'Tenancy']);
+        $mgr = $this->manager();
+        $mgr->update(['department_id' => $dept->id]);
+
+        for ($i = 1; $i <= 8; $i++) {
+            app(PermitRequestService::class)->create([
+                'activity_types' => ['kerja'],
+                'request_date' => '2026-11-26',
+                'store_name_snapshot' => "Toko {$i}",
+                'work_start_date' => '2026-11-27',
+                'work_end_date' => '2026-11-28',
+            ], $mgr);
+        }
+
+        $res = $this->actingAs($mgr)->get('/dashboard')->assertOk();
+        $props = $res->viewData('page')['props'];
+
+        $this->assertSame(8, $props['stats']['action_needed_total']);
+        $this->assertCount(6, $props['actionNeeded']);
     }
 }
