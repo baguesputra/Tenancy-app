@@ -296,8 +296,8 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
                                 key={p.id}
                                 onClick={() => router.visit(`/permit-requests/${p.id}`)}
                                 className={`group cursor-pointer transition-colors ${
-                                    p.is_my_turn ? 'bg-amber-50/40 hover:bg-amber-50/70 hover:shadow-sm' : 'hover:bg-gray-50/80 hover:shadow-sm'
-                                } ${p.is_my_turn ? 'border-l-2 border-l-amber-400' : ''}`}
+                                    p.is_my_turn ? 'bg-amber-50/40 hover:bg-amber-50/75 border-l-2 border-l-amber-400' : 'row-interactive'
+                                }`}
                             >
                                 <td className="px-5 py-3.5">
                                     <span className="flex min-w-0 items-center gap-2">
@@ -384,7 +384,7 @@ export default function Index({ permits, filters = {}, activityTypes = [], summa
                             <div
                                 key={p.id}
                                 onClick={() => router.visit(`/permit-requests/${p.id}`)}
-                                className={`bg-white rounded-xl border border-[#E2E5EA] p-4 shadow-sm active:bg-gray-50 cursor-pointer ${p.is_my_turn ? 'border-l-2 border-l-amber-400' : ''}`}
+                                className={`rounded-lg border border-[#E2E5EA] p-4 card-interactive cursor-pointer ${p.is_my_turn ? 'border-l-2 border-l-amber-400' : ''}`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex-1 min-w-0">

@@ -174,8 +174,8 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(cat); } }}
                                 tabIndex={canManage ? 0 : -1}
                                 title={canManage ? 'Klik untuk edit' : undefined}
-                                className={`group transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                    editing?.id === cat.id ? 'bg-[#0F1E36]/5' : canManage ? 'cursor-pointer hover:bg-slate-50' : ''
+                                className={`group focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                    editing?.id === cat.id ? 'row-selected' : canManage ? 'row-interactive' : ''
                                 }`}
                             >
                                 <td className="px-5 py-3.5">
@@ -244,7 +244,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                             <div
                                 key={cat.id}
                                 onClick={() => openEdit(cat)}
-                                className={`bg-white rounded-xl border border-[#E2E5EA] p-4 ${canManage ? 'active:bg-slate-50 cursor-pointer' : ''}`}
+                                className={`rounded-lg border border-[#E2E5EA] p-4 ${canManage ? 'card-interactive cursor-pointer' : 'bg-white'}`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex-1 min-w-0">

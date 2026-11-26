@@ -9,13 +9,16 @@ export default function StatFilter({ stats = [], activeKey = '', onSelect, colum
                         type="button"
                         onClick={() => onSelect(s.key)}
                         aria-pressed={active}
-                        className={`text-left bg-white rounded-lg border px-3.5 sm:px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${active ? 'border-[#0F1E36] ring-1 ring-[#0F1E36]' : 'border-[#E2E5EA] hover:border-slate-300'}`}
+                        className={`relative text-left bg-white rounded-lg border px-3.5 sm:px-4 py-3 shadow-[0_1px_2px_rgba(15,30,54,0.04)] transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${active ? 'border-[#0F1E36] ring-1 ring-[#0F1E36]' : 'border-[#CBD5E1] card-interactive'}`}
                     >
-                        <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                        {active && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                        )}
+                        <span className={`flex items-center gap-1.5 text-xs font-semibold ${active ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
                             <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
                             {s.label}
                         </span>
-                        <span className="block text-lg sm:text-xl font-semibold font-mono text-slate-900 mt-1 tabular-nums">{s.value}</span>
+                        <span className={`block text-lg sm:text-xl font-semibold font-mono mt-1 tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-900'}`}>{s.value}</span>
                     </button>
                 );
             })}

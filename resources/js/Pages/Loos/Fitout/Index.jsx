@@ -114,7 +114,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                         <tr
                             key={row.id}
                             onClick={() => router.visit(`/loos/${row.id}/fitout`)}
-                            className="cursor-pointer transition-colors hover:bg-slate-50"
+                            className="row-interactive"
                         >
                             <td className="px-5 py-3.5 min-w-[200px]">
                                 <span className="font-semibold text-[#0F1E36] block truncate">

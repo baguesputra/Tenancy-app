@@ -74,11 +74,11 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                                         role="menuitem"
                                         href={item.href}
                                         onClick={() => setOpen(false)}
-                                        className="flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                     >
                                         <span className="mt-0.5 shrink-0">{item.icon}</span>
                                         <span className="min-w-0">
-                                            <span className="block font-medium text-slate-900">{item.label}<ItemBadge format={item.format} /></span>
+                                            <span className="block font-medium text-slate-900 group-hover:text-[#0F1E36]">{item.label}<ItemBadge format={item.format} /></span>
                                             {item.description && <span className="block text-xs text-slate-500 mt-0.5">{item.description}</span>}
                                         </span>
                                     </a>
@@ -88,11 +88,11 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                                         role="menuitem"
                                         type="button"
                                         onClick={() => { setOpen(false); item.onClick?.(); }}
-                                        className="w-full flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 hover:bg-slate-50 transition-colors text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="w-full flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                     >
                                         <span className="mt-0.5 shrink-0">{item.icon}</span>
                                         <span className="min-w-0">
-                                            <span className="block font-medium text-slate-900">{item.label}<ItemBadge format={item.format} /></span>
+                                            <span className="block font-medium text-slate-900 group-hover:text-[#0F1E36]">{item.label}<ItemBadge format={item.format} /></span>
                                             {item.description && <span className="block text-xs text-slate-500 mt-0.5">{item.description}</span>}
                                         </span>
                                     </button>

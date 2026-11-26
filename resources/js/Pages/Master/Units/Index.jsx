@@ -447,8 +447,8 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                                 onClick={() => openEdit(unit)}
                                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(unit); } }}
                                                 tabIndex={canEdit ? 0 : -1}
-                                                className={`transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
-                                                    editingUnit?.id === unit.id ? 'bg-[#0F1E36]/[0.04]' : canEdit ? 'cursor-pointer hover:bg-slate-50/70' : ''
+                                                className={`focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                                                    editingUnit?.id === unit.id ? 'row-selected' : canEdit ? 'row-interactive' : ''
                                                 }`}
                                             >
                                                 <td className="whitespace-nowrap px-5 py-3.5 font-medium tabular-nums text-slate-900">{unit.unit_code}</td>
@@ -496,7 +496,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                         <div
                                             key={unit.id}
                                             onClick={() => openEdit(unit)}
-                                            className={`border-t border-[#E2E5EA] px-4 py-3.5 ${canEdit ? 'cursor-pointer hover:bg-slate-50/70 active:bg-slate-50' : ''}`}
+                                            className={`border-t border-[#E2E5EA] px-4 py-3.5 ${canEdit ? 'row-interactive' : ''}`}
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <p className="text-sm font-semibold tabular-nums text-slate-900">{unit.unit_code}</p>

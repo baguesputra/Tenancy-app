@@ -218,7 +218,7 @@ export default function Index({
                                             }
                                         }}
                                         tabIndex={0}
-                                        className="cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                        className="row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                                     >
                                         <td className="px-5 py-4 whitespace-nowrap font-medium text-gray-900">
                                             {formatDateTimeShortID(session.started_at)}
@@ -305,7 +305,7 @@ export default function Index({
                                     />
                                 </div>
                             )}
-                            <div className="rounded-xl border border-[#E2E5EA] bg-white">
+                            <div className="rounded-lg border border-[#E2E5EA] bg-white">
                                 <Pagination meta={sessions} links={sessions.links} />
                             </div>
                         </div>
@@ -314,7 +314,7 @@ export default function Index({
 
                 {isCapa && findings && (
                     <>
-                        <div className="mb-4 grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA]">
+                        <div className="mb-4 grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
                             {capaKpis.map((k) => {
                                 const active = (filters.status ?? '') === k.key;
                                 return (
@@ -323,10 +323,13 @@ export default function Index({
                                         type="button"
                                         onClick={() => updateCapaFilter('status', active && k.key !== '' ? '' : k.key)}
                                         aria-pressed={active}
-                                        className={`p-3.5 text-left transition-colors ${active ? 'bg-[#0F1E36]/5' : 'bg-white hover:bg-slate-50'}`}
+                                        className="relative bg-white p-3.5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                     >
-                                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{k.label}</span>
-                                        <span className="mt-1 block font-mono text-xl font-semibold tabular-nums text-slate-900">{k.value}</span>
+                                        {active && (
+                                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                        )}
+                                        <span className={`block text-[11px] font-bold uppercase tracking-wide ${active ? 'text-[#0F1E36]' : 'text-slate-600'}`}>{k.label}</span>
+                                        <span className={`mt-1 block font-mono text-xl font-semibold tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-900'}`}>{k.value}</span>
                                     </button>
                                 );
                             })}

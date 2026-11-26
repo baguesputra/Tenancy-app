@@ -91,7 +91,7 @@ export default function Index({
                 </div>
 
                 {/* KPI Summary / Quick Filter */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA]">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
                     {stats.map((stat) => {
                         const isActive = (filters.status ?? '') === stat.key;
 
@@ -101,13 +101,14 @@ export default function Index({
                                 type="button"
                                 onClick={() => updateFilter('status', filters.status === stat.key ? '' : stat.key)}
                                 aria-pressed={isActive}
-                                className={`bg-white px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                    isActive ? 'bg-slate-50' : 'hover:bg-slate-50/70'
-                                }`}
+                                className="relative bg-white px-4 py-3.5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                             >
+                                {isActive && (
+                                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                )}
                                 <div className="flex items-center gap-2">
                                     <span className={`h-2 w-2 rounded-full ${stat.dot}`} aria-hidden="true" />
-                                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                                    <span className={`text-[10px] font-bold uppercase tracking-[0.12em] ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
                                         {stat.label}
                                     </span>
                                 </div>
@@ -120,7 +121,7 @@ export default function Index({
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="bg-white rounded-lg border border-[#E2E5EA] p-3.5">
+                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-3.5">
                     <div className="flex flex-col lg:flex-row gap-2.5">
                         <div className="min-w-0 flex-1">
                             <TextInput
@@ -198,7 +199,7 @@ export default function Index({
                                     tabIndex={0}
                                     role="link"
                                     aria-label={`Buka detail profil ${t.name}`}
-                                    className="cursor-pointer hover:bg-slate-50/90 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] group"
+                                    className="row-interactive focus-visible:outline-2 focus-visible:outline-[#0F1E36] group"
                                 >
                                     {/* Tenant Info */}
                                     <td className="px-5 py-3.5">
@@ -374,7 +375,7 @@ export default function Index({
                             <Link
                                 key={t.id}
                                 href={`/tenant-profiles/${t.id}/detail`}
-                                 className="block bg-white rounded-lg border border-[#E2E5EA] p-4 hover:border-[#0F1E36]/40 active:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="block rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
                                 <div className="flex items-center gap-3">
                                     {t.logo_url ? (

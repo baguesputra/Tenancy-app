@@ -236,7 +236,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
                             }}
                             tabIndex={0}
-                            className={`group cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panel?.user?.id === user.id ? 'bg-blue-50/60' : 'hover:bg-gray-50/80'}`}
+                            className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panel?.user?.id === user.id ? 'row-selected' : 'row-interactive'}`}
                         >
                             <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3 min-w-0">
@@ -292,7 +292,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
                             }}
                             tabIndex={0}
-                            className="cursor-pointer rounded-xl border border-[#E2E5EA] bg-white p-4 active:bg-gray-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="cursor-pointer rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 {user.photo_url ? (

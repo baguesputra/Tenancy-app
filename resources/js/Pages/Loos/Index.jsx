@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import DataTable from '@/Components/DataTable';
+import PageHeader from '@/Components/Settings/PageHeader';
 import Pagination from '@/Components/Pagination';
 import { FilterReset } from '@/Components/FilterBar';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import EmptyState from '@/Components/EmptyState';
-import { IconDownload } from '@/Components/Icons';
+import { IconDownload, IconSearch } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 import { buildExportUrl } from '@/utils/exportUrl';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
@@ -73,10 +74,10 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
         + num(summary.sebelum_fitout)
         + num(summary.setelah_fitout);
     const kpis = [
-        { key: 'total', label: 'Total', value: num(summary.total), filterValue: '' },
-        { key: 'progress', label: 'Dalam Proses', value: inProgress, filterValue: null },
-        { key: 'completed', label: 'Selesai', value: num(summary.completed), filterValue: 'completed' },
-        { key: 'cancelled', label: 'Dibatalkan', value: num(summary.cancelled), filterValue: 'cancelled' },
+        { key: 'total', label: 'Total', dot: 'bg-[#0F1E36]', value: num(summary.total), filterValue: '' },
+        { key: 'progress', label: 'Dalam Proses', dot: 'bg-sky-500', value: inProgress, filterValue: null },
+        { key: 'completed', label: 'Selesai', dot: 'bg-emerald-500', value: num(summary.completed), filterValue: 'completed' },
+        { key: 'cancelled', label: 'Dibatalkan', dot: 'bg-rose-500', value: num(summary.cancelled), filterValue: 'cancelled' },
     ];
     const activeStatus = filters.status ?? '';
 
@@ -108,54 +109,79 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
         <>
             <Head title="Letter of Offer (LOO)" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
-                <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3 mb-5">
-                    <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Master Data</p>
-                        <h1 className="text-xl font-semibold text-slate-900 tracking-tight">LOO</h1>
-                        <p className="text-sm text-slate-500 mt-0.5">{summary.total ?? 0} LOO terdaftar</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <a
-                            href={buildExportUrl('/loos/export', filters)}
-                            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
-                        >
-                            <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
-                            <span>Export Excel</span>
-                        </a>
-                        {canCreate && (
-                            <Link href="/loos/create">
-                                <Button>+ Buat LOO</Button>
-                            </Link>
-                        )}
-                    </div>
-                </div>
+                <PageHeader
+                    eyebrow="Master Data"
+                    title="LOO"
+                    description={`${summary.total ?? 0} LOO terdaftar`}
+                    actions={
+                        <>
+                            <a
+                                href={buildExportUrl('/loos/export', filters)}
+                                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            >
+                                <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
+                                <span>Export Excel</span>
+                            </a>
+                            {canCreate && (
+                                <Link href="/loos/create">
+                                    <Button>+ Buat LOO</Button>
+                                </Link>
+                            )}
+                        </>
+                    }
+                />
 
-                <div className="bg-white rounded-lg border border-[#E2E5EA] overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan LOO" className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-[#E2E5EA]">
-                        {kpis.map((k) => k.filterValue === null ? (
-                            <div key={k.key} className="bg-white p-4">
-                                <p className="text-[11px] uppercase tracking-wider text-slate-500">{k.label}</p>
-                                <p className="mt-1 text-2xl font-mono font-semibold tabular-nums text-slate-900">{k.value}</p>
-                            </div>
-                        ) : (
-                            <div key={k.key} className={`transition-colors ${activeStatus === k.filterValue ? 'bg-[#0F1E36]/5' : 'bg-white'}`}>
+                <div className="bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden mb-4">
+                    <div role="group" aria-label="Ringkasan LOO" className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-[#CBD5E1]">
+                        {kpis.map((k) => {
+                            if (k.filterValue === null) {
+                                return (
+                                    <div key={k.key} className="bg-white p-4">
+                                        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                            <span className={`h-1.5 w-1.5 rounded-full ${k.dot}`} aria-hidden="true" />
+                                            {k.label}
+                                        </span>
+                                        <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-slate-900">{k.value}</p>
+                                    </div>
+                                );
+                            }
+
+                            const isActive = activeStatus === k.filterValue;
+
+                            return (
                                 <button
+                                    key={k.key}
                                     type="button"
-                                    onClick={() => updateFilter('status', activeStatus === k.filterValue ? '' : k.filterValue)}
-                                    aria-pressed={activeStatus === k.filterValue}
-                                    className="block w-full p-4 text-left hover:bg-slate-50"
+                                    onClick={() => updateFilter('status', isActive && k.filterValue !== '' ? '' : k.filterValue)}
+                                    aria-pressed={isActive}
+                                    className="relative bg-white p-4 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                 >
-                                    <span className="block text-[11px] uppercase tracking-wider text-slate-500">{k.label}</span>
-                                    <span className="mt-1 block text-2xl font-mono font-semibold tabular-nums text-slate-900">{k.value}</span>
+                                    {isActive && (
+                                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                    )}
+                                    <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
+                                        <span className={`h-1.5 w-1.5 rounded-full ${k.dot}`} aria-hidden="true" />
+                                        {k.label}
+                                    </span>
+                                    <span className={`mt-1.5 block text-2xl font-mono font-semibold tabular-nums ${isActive ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
+                                        {k.value}
+                                    </span>
                                 </button>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#E2E5EA] p-2 mb-4 flex flex-col lg:flex-row gap-2">
+                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
                     <div className="min-w-0 flex-1">
                         <TextInput
+                            leadingIcon={<IconSearch className="w-4 h-4" />}
+                            clearable
+                            onClear={() => {
+                                setSearch('');
+                                if (searchTimer.current) clearTimeout(searchTimer.current);
+                                updateFilter('search', '');
+                            }}
                             placeholder="Cari no LOO / nama tenant..."
                             value={search}
                             onChange={(e) => {
@@ -186,7 +212,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                             <tr
                                 key={loo.id}
                                 onClick={() => router.visit(`/loos/${loo.id}`)}
-                                className="cursor-pointer hover:bg-slate-50 transition-colors"
+                                className="row-interactive"
                             >
                                 <td className="px-5 py-3.5 font-mono font-semibold tabular-nums text-slate-900">{loo.loo_number}</td>
                                 <td className="px-5 py-3.5 text-slate-600">{loo.tenant?.name ?? loo.prospective_tenant_name ?? '—'}</td>
@@ -210,7 +236,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
 
                 <div className="sm:hidden space-y-2.5">
                     {loos.data.map((loo) => (
-                        <Link key={loo.id} href={`/loos/${loo.id}`} className="block bg-white rounded-lg border border-[#E2E5EA] p-4">
+                        <Link key={loo.id} href={`/loos/${loo.id}`} className="block rounded-lg border border-[#E2E5EA] p-4 card-interactive">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0">
                                     <p className="text-sm font-mono font-semibold tabular-nums text-slate-900">{loo.loo_number}</p>

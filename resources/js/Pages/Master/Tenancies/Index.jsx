@@ -199,8 +199,8 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                                 onClick={() => openEdit(t)}
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(t); } }}
                                 tabIndex={0}
-                                className={`cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                    editingTenancy?.id === t.id ? 'bg-blue-50/60' : 'hover:bg-gray-50/80'
+                                className={`focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                    editingTenancy?.id === t.id ? 'row-selected' : 'row-interactive'
                                 }`}
                             >
                                 <td className="px-5 py-3.5">
@@ -236,7 +236,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                         <div
                             key={t.id}
                             onClick={() => openEdit(t)}
-                            className="bg-white rounded-2xl border border-[#E2E5EA] p-4 shadow-sm active:bg-gray-50 cursor-pointer"
+                            className="rounded-lg border border-[#E2E5EA] p-4 card-interactive cursor-pointer"
                         >
                             <div className="flex items-start justify-between gap-2 mb-1.5">
                                 <p className="text-sm font-semibold text-gray-900">{t.tenant?.name}</p>

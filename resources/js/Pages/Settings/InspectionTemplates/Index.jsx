@@ -119,7 +119,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                                             type="button"
                                             onClick={() => toggleSection(s.id)}
                                             aria-expanded={open}
-                                            className="flex w-full items-center gap-2.5 px-4 sm:px-5 py-3 text-left transition-colors hover:bg-gray-50/70 min-h-[52px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                            className="flex w-full items-center gap-2.5 px-4 sm:px-5 py-3 text-left row-interactive min-h-[52px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                                         >
                                             <svg className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
@@ -134,7 +134,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                                                 {(s.items ?? []).map((item) => (
                                                     <li
                                                         key={item.id}
-                                                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-gray-50 group"
+                                                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#0F1E36]/[0.03] group"
                                                     >
                                                         <div className="flex-1 min-w-0">
                                                             <p className="text-[13px] text-gray-800 truncate">{item.label}</p>

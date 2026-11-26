@@ -195,7 +195,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
                                 }}
                                 tabIndex={0}
-                                className={`group cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panelRoleId === role.id ? 'bg-[#0F1E36]/[0.04]' : 'hover:bg-slate-50/70'}`}
+                                className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panelRoleId === role.id ? 'row-selected' : 'row-interactive'}`}
                             >
                                 <td className="px-5 py-3.5">
                                     <span className="block min-w-0">
@@ -251,7 +251,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
                             }}
                             tabIndex={0}
-                            className="cursor-pointer rounded-xl border border-[#E2E5EA] bg-white p-4 active:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="cursor-pointer rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="flex-1 min-w-0">

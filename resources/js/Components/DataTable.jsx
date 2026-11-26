@@ -2,24 +2,24 @@ export default function DataTable({ columns, footer, children, caption, compact 
     const thPadding = compact ? 'px-4 py-2.5' : 'px-5 py-3';
 
     return (
-        <div className="overflow-hidden rounded-lg border border-[#E2E5EA] bg-white">
+        <div className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     {caption && <caption className="sr-only">{caption}</caption>}
                     <thead>
-                        <tr className="border-b border-[#E2E5EA] bg-slate-50/50">
+                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
                             {columns.map((col) => (
                                 <th
                                     key={col.key}
                                     scope="col"
-                                    className={`whitespace-nowrap ${thPadding} text-left text-xs font-semibold text-slate-900 ${col.className ?? ''}`}
+                                    className={`whitespace-nowrap ${thPadding} text-left text-[11px] font-bold uppercase tracking-wider text-slate-700 ${col.className ?? ''}`}
                                 >
                                     {col.label}
                                 </th>
                             ))}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E2E5EA]">
+                    <tbody className="divide-y divide-slate-200">
                         {children}
                     </tbody>
                 </table>
@@ -28,7 +28,7 @@ export default function DataTable({ columns, footer, children, caption, compact 
             {empty}
 
             {footer && (
-                <div className="border-t border-[#E2E5EA]">
+                <div className="border-t border-[#CBD5E1] bg-[#F8FAFC]">
                     {footer}
                 </div>
             )}

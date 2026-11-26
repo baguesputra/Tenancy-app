@@ -105,6 +105,28 @@
   display: none;
 }
 
+/* Token state interaktif korporat: tint navy tegas pengganti hover abu-abu rata */
+.row-interactive {
+  cursor: pointer;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.row-interactive:hover {
+  background-color: rgba(15, 30, 54, 0.055);
+}
+.row-selected {
+  background-color: rgba(15, 30, 54, 0.09);
+  box-shadow: inset 3px 0 0 0 #0F1E36;
+}
+.card-interactive {
+  background-color: #ffffff;
+  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card-interactive:hover {
+  border-color: rgba(15, 30, 54, 0.45);
+  background-color: rgba(15, 30, 54, 0.025);
+  box-shadow: 0 2px 6px rgba(15, 30, 54, 0.06);
+}
+
 /* Scrollbar tipis & tenang untuk rail navigasi gelap — muncul halus saat hover */
 .thin-scrollbar {
   scrollbar-width: thin;

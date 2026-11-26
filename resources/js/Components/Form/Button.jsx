@@ -3,7 +3,7 @@ const variants = {
     success: 'bg-[#1FA24C] text-white hover:bg-[#178a3f] disabled:bg-slate-300 focus-visible:outline-[#1FA24C]',
     danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-slate-300 focus-visible:outline-red-600',
     warning: 'bg-[#F59E0B] text-white hover:bg-[#d97706] disabled:bg-slate-300 focus-visible:outline-[#F59E0B]',
-    secondary: 'bg-white text-slate-700 border border-[#E2E5EA] hover:bg-slate-50 hover:text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
+    secondary: 'bg-white text-slate-700 border border-slate-300 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
     ghost: 'text-[#0F1E36] hover:bg-[#0F1E36]/8 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
 };
 

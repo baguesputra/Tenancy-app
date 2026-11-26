@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 
 export default function Expired({ permit_number, store_name, expires_label }) {
     return (
-        <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#F4F6FA] flex items-center justify-center p-6">
             <Head title={permit_number ? `Kedaluwarsa — ${permit_number}` : 'Surat Izin Kedaluwarsa'} />
             <div className="w-full max-w-md bg-white border border-[#E2E5EA] rounded-2xl p-6 sm:p-8 text-center">
                 <img src="/images/logo.png" alt="Duta Mall" className="h-10 w-auto mx-auto" />

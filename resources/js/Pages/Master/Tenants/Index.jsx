@@ -17,7 +17,7 @@ import Pagination from '@/Components/Pagination';
 import { FilterReset } from '@/Components/FilterBar';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import useCan from '@/hooks/useCan';
-import { IconPlus, IconEdit, IconTrash } from '@/Components/Icons';
+import { IconPlus, IconEdit, IconTrash, IconSearch } from '@/Components/Icons';
 
 import initials from '@/utils/initials';
 
@@ -165,39 +165,57 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                     }
                 />
 
-                <div className="bg-white rounded-xl border border-[#E2E5EA] overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan tenant" className="grid grid-cols-3 gap-px bg-[#E2E5EA]">
-                        {stats.map((s) => s.filterValue === null ? (
-                            <div key={s.key} className="bg-white p-4">
-                                <p className="text-[11px] uppercase tracking-wider text-slate-500">{s.label}</p>
-                                <p className="mt-1 text-2xl font-mono font-semibold tabular-nums text-slate-900">{s.value}</p>
-                            </div>
-                        ) : (
-                            <div key={s.key} className={`transition-colors ${activeStatus === s.filterValue ? 'bg-[#0F1E36]/5' : 'bg-white'}`}>
+                <div className="bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden mb-4">
+                    <div role="group" aria-label="Ringkasan tenant" className="grid grid-cols-3 gap-px bg-[#CBD5E1]">
+                        {stats.map((s) => {
+                            const dotColor = s.key === 'active'
+                                ? 'bg-emerald-500'
+                                : s.key === 'inactive'
+                                    ? 'bg-slate-400'
+                                    : 'bg-[#0F1E36]';
+                            if (s.filterValue === null) {
+                                return (
+                                    <div key={s.key} className="bg-white p-4">
+                                        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                                            <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+                                            {s.label}
+                                        </span>
+                                        <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-slate-900">{s.value}</p>
+                                    </div>
+                                );
+                            }
+                            const isActive = activeStatus === s.filterValue;
+                            return (
                                 <button
+                                    key={s.key}
                                     type="button"
-                                    onClick={() => updateFilter('status', activeStatus === s.filterValue ? '' : s.filterValue)}
-                                    aria-pressed={activeStatus === s.filterValue}
-                                    className="block w-full p-4 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    onClick={() => updateFilter('status', isActive && s.filterValue !== '' ? '' : s.filterValue)}
+                                    aria-pressed={isActive}
+                                    className="relative bg-white p-4 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
                                 >
-                                    <span className="block text-[11px] uppercase tracking-wider text-slate-500">{s.label}</span>
-                                    <span className="mt-1 block text-2xl font-mono font-semibold tabular-nums text-slate-900">{s.value}</span>
+                                    {isActive && (
+                                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                    )}
+                                    <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
+                                        <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
+                                        {s.label}
+                                    </span>
+                                    <span className={`mt-1.5 block text-2xl font-mono font-semibold tabular-nums ${isActive ? 'text-[#0F1E36]' : 'text-slate-900'}`}>{s.value}</span>
                                 </button>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
 
-                <div className="bg-white rounded-xl border border-[#E2E5EA] p-2 mb-4 flex flex-col lg:flex-row gap-2">
-                        <div className="relative min-w-0 flex-1">
-                            <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
+                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
+                        <div className="min-w-0 flex-1">
                             <TextInput
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                clearable
+                                onClear={() => setSearchText('')}
                                 placeholder="Cari nama tenant..."
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
-                                className="!pl-9"
                                 aria-label="Cari nama tenant"
                             />
                         </div>
@@ -230,7 +248,7 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                             onClick={() => canEditRow(tenant) && openEdit(tenant)}
                             onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && canEditRow(tenant)) { e.preventDefault(); openEdit(tenant); } }}
                             tabIndex={canEditRow(tenant) ? 0 : undefined}
-                            className={`group transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${canEditRow(tenant) ? 'cursor-pointer hover:bg-gray-50/80' : ''}`}
+                            className={`group focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${canEditRow(tenant) ? 'row-interactive' : ''}`}
                         >
                             <td className="px-5 py-3.5">
                                 <div className="flex items-center gap-3 min-w-0">
@@ -295,7 +313,7 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                         <div
                             key={tenant.id}
                             onClick={() => canEditRow(tenant) && openEdit(tenant)}
-                            className="bg-white rounded-xl border border-[#E2E5EA] p-4 active:bg-gray-50 cursor-pointer"
+                            className="rounded-lg border border-[#E2E5EA] p-4 card-interactive cursor-pointer"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 {tenant.logo_url ? (

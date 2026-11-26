@@ -903,7 +903,7 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                                                     <tr
                                                         key={i.id}
                                                         onClick={() => openSidakModal(i)}
-                                                        className={`py-4 px-4 hover:bg-blue-50/50 transition-colors cursor-pointer group ${
+                                                        className={`py-4 px-4 row-interactive group ${
                                                             i.is_flagged ? 'border-l-2 border-red-400' : ''
                                                         }`}
                                                         title="Klik baris untuk membuka rincian hasil sidak"
@@ -1085,7 +1085,7 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                                                     <tr
                                                         key={p.id}
                                                         onClick={() => openPermitModal(p)}
-                                                        className={`py-4 px-4 hover:bg-blue-50/50 transition-colors cursor-pointer group ${
+                                                        className={`py-4 px-4 row-interactive group ${
                                                             p.status === 'pending' ? 'border-l-2 border-amber-400' : ''
                                                         }`}
                                                         title="Klik baris untuk membuka rincian surat izin kerja"
