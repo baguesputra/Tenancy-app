@@ -5,11 +5,11 @@ import { matchNavItem } from './navConfig';
 /**
  * Satu baris navigasi sidebar (rail navy).
  *
- * - Mode terbuka: item aktif memakai permukaan dark-glass simetris (`bg-white/[0.12]`)
- *   dengan ring halus + indikator aksen presisi di sisi kiri, seragam di desktop
- *   maupun drawer mobile.
- * - Rail ciut: kotak ikon simetris `40×40px` dengan aksen kiri dan tooltip `fixed`
- *   berbayangan agar tidak terpotong scroll container.
+ * - Mode terbuka: item aktif memakai pill putih solid (`bg-white text-[#0F1E36]`),
+ *   sedangkan hover memakai highlight translusen tegas (`hover:bg-white/[0.12]`)
+ *   agar hierarki active tetap jelas dan tidak silau saat kursor melintas.
+ * - Rail ciut: kotak ikon simetris `40×40px` (putih solid saat aktif) dan
+ *   tooltip `fixed` berbayangan agar tidak terpotong scroll container.
  */
 export default function NavItem({
     item,
@@ -41,34 +41,36 @@ export default function NavItem({
     const rowClass = collapsed
         ? `justify-center h-10 w-10 mx-auto rounded-lg ${
             isActive
-                ? 'bg-white/[0.14] text-white ring-1 ring-inset ring-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                : 'text-white/65 hover:bg-white/[0.08] hover:text-white'
+                ? 'bg-white text-[#0F1E36] shadow-sm'
+                : 'text-white/65 hover:bg-white/[0.12] hover:text-white'
         }`
         : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13.5px] ${
             isActive
-                ? 'bg-white/[0.12] text-white font-semibold ring-1 ring-inset ring-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]'
-                : 'text-white/75 font-normal hover:bg-white/[0.07] hover:text-white'
+                ? 'bg-white text-[#0F1E36] font-semibold shadow-sm'
+                : 'text-white/75 font-normal hover:bg-white/[0.12] hover:text-white'
         }`;
 
     const badgeText = badge?.count > 99 ? '99+' : badge?.count;
 
     const expandedBadgeClass = isActive
         ? badge?.tone === 'urgent'
-            ? 'bg-[#FF6B6B]/25 text-white ring-1 ring-inset ring-[#FF6B6B]/45'
+            ? 'bg-[#D64545]/12 text-[#D64545]'
             : badge?.tone === 'live'
-                ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-inset ring-emerald-400/45'
-                : 'bg-white/20 text-white'
+                ? 'bg-emerald-600/12 text-emerald-700'
+                : 'bg-[#0F1E36]/10 text-[#0F1E36]'
         : badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]/20 text-[#FFB4B4] ring-1 ring-inset ring-[#FF6B6B]/30'
             : badge?.tone === 'live'
                 ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-inset ring-emerald-400/30'
-                : 'bg-white/10 text-white/75';
+                : 'bg-white/12 text-white/85';
 
     const collapsedDotClass = badge?.liveDot
-        ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none'
+        ? 'bg-emerald-500 animate-pulse motion-reduce:animate-none'
         : badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]'
-            : 'bg-white/80';
+            : isActive
+                ? 'bg-[#0F1E36]'
+                : 'bg-white/85';
 
     return (
         <Link
@@ -82,18 +84,11 @@ export default function NavItem({
             onBlur={collapsed ? hideTip : undefined}
             className={`group relative flex items-center transition-all duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
         >
-            {isActive && (
-                <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-[3px] rounded-r-full bg-white"
-                />
-            )}
-
             {item.icon && (
                 <span
                     className={`shrink-0 transition-colors ${collapsed
                         ? '[&>svg]:h-[18px] [&>svg]:w-[18px]'
-                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? 'text-white' : 'text-white/55 group-hover:text-white/90'}`}`}
+                        : `[&>svg]:h-4 [&>svg]:w-4 ${isActive ? 'text-[#0F1E36]' : 'text-white/60 group-hover:text-white'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
@@ -103,7 +98,7 @@ export default function NavItem({
             {collapsed && badge && (
                 <span
                     aria-hidden="true"
-                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-[#0F1E36] ${collapsedDotClass}`}
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-white' : 'ring-[#0F1E36]'} ${collapsedDotClass}`}
                 />
             )}
 
@@ -116,7 +111,7 @@ export default function NavItem({
                 >
                     {badge.liveDot && (
                         <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse motion-reduce:animate-none"
+                            className={`h-1.5 w-1.5 rounded-full animate-pulse motion-reduce:animate-none ${isActive ? 'bg-emerald-500' : 'bg-emerald-400'}`}
                             aria-hidden="true"
                         />
                     )}
