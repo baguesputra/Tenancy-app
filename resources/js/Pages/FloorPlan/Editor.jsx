@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
+import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import Button from '@/Components/Form/Button';
 
 export default function Editor({
@@ -23,6 +24,7 @@ export default function Editor({
     const [showCadModal, setShowCadModal] = useState(false);
     const [cadMatches, setCadMatches] = useState([]);
     const [cadLoading, setCadLoading] = useState(false);
+    const [confirmDeleteUnitId, setConfirmDeleteUnitId] = useState(null);
 
     // Form Upload Denah
     const { data: uploadData, setData: setUploadData, post: postUpload, processing: uploading } = useForm({
@@ -103,7 +105,12 @@ export default function Editor({
     };
 
     const handleHapusPoligon = (unitId) => {
-        if (!confirm('Hapus poligon unit ini?')) return;
+        setConfirmDeleteUnitId(unitId);
+    };
+
+    const confirmHapusPoligon = () => {
+        if (!confirmDeleteUnitId) return;
+        const unitId = confirmDeleteUnitId;
         setUnitList((prev) =>
             prev.map((u) =>
                 u.id === unitId ? { ...u, polygon_points: null, has_polygon: false } : u
@@ -112,6 +119,7 @@ export default function Editor({
         if (selectedUnitCode === unitList.find((u) => u.id === unitId)?.unit_code) {
             setSelectedUnitCode(null);
         }
+        setConfirmDeleteUnitId(null);
     };
 
     const handleSimpanKeDatabase = () => {
@@ -615,6 +623,22 @@ export default function Editor({
                     </div>
                 </div>
             </Modal>
+
+            <ConfirmModal
+                open={Boolean(confirmDeleteUnitId)}
+                onClose={() => setConfirmDeleteUnitId(null)}
+                onConfirm={confirmHapusPoligon}
+                title="Hapus Poligon Unit?"
+                confirmLabel="Hapus Poligon"
+                confirmVariant="danger"
+                note="Koordinat area pada denah akan dikosongkan. Perubahan permanen setelah Anda menyimpan denah."
+            >
+                <ConfirmRow
+                    label="Unit"
+                    value={unitList.find((u) => u.id === confirmDeleteUnitId)?.unit_code ?? '-'}
+                />
+                <ConfirmRow label="Lantai" value={activeFloor ?? '-'} />
+            </ConfirmModal>
         </>
     );
 }

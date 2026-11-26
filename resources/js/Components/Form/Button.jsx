@@ -1,46 +1,65 @@
 const variants = {
-    primary: 'bg-[#0F1E36] text-white hover:bg-[#1a2f52] disabled:bg-gray-300',
-    success: 'bg-[#1FA24C] text-white hover:bg-[#178a3f] disabled:bg-gray-300',
-    danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-gray-300',
-    warning: 'bg-[#F59E0B] text-white hover:bg-[#D49708] disabled:bg-gray-300',
-    secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50',
-    ghost: 'text-[#0F1E36] hover:bg-[#0F1E36]/10 disabled:text-gray-400',
+    primary: 'bg-[#0F1E36] text-white hover:bg-[#1a2f52] disabled:bg-slate-300 focus-visible:outline-[#0F1E36]',
+    success: 'bg-[#1FA24C] text-white hover:bg-[#178a3f] disabled:bg-slate-300 focus-visible:outline-[#1FA24C]',
+    danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-slate-300 focus-visible:outline-red-600',
+    warning: 'bg-[#F59E0B] text-white hover:bg-[#d97706] disabled:bg-slate-300 focus-visible:outline-[#F59E0B]',
+    secondary: 'bg-white text-slate-700 border border-[#E2E5EA] hover:bg-slate-50 hover:text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
+    ghost: 'text-[#0F1E36] hover:bg-[#0F1E36]/8 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
 };
 
-export default function Button({ 
-    variant = 'primary', 
-    className = '', 
-    children, 
+const sizes = {
+    sm: 'px-3 py-1.5 text-xs min-h-[34px]',
+    md: 'px-4 py-2.5 text-sm min-h-[40px]',
+    lg: 'px-5 py-3 text-sm min-h-[44px]',
+};
+
+export default function Button({
+    variant = 'primary',
+    size = 'md',
+    className = '',
+    children,
     loading = false,
     iconLeft = null,
     iconRight = null,
-    ...props 
+    ...props
 }) {
+    const isLightSurface = variant === 'secondary' || variant === 'ghost';
+
     return (
         <button
-            className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium
-                transition-all duration-200 ease-out
-                shadow-sm hover:shadow-md
+            className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium
+                transition-colors duration-150
+                focus-visible:outline-2 focus-visible:outline-offset-2
                 disabled:cursor-not-allowed
-                ${variants[variant]} ${className}`}
+                ${sizes[size] || sizes.md}
+                ${variants[variant] || variants.primary}
+                ${className}`}
             {...props}
             disabled={loading || props.disabled}
         >
-            {iconLeft && (
-                <span className="h-4 w-4">{iconLeft}</span>
+            {iconLeft && !loading && (
+                <span className="h-4 w-4 shrink-0" aria-hidden="true">{iconLeft}</span>
             )}
             {loading ? (
-                <span className="flex h-4 w-4 items-center justify-center">
-                    <svg className="animate-spin h-3 w-3 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
-                    </svg>
-                </span>
+                <>
+                    <span className="flex h-4 w-4 items-center justify-center shrink-0" aria-hidden="true">
+                        <svg
+                            className={`animate-spin h-3.5 w-3.5 ${isLightSurface ? 'text-[#0F1E36]' : 'text-white'}`}
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                        >
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                        </svg>
+                    </span>
+                    {children}
+                </>
             ) : (
                 <>
                     {children}
                     {iconRight && (
-                        <span className="h-4 w-4">{iconRight}</span>
+                        <span className="h-4 w-4 shrink-0" aria-hidden="true">{iconRight}</span>
                     )}
                 </>
             )}

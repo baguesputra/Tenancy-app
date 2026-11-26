@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
 import Button from '@/Components/Form/Button';
 import Badge from '@/Components/Badge';
@@ -153,21 +153,35 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
         saveAnswer(sectionIdx, itemIdx, item, { photo: file });
     };
 
-    const handlePhotoDelete = async (sectionIdx, itemIdx, item, photo) => {
-        if (!confirm('Hapus foto ini?')) return;
-        const res = await fetch(`/inspection-photos/${photo.id}`, {
-            method: 'DELETE',
-            credentials: 'same-origin',
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': csrfToken(),
-            },
-        });
-        if (!res.ok) return;
-        updateLocalAnswer(sectionIdx, itemIdx, {
-            photos: item.answer.photos.filter((p) => p.id !== photo.id),
-        });
+    const [pendingDeletePhoto, setPendingDeletePhoto] = useState(null);
+    const [deletingPhoto, setDeletingPhoto] = useState(false);
+
+    const handlePhotoDelete = (sectionIdx, itemIdx, item, photo) => {
+        setPendingDeletePhoto({ sectionIdx, itemIdx, item, photo });
+    };
+
+    const confirmPhotoDelete = async () => {
+        if (!pendingDeletePhoto || deletingPhoto) return;
+        const { sectionIdx, itemIdx, item, photo } = pendingDeletePhoto;
+        setDeletingPhoto(true);
+        try {
+            const res = await fetch(`/inspection-photos/${photo.id}`, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken(),
+                },
+            });
+            if (!res.ok) return;
+            updateLocalAnswer(sectionIdx, itemIdx, {
+                photos: item.answer.photos.filter((p) => p.id !== photo.id),
+            });
+            setPendingDeletePhoto(null);
+        } finally {
+            setDeletingPhoto(false);
+        }
     };
 
     const handleNoteBlur = (sectionIdx, itemIdx, item, note) => {
@@ -198,6 +212,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
 
     return (
         <>
+            <Head title={inspection.tenant?.name ? `Checklist Sidak — ${inspection.tenant.name}` : 'Checklist Sidak'} />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-6xl mx-auto pb-32 lg:pb-10">
                 <div className="bg-white rounded-2xl border border-[#E2E5EA] shadow-sm p-4 sm:p-5 mb-4">
                     <div className="flex items-center gap-3">
@@ -598,6 +613,19 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                     <ConfirmRow label="Terjawab" value={`${stats.answered} dari ${stats.total} item`} />
                 </ConfirmModal>
 
+                <ConfirmModal
+                    open={Boolean(pendingDeletePhoto)}
+                    onClose={() => !deletingPhoto && setPendingDeletePhoto(null)}
+                    onConfirm={confirmPhotoDelete}
+                    loading={deletingPhoto}
+                    title="Hapus Foto Bukti Sidak?"
+                    confirmLabel="Hapus Foto"
+                    confirmVariant="danger"
+                    note="Foto yang dihapus tidak dapat dikembalikan."
+                >
+                    <ConfirmRow label="Item" value={pendingDeletePhoto?.item?.label ?? '-'} />
+                </ConfirmModal>
+
                 {photoPreview && (
                     <PhotoPreviewModal
                         photos={photoPreview.photos}
@@ -616,6 +644,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
     const [description, setDescription] = useState('');
     const [saving, setSaving] = useState(false);
     const [deletingId, setDeletingId] = useState(null);
+    const [pendingDeleteId, setPendingDeleteId] = useState(null);
     const [error, setError] = useState('');
     const [previewIndex, setPreviewIndex] = useState(null);
 
@@ -653,8 +682,13 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
         }
     };
 
-    const removePhoto = async (id) => {
-        if (!confirm('Hapus foto ini?')) return;
+    const removePhoto = (id) => {
+        setPendingDeleteId(id);
+    };
+
+    const confirmRemovePhoto = async () => {
+        if (!pendingDeleteId || deletingId) return;
+        const id = pendingDeleteId;
         setDeletingId(id);
         try {
             const res = await fetch(`/inspection-extra-photos/${id}`, {
@@ -668,6 +702,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
             });
             if (!res.ok) return;
             setPhotos((prev) => prev.filter((p) => p.id !== id));
+            setPendingDeleteId(null);
         } finally {
             setDeletingId(null);
         }
@@ -763,6 +798,17 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                open={Boolean(pendingDeleteId)}
+                onClose={() => !deletingId && setPendingDeleteId(null)}
+                onConfirm={confirmRemovePhoto}
+                loading={Boolean(deletingId)}
+                title="Hapus Foto Lain-lain?"
+                confirmLabel="Hapus Foto"
+                confirmVariant="danger"
+                note="Foto temuan ini akan dihapus permanen."
+            />
         </section>
     );
 }
