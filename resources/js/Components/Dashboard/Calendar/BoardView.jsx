@@ -77,7 +77,7 @@ export default function BoardView({
                             <button
                                 type="button"
                                 onClick={onResetFilters}
-                                className="inline-flex items-center rounded-lg border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
                                 Reset Filter
                             </button>
@@ -104,7 +104,7 @@ export default function BoardView({
                             onClick={() => scrollBoard(-1)}
                             disabled={!boardEdges.left}
                             aria-label="Geser kolom ke kiri"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E2E5EA] text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
                             <IconChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -113,7 +113,7 @@ export default function BoardView({
                             onClick={() => scrollBoard(1)}
                             disabled={!boardEdges.right}
                             aria-label="Geser kolom ke kanan"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-[#E2E5EA] text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                         >
                             <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -130,7 +130,7 @@ export default function BoardView({
                             {boardColumns.map((col) => (
                                 <div
                                     key={col.label}
-                                    className="flex w-72 shrink-0 snap-start flex-col rounded-lg border border-[#E2E5EA] bg-white"
+                                    className="flex w-72 shrink-0 snap-start flex-col rounded-lg border border-slate-200 bg-white"
                                 >
                                     <h3 className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
                                         <col.icon
@@ -184,12 +184,12 @@ function BoardRow({ event: e }) {
         <li>
             <EventWrap
                 href={e.url}
-                className={`block border-l-2 px-3 py-2.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                className={`block border-l-2 px-3 py-2.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
                     e.urgent
                         ? "border-l-rose-500 bg-rose-50/40 hover:bg-rose-50/70"
                         : pending
-                          ? `${meta.accent} border-dashed hover:bg-slate-50`
-                          : `${meta.accent} hover:bg-slate-50`
+                          ? `${meta.accent} border-dashed`
+                          : `${meta.accent}`
                 }`}
             >
                 <span className="flex items-center gap-1.5 text-[10px] text-slate-500">

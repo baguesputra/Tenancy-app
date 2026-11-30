@@ -145,7 +145,7 @@ export default function DaySheet({
                             <Link
                                 href={`/permit-requests/create?date=${dateKey}`}
                                 onClick={onClose}
-                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#E2E5EA] bg-white px-3 py-2 text-xs font-medium text-[#0F1E36]"
+                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#0F1E36]"
                             >
                                 <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Ajukan Izin</span>
@@ -155,7 +155,7 @@ export default function DaySheet({
                             <Link
                                 href="/inspection-sessions/create"
                                 onClick={onClose}
-                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#E2E5EA] bg-white px-3 py-2 text-xs font-medium text-[#0F1E36]"
+                                className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#0F1E36]"
                             >
                                 <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                                 <span>Sesi Sidak</span>

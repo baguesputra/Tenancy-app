@@ -40,7 +40,7 @@ export default function DayInspector({
             className={
                 embedded
                     ? "flex h-full flex-col bg-slate-50/30"
-                    : "mt-3 rounded-lg border border-[#E2E5EA] bg-white"
+                    : "mt-3 rounded-lg border border-slate-200 bg-white"
             }
             aria-live="polite"
         >
@@ -63,7 +63,7 @@ export default function DayInspector({
                 </div>
 
                 {onStepDay && (
-                    <div className="inline-flex items-center rounded-md border border-[#E2E5EA] bg-white shrink-0">
+                    <div className="inline-flex items-center rounded-md border border-slate-200 bg-white shrink-0">
                         <button
                             type="button"
                             onClick={() => onStepDay(-1)}
@@ -76,7 +76,7 @@ export default function DayInspector({
                             type="button"
                             onClick={() => onStepDay(1)}
                             aria-label="Hari berikutnya"
-                            className="flex h-8 w-8 items-center justify-center rounded-r-md border-l border-[#E2E5EA] text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-8 w-8 items-center justify-center rounded-r-md border-l border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         >
                             <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -123,7 +123,7 @@ export default function DayInspector({
                     {canCreatePermit && (
                         <Link
                             href={`/permit-requests/create?date=${dateKey}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Ajukan Izin · {shortDate(dateKey)}</span>
@@ -132,7 +132,7 @@ export default function DayInspector({
                     {canManageSidak && (
                         <Link
                             href="/inspection-sessions/create"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Sesi Sidak</span>
@@ -157,12 +157,12 @@ export function InspectorRow({ event: e, dateKey }) {
         <li>
             <EventWrap
                 href={e.url}
-                className={`group flex items-center gap-3 border-l-2 px-4 py-3 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                className={`group flex items-center gap-3 border-l-2 px-4 py-3 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
                     e.urgent ? "border-l-rose-500 bg-rose-50/25" : meta.accent
                 }`}
             >
                 <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E5EA] bg-slate-50 ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 ${
                         e.urgent ? "border-rose-200 bg-rose-50" : ""
                     }`}
                     aria-hidden="true"

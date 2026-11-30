@@ -56,7 +56,7 @@ export default function AgendaLedger({
                             <button
                                 type="button"
                                 onClick={onResetFilters}
-                                className="inline-flex items-center rounded-lg border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                                className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                             >
                                 Reset Filter
                             </button>
@@ -79,7 +79,7 @@ export default function AgendaLedger({
                         return (
                             <div
                                 key={group.dateKey}
-                                className="overflow-hidden rounded-lg border border-[#E2E5EA] bg-white"
+                                className="overflow-hidden rounded-lg border border-slate-200 bg-white"
                             >
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
                                     <div className="flex flex-wrap items-center gap-2">
@@ -122,14 +122,14 @@ export default function AgendaLedger({
                                             <li key={e.id}>
                                                 <EventWrap
                                                     href={e.url}
-                                                    className={`group flex flex-col gap-2 border-l-2 px-4 py-3 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:gap-4 ${
+                                                    className={`group flex flex-col gap-2 border-l-2 px-4 py-3 row-interactive sm:flex-row sm:items-center sm:gap-4 ${
                                                         e.urgent
                                                             ? "border-l-rose-500 bg-rose-50/30"
                                                             : meta.accent
                                                     }`}
                                                 >
                                                     <div className="flex items-center gap-2.5 min-w-0 sm:w-44 shrink-0">
-                                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#E2E5EA] bg-slate-50">
+                                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50">
                                                             <meta.icon
                                                                 className={`h-3.5 w-3.5 ${e.urgent ? "text-rose-600" : meta.iconColor}`}
                                                                 aria-hidden="true"

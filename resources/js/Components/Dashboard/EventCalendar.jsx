@@ -485,7 +485,7 @@ export default function EventCalendar({
             />
 
             {view === "month" && (
-                <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:divide-x xl:divide-[#E2E5EA]">
+                <div className="grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:divide-x xl:divide-slate-200">
                     <div className="px-3 sm:px-4 py-3">
                         <MonthGrid
                             monthIdx={monthIdx}
@@ -505,7 +505,7 @@ export default function EventCalendar({
                         />
                     </div>
 
-                    <div className="hidden sm:block border-t border-[#E2E5EA] xl:border-t-0">
+                    <div className="hidden sm:block border-t border-slate-200 xl:border-t-0">
                         <DayInspector
                             dateKey={selected}
                             events={selectedEvents}

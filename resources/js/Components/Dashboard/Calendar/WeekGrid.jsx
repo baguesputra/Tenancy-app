@@ -37,7 +37,7 @@ export default function WeekGrid({
                             className={`flex w-64 shrink-0 snap-start flex-col rounded-lg border bg-white xl:w-auto xl:min-w-0 ${
                                 isSelected
                                     ? "border-[#0F1E36] ring-1 ring-[#0F1E36]/20"
-                                    : "border-[#E2E5EA]"
+                                    : "border-slate-200"
                             }`}
                         >
                             {/* Header kolom hari */}

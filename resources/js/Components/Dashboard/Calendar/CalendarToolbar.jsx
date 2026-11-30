@@ -127,12 +127,15 @@ export default function CalendarToolbar({
         : DOMAIN_FILTERS;
 
     return (
-        <div className="border-b border-[#E2E5EA]">
-            {/* Baris 1: Navigasi Periode + Switcher 4 Tampilan */}
+        <div className="border-b border-slate-200">
+            {/* Baris 1: Judul + Navigasi Periode + Switcher 4 Tampilan */}
             <div className="px-4 py-3 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="min-w-0">
+                <div className="min-w-0 flex flex-wrap items-center gap-3">
+                    <span className="hidden md:inline-block text-sm font-bold text-slate-900 pr-1">
+                        Kalender Operasional
+                    </span>
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="inline-flex items-center rounded-lg border border-[#E2E5EA] bg-white">
+                        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
                             <button
                                 type="button"
                                 onClick={onPrev}
@@ -150,7 +153,7 @@ export default function CalendarToolbar({
                                         aria-expanded={pickerOpen}
                                         aria-haspopup="dialog"
                                         aria-label={`Pilih bulan — sekarang ${monthLabel}`}
-                                        className="inline-flex h-9 items-center gap-1.5 border-x border-[#E2E5EA] px-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                        className="inline-flex h-9 items-center gap-1.5 border-x border-slate-200 px-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                                     >
                                         <span className="capitalize">
                                             {view === "week" ? weekRangeLabel : monthLabel}
@@ -167,7 +170,7 @@ export default function CalendarToolbar({
                                         role="dialog"
                                         aria-label="Pilih bulan"
                                         onKeyDown={onPickerKeyDown}
-                                        className="absolute left-0 top-full z-30 mt-1 w-72 rounded-lg border border-[#E2E5EA] bg-white p-2 shadow-lg"
+                                        className="absolute left-0 top-full z-30 mt-1 w-72 rounded-lg border border-slate-200 bg-white p-2 shadow-lg"
                                     >
                                         <div className="flex items-center justify-between gap-1 px-1 pb-2">
                                             <button
@@ -199,7 +202,7 @@ export default function CalendarToolbar({
                                                         setPickerYear(!n || n < 2000 || n > 2100 ? year : n);
                                                     }
                                                 }}
-                                                className="w-16 rounded-lg border border-transparent px-1 py-1 text-center text-xs font-semibold tabular-nums text-slate-900 transition-colors hover:border-[#E2E5EA] focus:border-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                className="w-16 rounded-lg border border-transparent px-1 py-1 text-center text-xs font-semibold tabular-nums text-slate-900 transition-colors hover:border-slate-200 focus:border-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                                             />
                                             <button
                                                 type="button"
@@ -280,7 +283,7 @@ export default function CalendarToolbar({
                         <button
                             type="button"
                             onClick={onToday}
-                            className="h-9 rounded-lg border border-[#E2E5EA] px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         >
                             Hari ini
                         </button>
@@ -337,7 +340,7 @@ export default function CalendarToolbar({
                                 className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                     active
                                         ? "border-[#0F1E36] bg-[#0F1E36] text-white"
-                                        : "border-[#E2E5EA] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                                 }`}
                             >
                                 <d.icon
@@ -396,7 +399,7 @@ export default function CalendarToolbar({
                             onChange={(e) => onSearchChange(e.target.value)}
                             placeholder="Cari tenant / unit / no.…"
                             aria-label="Cari agenda kalender"
-                            className="h-8 w-full rounded-md border border-[#E2E5EA] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0F1E36] focus:outline-none"
+                            className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0F1E36] focus:outline-none"
                         />
                         {searchQuery && (
                             <button
@@ -419,7 +422,7 @@ export default function CalendarToolbar({
                             className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                 showLoo
                                     ? "border-indigo-300 bg-indigo-50 text-indigo-800"
-                                    : "border-[#E2E5EA] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                             }`}
                         >
                             <span>LOO</span>
@@ -438,7 +441,7 @@ export default function CalendarToolbar({
                             className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                 showCancelled
                                     ? "border-slate-400 bg-slate-200/70 text-slate-900"
-                                    : "border-[#E2E5EA] bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                                    : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                             }`}
                         >
                             <span>Batal/Ditolak</span>
@@ -456,7 +459,7 @@ export default function CalendarToolbar({
                         className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                             legendOpen
                                 ? "border-[#0F1E36] bg-white text-[#0F1E36]"
-                                : "border-[#E2E5EA] bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                         }`}
                     >
                         <span>Legenda</span>
