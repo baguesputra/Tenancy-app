@@ -1,21 +1,77 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import TextInput from '@/Components/Form/TextInput';
-import SelectInput from '@/Components/Form/SelectInput';
+import { useEffect, useState } from 'react';
 import Badge from '@/Components/Badge';
 import DataTable from '@/Components/DataTable';
-import Pagination from '@/Components/Pagination';
 import EmptyState from '@/Components/EmptyState';
-import { IconClipboard, IconAlert, IconSearch } from '@/Components/Icons';
+import { FilterReset } from '@/Components/FilterBar';
+import SelectInput from '@/Components/Form/SelectInput';
+import TextInput from '@/Components/Form/TextInput';
+import Pagination from '@/Components/Pagination';
+import PageHeader from '@/Components/Settings/PageHeader';
+import {
+    IconAlert,
+    IconArrowRight,
+    IconClipboard,
+    IconEdit,
+    IconSearch,
+} from '@/Components/Icons';
+import useCan from '@/hooks/useCan';
 import initials from '@/utils/initials';
+
+function remainingDays(endDate) {
+    if (!endDate) return null;
+    const end = new Date(`${String(endDate).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(end.getTime())) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return Math.round((end.getTime() - today.getTime()) / 86400000);
+}
+
+function LeaseHint({ days }) {
+    if (days === null || days > 90) return null;
+    if (days < 0) {
+        return <span className="mt-0.5 block text-[11px] font-semibold text-[#D64545]">Kontrak berakhir {Math.abs(days)} hr lalu</span>;
+    }
+    if (days === 0) {
+        return <span className="mt-0.5 block text-[11px] font-semibold text-[#D64545]">Kontrak berakhir hari ini</span>;
+    }
+    return (
+        <span className={`mt-0.5 block font-mono text-[11px] font-semibold ${days <= 30 ? 'text-[#D64545]' : 'text-amber-700'}`}>
+            Sisa {days} hari
+        </span>
+    );
+}
+
+function TenantAvatar({ logoUrl, name, sizeClass = 'h-9 w-9' }) {
+    if (logoUrl) {
+        return (
+            <img
+                src={logoUrl}
+                alt={`Logo ${name}`}
+                className={`${sizeClass} shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-0.5`}
+                loading="lazy"
+            />
+        );
+    }
+
+    return (
+        <span
+            className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg bg-[#0F1E36] text-xs font-semibold tracking-wider text-white`}
+            aria-hidden="true"
+        >
+            {initials(name)}
+        </span>
+    );
+}
 
 export default function Index({
     tenants,
     filters = {},
     tenantCategories = [],
     productCategories = [],
-    summary = { total: 0, active: 0, inactive: 0, pending_permits: 0 },
+    summary = { total: 0, active: 0, inactive: 0, pending_permits: 0, tenants_with_pending_permits: 0, tenants_with_open_capa: 0 },
 }) {
+    const { can } = useCan();
     const [searchText, setSearchText] = useState(filters.search ?? '');
 
     const updateFilter = (key, value) => {
@@ -42,56 +98,73 @@ export default function Index({
         router.get('/tenant-profiles', {}, { preserveScroll: true, replace: true });
     };
 
+    const openCapaTenants = summary.tenants_with_open_capa ?? 0;
+    const pendingPermitTenants = summary.tenants_with_pending_permits ?? 0;
+
     const stats = [
         {
             key: '',
             label: 'Total Tenant',
             value: summary.total ?? tenants.total ?? 0,
+            hint: `${tenants.total ?? summary.total ?? 0} tampil`,
             dot: 'bg-[#0F1E36]',
         },
         {
             key: 'active',
             label: 'Tenant Aktif',
             value: summary.active ?? 0,
+            hint: `${summary.inactive ?? 0} nonaktif`,
             dot: 'bg-emerald-500',
         },
         {
-            key: 'inactive',
-            label: 'Nonaktif',
-            value: summary.inactive ?? 0,
-            dot: 'bg-slate-400',
+            key: 'has_open_capa',
+            label: 'CAPA Terbuka',
+            value: openCapaTenants,
+            hint: openCapaTenants > 0 ? 'Tenant punya temuan aktif' : 'Semua temuan terverifikasi',
+            dot: openCapaTenants > 0 ? 'bg-[#FF6B6B]' : 'bg-slate-300',
+            alert: openCapaTenants > 0,
         },
         {
             key: 'has_pending_permit',
-            label: 'Antrean Izin Kerja',
-            value: summary.pending_permits ?? 0,
-            dot: (summary.pending_permits ?? 0) > 0 ? 'bg-amber-500' : 'bg-slate-300',
+            label: 'Antrean Izin',
+            value: pendingPermitTenants,
+            hint: `${summary.pending_permits ?? 0} dokumen izin pending`,
+            dot: pendingPermitTenants > 0 ? 'bg-amber-500' : 'bg-slate-300',
         },
     ];
 
     const columns = [
         { key: 'tenant', label: 'Tenant' },
+        { key: 'unit', label: 'Unit & Masa Sewa' },
         { key: 'category', label: 'Kategori' },
-        { key: 'unit', label: 'Unit Aktif' },
-        { key: 'operations', label: 'Operasional' },
+        { key: 'health', label: 'Kesehatan Operasional' },
         { key: 'status', label: 'Status' },
-        { key: 'action', label: '', className: 'text-right w-16' },
+        { key: 'action', label: '', className: 'w-24 text-right' },
     ];
 
     return (
         <>
             <Head title="Profil Tenant" />
-            <div className="px-4 sm:px-8 py-5 sm:py-7 flex-1 max-w-7xl w-full mx-auto space-y-5">
-                {/* Header Title */}
-                <div className="flex flex-col sm:flex-row justify-between sm:items-end gap-3">
-                    <h1 className="text-xl font-semibold tracking-tight text-slate-900">Profil Tenant</h1>
-                    <p className="text-sm text-slate-500">
-                        <span className="font-medium tabular-nums text-slate-900">{tenants.total ?? summary.total}</span> tenant
-                    </p>
-                </div>
+            <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-8 sm:py-7">
+                <PageHeader
+                    eyebrow="Operasional Tenant"
+                    title="Profil Tenant"
+                    description={`${summary.total ?? tenants.total ?? 0} profil tenant terdaftar`}
+                    actions={
+                        can('tenants.edit') ? (
+                            <Link
+                                href="/tenants"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            >
+                                <IconEdit className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                <span>Kelola Master</span>
+                            </Link>
+                        ) : null
+                    }
+                />
 
                 {/* KPI Summary / Quick Filter */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl surface-strip">
                     {stats.map((stat) => {
                         const isActive = (filters.status ?? '') === stat.key;
 
@@ -108,12 +181,15 @@ export default function Index({
                                 )}
                                 <div className="flex items-center gap-2">
                                     <span className={`h-2 w-2 rounded-full ${stat.dot}`} aria-hidden="true" />
-                                    <span className={`text-[10px] font-bold uppercase tracking-[0.12em] ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
+                                    <span className={`text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
                                         {stat.label}
                                     </span>
                                 </div>
-                                <span className={`mt-2 block font-mono text-xl font-semibold tabular-nums ${isActive ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
+                                <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${isActive ? 'text-[#0F1E36]' : stat.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
                                     {stat.value}
+                                </span>
+                                <span className="mt-1 block truncate text-[11px] text-slate-500">
+                                    {stat.hint}
                                 </span>
                             </button>
                         );
@@ -121,14 +197,14 @@ export default function Index({
                 </div>
 
                 {/* Filter Toolbar */}
-                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-3.5">
-                    <div className="flex flex-col lg:flex-row gap-2.5">
+                <div className="surface-toolbar rounded-xl p-3">
+                    <div className="flex flex-col gap-2.5 lg:flex-row">
                         <div className="min-w-0 flex-1">
                             <TextInput
-                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                leadingIcon={<IconSearch className="h-4 w-4" />}
                                 clearable
                                 onClear={() => setSearchText('')}
-                                placeholder="Cari nama, unit, atau telepon..."
+                                placeholder="Cari nama tenant, badan hukum, unit, atau telepon…"
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
                                 className="min-h-[42px]"
@@ -136,14 +212,14 @@ export default function Index({
                             />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-row items-center">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center">
                             <SelectInput
                                 value={filters.tenant_category_id ?? ''}
                                 onChange={(e) => updateFilter('tenant_category_id', e.target.value)}
-                                className="lg:w-44 min-h-[42px]"
+                                className="min-h-[42px] lg:w-44"
                                 aria-label="Filter kategori tenant"
                             >
-                                <option value="">Semua tipe</option>
+                                <option value="">Semua Kategori Tenant</option>
                                 {tenantCategories.map((c) => (
                                     <option key={c.id} value={c.id}>{c.name}</option>
                                 ))}
@@ -152,23 +228,29 @@ export default function Index({
                             <SelectInput
                                 value={filters.product_category_id ?? ''}
                                 onChange={(e) => updateFilter('product_category_id', e.target.value)}
-                                className="lg:w-44 min-h-[42px]"
+                                className="min-h-[42px] lg:w-44"
                                 aria-label="Filter kategori produk"
                             >
-                                <option value="">Semua produk</option>
+                                <option value="">Semua Kategori Produk</option>
                                 {productCategories.map((c) => (
                                     <option key={c.id} value={c.id}>{c.name}</option>
                                 ))}
                             </SelectInput>
 
-                            {hasFilter && (
-                                <button
-                                    onClick={resetFilters}
-                                     className="col-span-2 lg:col-span-1 px-3.5 py-2 min-h-[42px] text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 border border-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] shrink-0"
-                                >
-                                    Reset Filter
-                                </button>
-                            )}
+                            <SelectInput
+                                value={filters.status ?? ''}
+                                onChange={(e) => updateFilter('status', e.target.value)}
+                                className="min-h-[42px] lg:w-44"
+                                aria-label="Filter status profil"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="active">Aktif</option>
+                                <option value="inactive">Nonaktif</option>
+                                <option value="has_open_capa">Ada CAPA Terbuka</option>
+                                <option value="has_pending_permit">Ada Antrean Izin</option>
+                            </SelectInput>
+
+                            {hasFilter && <FilterReset onClick={resetFilters} />}
                         </div>
                     </div>
                 </div>
@@ -177,11 +259,15 @@ export default function Index({
                 <div className="hidden sm:block">
                     <DataTable
                         columns={columns}
+                        caption="Direktori profil operasional tenant"
                         footer={<Pagination meta={tenants} links={tenants.links} />}
                     >
                         {tenants.data.map((t) => {
-                            const activeUnit = t.active_tenancy?.unit ?? t.activeTenancy?.unit;
+                            const activeTenancy = t.active_tenancy ?? t.activeTenancy;
+                            const activeUnit = activeTenancy?.unit;
+                            const leaseDays = remainingDays(activeTenancy?.end_date);
                             const completedSidak = t.inspections_completed_count ?? 0;
+                            const openCapa = t.open_findings_count ?? 0;
                             const pendingPermits = t.permits_pending_count ?? 0;
                             const categoryName = t.product_category?.name ?? t.productCategory?.name;
                             const tenantType = t.tenant_category?.name ?? t.tenantCategory?.name;
@@ -199,135 +285,94 @@ export default function Index({
                                     tabIndex={0}
                                     role="link"
                                     aria-label={`Buka detail profil ${t.name}`}
-                                    className="row-interactive focus-visible:outline-2 focus-visible:outline-[#0F1E36] group"
+                                    className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                                 >
-                                    {/* Tenant Info */}
                                     <td className="px-5 py-3.5">
-                                        <div className="flex items-center gap-3.5 min-w-0">
-                                            {t.logo_url ? (
-                                                <img
-                                                    src={t.logo_url}
-                                                    alt={`Logo ${t.name}`}
-                                                    className="w-10 h-10 rounded-xl object-contain bg-white border border-[#E2E5EA] p-0.5 shrink-0 shadow-2xs"
-                                                    loading="lazy"
-                                                />
-                                            ) : (
-                                                <span
-                                                    className="w-10 h-10 rounded-xl bg-[#0F1E36] text-white text-xs font-bold flex items-center justify-center shrink-0 tracking-wider shadow-2xs"
-                                                    aria-hidden="true"
-                                                >
-                                                    {initials(t.name)}
-                                                </span>
-                                            )}
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <TenantAvatar logoUrl={t.logo_url} name={t.name} />
                                             <div className="min-w-0">
-                                                 <span className="block font-semibold text-slate-900 group-hover:text-[#0F1E36] transition-colors truncate text-sm">
+                                                <span className="block truncate text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
                                                     {t.name}
                                                 </span>
-                                                 <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate mt-0.5">
-                                                    {t.legal_entity_name ? (
-                                                        <span>{t.legal_entity_name}</span>
-                                                    ) : t.branch?.name ? (
-                                                        <span>{t.branch.name}</span>
-                                                    ) : t.company_phone ? (
-                                                        <span>{t.company_phone}</span>
-                                                    ) : (
-                                                         <span className="text-slate-400">Profil terdaftar</span>
-                                                    )}
-                                                </div>
+                                                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                                    {[t.legal_entity_name, t.branch?.name].filter(Boolean).join(' · ') || 'Profil terdaftar'}
+                                                </span>
                                             </div>
                                         </div>
                                     </td>
 
-                                    {/* Kategori */}
-                                    <td className="px-5 py-3.5 whitespace-nowrap">
-                                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                                            {categoryName || 'Tanpa Kategori'}
+                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                        {activeUnit ? (
+                                            <div>
+                                                <span className="font-mono text-xs font-semibold text-slate-900">
+                                                    {activeUnit.unit_code}
+                                                </span>
+                                                {activeUnit.floor && (
+                                                    <span className="ml-1.5 text-xs text-slate-500">Lt. {activeUnit.floor}</span>
+                                                )}
+                                                <LeaseHint days={leaseDays} />
+                                            </div>
+                                        ) : (
+                                            <span className="text-xs italic text-slate-400">Tanpa unit aktif</span>
+                                        )}
+                                    </td>
+
+                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                        <span className="block text-xs font-medium text-slate-700">
+                                            {categoryName || '—'}
                                         </span>
                                         {tenantType && tenantType !== categoryName && (
-                                             <span className="block text-[11px] text-slate-400 mt-0.5">
+                                            <span className="mt-0.5 block text-[11px] text-slate-500">
                                                 {tenantType}
                                             </span>
                                         )}
                                     </td>
 
-                                    {/* Unit Aktif */}
-                                    <td className="px-5 py-3.5 whitespace-nowrap">
-                                        {activeUnit ? (
-                                            <div>
-                                                <span className="font-mono text-xs font-bold px-2 py-1 rounded bg-[#0F1E36]/5 text-[#0F1E36] border border-[#0F1E36]/15">
-                                                    {activeUnit.unit_code}
-                                                </span>
-                                                {activeUnit.floor && (
-                                                     <span className="block text-[11px] text-slate-400 mt-0.5">
-                                                        Lantai {activeUnit.floor}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ) : (
-                                             <span className="text-xs text-slate-400 italic">
-                                                Tanpa unit aktif
-                                            </span>
-                                        )}
-                                    </td>
-
-                                    {/* Operasional: Sidak & Izin */}
-                                    <td className="px-5 py-3.5 whitespace-nowrap">
-                                        <div className="flex items-center gap-2">
-                                            <span
-                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border ${
-                                                    completedSidak > 0
-                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                                         : 'bg-slate-50 text-slate-500 border-slate-200'
-                                                }`}
-                                                title={`${completedSidak} sidak selesai`}
-                                            >
-                                                <IconClipboard className="w-3.5 h-3.5 shrink-0" />
-                                                <span>{completedSidak} Sidak</span>
-                                            </span>
-
-                                            {pendingPermits > 0 ? (
+                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {openCapa > 0 && (
                                                 <span
-                                                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300"
-                                                    title={`${pendingPermits} surat izin menunggu persetujuan`}
+                                                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700"
+                                                    title={`${openCapa} temuan CAPA belum terverifikasi`}
                                                 >
-                                                    <IconAlert className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-                                                    <span>{pendingPermits} Izin Antre</span>
-                                                </span>
-                                            ) : (
-                                                <span
-                                                     className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs text-slate-400 border border-transparent"
-                                                    title="Tidak ada antrean izin kerja"
-                                                >
-                                                    0 Antre
+                                                    <IconAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                                    <span className="font-mono tabular-nums">{openCapa}</span>
+                                                    <span>CAPA</span>
                                                 </span>
                                             )}
+
+                                            {pendingPermits > 0 && (
+                                                <span
+                                                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
+                                                    title={`${pendingPermits} surat izin menunggu persetujuan`}
+                                                >
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                                                    <span className="font-mono tabular-nums">{pendingPermits}</span>
+                                                    <span>Izin Antre</span>
+                                                </span>
+                                            )}
+
+                                            <span
+                                                className="inline-flex items-center gap-1 text-xs text-slate-500"
+                                                title={`${completedSidak} sidak selesai`}
+                                            >
+                                                <IconClipboard className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                                                <span className="font-mono tabular-nums">{completedSidak}</span>
+                                                <span>sidak</span>
+                                            </span>
                                         </div>
                                     </td>
 
-                                    {/* Status */}
-                                    <td className="px-5 py-3.5 whitespace-nowrap">
-                                        <Badge color={t.is_active ? 'green' : 'gray'}>
+                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                        <Badge color={t.is_active ? 'green' : 'gray'} size="sm">
                                             {t.is_active ? 'Aktif' : 'Nonaktif'}
                                         </Badge>
                                     </td>
 
-                                    {/* Direct Action Indicator */}
-                                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                                         <span className="inline-flex items-center text-xs font-semibold text-slate-400 group-hover:text-[#0F1E36] group-hover:translate-x-0.5 transition-all">
-                                            Detail
-                                            <svg
-                                                className="w-4 h-4 ml-0.5"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke="currentColor"
-                                                strokeWidth={2}
-                                            >
-                                                <path
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    d="M9 5l7 7-7 7"
-                                                />
-                                            </svg>
+                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[#0F1E36]">
+                                            <span>Detail</span>
+                                            <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                                         </span>
                                     </td>
                                 </tr>
@@ -349,8 +394,9 @@ export default function Index({
                                         action={
                                             hasFilter && (
                                                 <button
+                                                    type="button"
                                                     onClick={resetFilters}
-                                                    className="px-4 py-2 text-xs font-semibold text-[#0F1E36] bg-[#0F1E36]/10 hover:bg-[#0F1E36]/15 rounded-lg transition-colors"
+                                                    className="rounded-lg bg-[#0F1E36]/10 px-4 py-2 text-xs font-semibold text-[#0F1E36] transition-colors hover:bg-[#0F1E36]/15"
                                                 >
                                                     Reset Pencarian
                                                 </button>
@@ -363,11 +409,14 @@ export default function Index({
                     </DataTable>
                 </div>
 
-                {/* Mobile View: High-Density Touch Cards */}
-                <div className="sm:hidden space-y-3">
+                {/* Mobile View */}
+                <div className="space-y-3 sm:hidden">
                     {tenants.data.map((t) => {
-                        const activeUnit = t.active_tenancy?.unit ?? t.activeTenancy?.unit;
+                        const activeTenancy = t.active_tenancy ?? t.activeTenancy;
+                        const activeUnit = activeTenancy?.unit;
+                        const leaseDays = remainingDays(activeTenancy?.end_date);
                         const completedSidak = t.inspections_completed_count ?? 0;
+                        const openCapa = t.open_findings_count ?? 0;
                         const pendingPermits = t.permits_pending_count ?? 0;
                         const categoryName = t.product_category?.name ?? t.productCategory?.name;
 
@@ -375,67 +424,48 @@ export default function Index({
                             <Link
                                 key={t.id}
                                 href={`/tenant-profiles/${t.id}/detail`}
-                                className="block rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="block rounded-xl surface-card card-interactive p-4 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
                                 <div className="flex items-center gap-3">
-                                    {t.logo_url ? (
-                                        <img
-                                            src={t.logo_url}
-                                            alt={`Logo ${t.name}`}
-                                            className="w-11 h-11 rounded-xl object-contain bg-white border border-[#E2E5EA] p-0.5 shrink-0"
-                                            loading="lazy"
-                                        />
-                                    ) : (
-                                        <span
-                                            className="w-11 h-11 rounded-xl bg-[#0F1E36] text-white text-xs font-bold flex items-center justify-center shrink-0 tracking-wider"
-                                            aria-hidden="true"
-                                        >
-                                            {initials(t.name)}
-                                        </span>
-                                    )}
-
-                                    <div className="flex-1 min-w-0">
-                                        <div className="flex items-center justify-between gap-1.5">
-                                             <p className="text-sm font-bold text-slate-900 truncate">
+                                    <TenantAvatar logoUrl={t.logo_url} name={t.name} sizeClass="h-11 w-11" />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <p className="truncate text-sm font-bold text-slate-900">
                                                 {t.name}
                                             </p>
                                             <Badge color={t.is_active ? 'green' : 'gray'} size="sm">
                                                 {t.is_active ? 'Aktif' : 'Nonaktif'}
                                             </Badge>
                                         </div>
-                                         <p className="text-xs text-slate-500 truncate mt-0.5">
-                                            {categoryName || 'Tanpa Kategori'}
+                                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                                            {[categoryName || 'Tanpa Kategori', activeUnit?.unit_code].filter(Boolean).join(' · ')}
                                         </p>
                                     </div>
                                 </div>
 
-                                 <div className="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                                    <div className="flex items-center gap-2">
-                                        {activeUnit ? (
-                                            <span className="font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
-                                                {activeUnit.unit_code}
-                                            </span>
-                                        ) : (
-                                             <span className="text-slate-400 italic text-[11px]">
-                                                Tanpa unit
+                                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {openCapa > 0 && (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+                                                {openCapa} CAPA
                                             </span>
                                         )}
-                                         <span className="text-slate-300">·</span>
-                                         <span className="text-slate-600 font-medium">
-                                            {completedSidak} sidak
-                                        </span>
                                         {pendingPermits > 0 && (
-                                            <>
-                                                 <span className="text-slate-300">·</span>
-                                                <span className="text-amber-700 font-bold">
-                                                    {pendingPermits} izin antre
-                                                </span>
-                                            </>
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                                                {pendingPermits} Izin Antre
+                                            </span>
+                                        )}
+                                        <span className="font-mono text-slate-600">{completedSidak} sidak</span>
+                                        {leaseDays !== null && leaseDays <= 90 && (
+                                            <span className={`font-semibold ${leaseDays <= 30 ? 'text-[#D64545]' : 'text-amber-700'}`}>
+                                                · {leaseDays < 0 ? 'Kontrak berakhir' : `Sisa ${leaseDays} hr`}
+                                            </span>
                                         )}
                                     </div>
 
-                                    <span className="text-[#0F1E36] font-semibold flex items-center gap-0.5 text-xs">
-                                        Detail →
+                                    <span className="inline-flex items-center gap-1 font-semibold text-[#0F1E36]">
+                                        <span>Detail</span>
+                                        <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                     </span>
                                 </div>
                             </Link>
@@ -443,7 +473,7 @@ export default function Index({
                     })}
 
                     {tenants.data.length === 0 && (
-                         <div className="bg-white rounded-lg border border-[#E2E5EA] p-6">
+                        <div className="rounded-xl surface-card p-6">
                             <EmptyState
                                 variant={hasFilter ? 'search' : 'empty'}
                                 size="sm"
@@ -457,7 +487,7 @@ export default function Index({
                         </div>
                     )}
 
-                     <div className="bg-white rounded-lg border border-[#E2E5EA]">
+                    <div className="overflow-hidden rounded-xl surface-card">
                         <Pagination meta={tenants} links={tenants.links} />
                     </div>
                 </div>

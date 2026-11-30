@@ -42,6 +42,14 @@ class TenantProfileController extends Controller
         $this->permitVisibility->applyView($pendingPermitsQuery, $request->user());
         $pendingPermitsCount = $pendingPermitsQuery->count();
 
+        $tenantsWithPendingPermits = (clone $baseQuery)
+            ->whereHas('permitRequests', fn ($pq) => $this->permitVisibility->applyView($pq->where('status', 'pending'), $request->user()))
+            ->count();
+
+        $tenantsWithOpenCapa = (clone $baseQuery)
+            ->whereHas('findings', fn ($fq) => $fq->where('status', '!=', 'verified'))
+            ->count();
+
         $query = Tenant::select([
                 'id', 'branch_id', 'name', 'legal_entity_name', 'logo_path',
                 'tenant_category_id', 'product_category_id', 'is_active', 'company_phone', 'company_email',
@@ -50,7 +58,7 @@ class TenantProfileController extends Controller
                 'branch:id,name',
                 'tenantCategory:id,name',
                 'productCategory:id,name',
-                'activeTenancy:id,tenant_id,unit_id,status',
+                'activeTenancy:id,tenant_id,unit_id,status,end_date',
                 'activeTenancy.unit:id,unit_code,floor',
             ])
             ->when($request->search, fn ($q) => $q->where(function ($qq) use ($request) {
@@ -63,10 +71,12 @@ class TenantProfileController extends Controller
             ->when($request->product_category_id, fn ($q) => $q->where('tenants.product_category_id', $request->product_category_id))
             ->when($request->status === 'active', fn ($q) => $q->where('tenants.is_active', true))
             ->when($request->status === 'inactive', fn ($q) => $q->where('tenants.is_active', false))
+            ->when($request->status === 'has_open_capa', fn ($q) => $q->whereHas('findings', fn ($fq) => $fq->where('status', '!=', 'verified')))
             ->when($request->status === 'has_pending_permit', fn ($q) => $q->whereHas('permitRequests', fn ($pq) => $this->permitVisibility->applyView($pq->where('status', 'pending'), $request->user())))
             ->withCount([
                 'tenancies',
                 'inspections as inspections_completed_count' => fn ($q) => $q->where('status', 'completed'),
+                'findings as open_findings_count' => fn ($q) => $q->where('status', '!=', 'verified'),
                 'permitRequests as permits_pending_count' => fn ($q) => $this->permitVisibility->applyView($q->where('status', 'pending'), $request->user()),
             ])
             ->latest();
@@ -88,6 +98,8 @@ class TenantProfileController extends Controller
                 'active' => $active,
                 'inactive' => $inactive,
                 'pending_permits' => $pendingPermitsCount,
+                'tenants_with_pending_permits' => $tenantsWithPendingPermits,
+                'tenants_with_open_capa' => $tenantsWithOpenCapa,
             ],
         ]);
     }
@@ -189,6 +201,7 @@ class TenantProfileController extends Controller
             'permitRequests' => fn ($q) => $this->permitVisibility->applyView($q->with(['workers:permit_request_id,name,is_present,mismatch_note', 'ktpPhotos:permit_request_id', 'goods:permit_request_id,description,quantity_note,photo_path,is_verified,mismatch_note', 'approvals.approvedBy:id,name']), $request->user())->latest()->take(30),
         ]);
 
+        $canViewCommercial = $request->user()->can('tenancies.view');
         $now = now()->startOfDay();
         $tenancies = $tenant->tenancies->map(fn ($c) => [
             'id' => $c->id,
@@ -197,14 +210,14 @@ class TenantProfileController extends Controller
             'end_date' => $c->end_date?->toDateString(),
             'signed_date' => $c->signed_date?->toDateString(),
             'contract_number' => $c->contract_number,
-            'contract_document_path' => $c->contract_document_path,
-            'rent_value' => $c->rent_value,
-            'rent_period' => $c->rent_period,
-            'service_charge' => $c->service_charge,
-            'deposit_value' => $c->deposit_value,
-            'payment_term' => $c->payment_term,
-            'percentage_rent_rate' => $c->percentage_rent_rate,
-            'percentage_rent_breakpoint' => $c->percentage_rent_breakpoint,
+            'contract_document_path' => $canViewCommercial ? $c->contract_document_path : null,
+            'rent_value' => $canViewCommercial ? $c->rent_value : null,
+            'rent_period' => $canViewCommercial ? $c->rent_period : null,
+            'service_charge' => $canViewCommercial ? $c->service_charge : null,
+            'deposit_value' => $canViewCommercial ? $c->deposit_value : null,
+            'payment_term' => $canViewCommercial ? $c->payment_term : null,
+            'percentage_rent_rate' => $canViewCommercial ? $c->percentage_rent_rate : null,
+            'percentage_rent_breakpoint' => $canViewCommercial ? $c->percentage_rent_breakpoint : null,
             'notes' => $c->notes,
             'days_remaining' => $c->end_date ? (int) $now->diffInDays($c->end_date->copy()->startOfDay(), false) : null,
             'unit' => $c->unit ? [
@@ -285,7 +298,10 @@ class TenantProfileController extends Controller
         $contactsByType = $tenant->contacts->groupBy(fn ($c) => $c->type ?: 'Umum')->map->values();
 
         // ponytail: kirim kolom yg dipakai FE saja — toArray() full bawa relasi duplikat
-        $tenantArr = $tenant->only(['id', 'name', 'logo_url', 'legal_entity_name', 'npwp_number', 'siup_number', 'company_phone', 'company_email', 'company_address', 'is_active'])
+        $tenantArr = $tenant->only([
+                'id', 'name', 'logo_url', 'legal_entity_name', 'npwp_number', 'siup_number', 'nib',
+                'pic_name', 'pic_position', 'pic_phone', 'company_phone', 'company_email', 'company_address', 'is_active',
+            ])
             + ['tenant_category' => $tenant->tenantCategory?->only(['name'])]
             + ['product_category' => $tenant->productCategory?->only(['name'])]
             + ['branch' => $tenant->branch?->only(['name'])];
@@ -310,6 +326,7 @@ class TenantProfileController extends Controller
             'permits' => $permits,
             'contactsByType' => $contactsByType,
             'unitQr' => $unitQr,
+            'canViewCommercial' => $canViewCommercial,
             'filters' => $request->only(['search', 'product_category_id', 'status']),
         ]);
     }

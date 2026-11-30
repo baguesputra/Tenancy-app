@@ -1,16 +1,30 @@
-import { Link } from '@inertiajs/react';
-import { useState, useMemo } from 'react';
+import { Head, Link } from '@inertiajs/react';
+import { useMemo, useState } from 'react';
 import Badge from '@/Components/Badge';
-import Modal from '@/Components/Modal';
 import EmptyState from '@/Components/EmptyState';
+import TextInput from '@/Components/Form/TextInput';
+import Modal from '@/Components/Modal';
 import CapaFindingsPanel from '@/Components/Sidak/CapaFindingsPanel';
+import {
+    IconAlert,
+    IconArrowRight,
+    IconBuilding,
+    IconCalendarEvent,
+    IconCheck,
+    IconChevronDown,
+    IconChevronLeft,
+    IconChevronRight,
+    IconClipboard,
+    IconDocument,
+    IconEdit,
+    IconExternalLink,
+    IconLock,
+    IconQr,
+    IconSearch,
+} from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 import { formatDateID, formatDateRange, formatTimeRange } from '@/utils/format';
 import initials from '@/utils/initials';
-import {
-    IconClipboard,
-    IconExternalLink,
-} from '@/Components/Icons';
 
 const sidakColor = { draft: 'gray', completed: 'green' };
 const sidakLabel = { draft: 'Draft', completed: 'Selesai' };
@@ -31,7 +45,7 @@ function getTenancyProgress(startDate, endDate) {
     const start = new Date(startDate).getTime();
     const end = new Date(endDate).getTime();
     const now = Date.now();
-    if (isNaN(start) || isNaN(end) || end <= start) return null;
+    if (Number.isNaN(start) || Number.isNaN(end) || end <= start) return null;
     if (now <= start) return 0;
     if (now >= end) return 100;
     return Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100)));
@@ -40,7 +54,8 @@ function getTenancyProgress(startDate, endDate) {
 function formatWaLink(phone) {
     if (!phone) return null;
     const clean = phone.replace(/[^0-9]/g, '');
-    const normalized = clean.startsWith('0') ? '62' + clean.slice(1) : clean.startsWith('62') ? clean : '62' + clean;
+    if (!clean) return null;
+    const normalized = clean.startsWith('0') ? `62${clean.slice(1)}` : clean.startsWith('62') ? clean : `62${clean}`;
     return `https://wa.me/${normalized}`;
 }
 
@@ -49,16 +64,15 @@ const validTabs = ['profile', 'inspections', 'capa', 'permits'];
 function initialTab() {
     if (typeof window === 'undefined') return 'profile';
     const q = new URLSearchParams(window.location.search).get('tab');
-    if (q === 'sidak') return 'inspections';
+    if (q === 'sidak' || q === 'operasional') return 'inspections';
     if (q === 'izin') return 'permits';
-    if (q === 'operasional') return 'inspections';
     if (q === 'ringkasan' || q === 'kontrak' || q === 'kontak') return 'profile';
     return validTabs.includes(q) ? q : 'profile';
 }
 
 const PAGE_SIZE = 8;
 
-/* ───────── Inline SVG Icons ───────── */
+/* ───────── Specialty Icons Not in Icons.jsx ───────── */
 const IconPhone = (p) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
@@ -77,18 +91,6 @@ const IconWhatsApp = (p) => (
     </svg>
 );
 
-const IconBuilding = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
-    </svg>
-);
-
-const IconDocument = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-    </svg>
-);
-
 const IconMapPin = (p) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -102,113 +104,51 @@ const IconCopy = (p) => (
     </svg>
 );
 
-const IconCheck = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-    </svg>
-);
-
-const IconChevronDown = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-    </svg>
-);
-
-const IconQrCode = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75v-.75zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h2.25v2.25H13.5V13.5zm3 0h2.25v2.25H16.5V13.5zm-3 3h2.25v2.25H13.5V16.5zm3 0h2.25v2.25H16.5V16.5zm-1.5-3v-2.25h2.25V13.5H15z" />
-    </svg>
-);
-
-const IconEdit = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-    </svg>
-);
-
-const IconSearch = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-    </svg>
-);
-
-const IconChevronLeft = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
-    </svg>
-);
-
-const IconChevronRight = (p) => (
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" aria-hidden="true" {...p}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-    </svg>
-);
-
-/* ───────── Numbered Pagination Helper ───────── */
 function NumberedPagination({ page, totalPages, totalItems, pageSize, onPageChange, itemName = 'inspeksi' }) {
     const startItem = (page - 1) * pageSize + 1;
     const endItem = Math.min(page * pageSize, totalItems);
 
-    // Generate page numbers with ellipsis
     const getPageNumbers = () => {
         const pages = [];
         const maxVisible = 7;
-
         if (totalPages <= maxVisible) {
             for (let i = 1; i <= totalPages; i++) pages.push(i);
             return pages;
         }
-
-        // Always show first page
         pages.push(1);
-
         let start = Math.max(2, page - 2);
         let end = Math.min(totalPages - 1, page + 2);
-
-        // Adjust if we're near the edges
-        if (page <= 4) {
-            end = Math.min(totalPages - 1, maxVisible - 1);
-        }
-        if (page >= totalPages - 3) {
-            start = Math.max(2, totalPages - (maxVisible - 2));
-        }
-
+        if (page <= 4) end = Math.min(totalPages - 1, maxVisible - 1);
+        if (page >= totalPages - 3) start = Math.max(2, totalPages - (maxVisible - 2));
         if (start > 2) pages.push('...');
         for (let i = start; i <= end; i++) pages.push(i);
         if (end < totalPages - 1) pages.push('...');
-
-        // Always show last page
         pages.push(totalPages);
-
         return pages;
     };
 
     return (
-        <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 bg-white px-4 py-3">
             <span className="text-xs text-slate-500">
-                Menampilkan{' '}
-                <strong className="text-slate-900 font-mono">{startItem}</strong> –{' '}
-                <strong className="text-slate-900 font-mono">{endItem}</strong>{' '}
-                dari <strong className="text-slate-900 font-mono">{totalItems}</strong>{' '}
-                {itemName}
+                Menampilkan <strong className="font-mono text-slate-900">{startItem}</strong>–
+                <strong className="font-mono text-slate-900">{endItem}</strong> dari{' '}
+                <strong className="font-mono text-slate-900">{totalItems}</strong> {itemName}
             </span>
 
             <div className="flex items-center gap-1">
-                {/* Prev button */}
                 <button
                     type="button"
                     disabled={page === 1}
                     onClick={() => onPageChange(page - 1)}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-medium transition-colors hover:bg-slate-200 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Halaman sebelumnya"
                 >
-                    <IconChevronLeft className="w-4 h-4" />
+                    <IconChevronLeft className="h-4 w-4" />
                 </button>
 
                 {getPageNumbers().map((p, idx) =>
                     p === '...' ? (
-                        <span key={`ellipsis-${idx}`} className="w-9 h-9 flex items-center justify-center text-sm text-slate-400">
+                        <span key={`ellipsis-${idx}`} className="flex h-8 w-8 items-center justify-center text-xs text-slate-400">
                             …
                         </span>
                     ) : (
@@ -216,10 +156,8 @@ function NumberedPagination({ page, totalPages, totalItems, pageSize, onPageChan
                             key={p}
                             type="button"
                             onClick={() => onPageChange(p)}
-                            className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-medium transition-colors ${
-                                p === page
-                                    ? 'bg-[#0F1E36] text-white'
-                                    : 'hover:bg-slate-200 text-slate-600'
+                            className={`flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-semibold transition-colors ${
+                                p === page ? 'bg-[#0F1E36] text-white' : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
                             {p}
@@ -227,26 +165,33 @@ function NumberedPagination({ page, totalPages, totalItems, pageSize, onPageChan
                     )
                 )}
 
-                {/* Next button */}
                 <button
                     type="button"
                     disabled={page >= totalPages}
                     onClick={() => onPageChange(page + 1)}
-                    className="w-9 h-9 rounded-lg flex items-center justify-center text-sm font-medium transition-colors hover:bg-slate-200 text-slate-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Halaman selanjutnya"
                 >
-                    <IconChevronRight className="w-4 h-4" />
+                    <IconChevronRight className="h-4 w-4" />
                 </button>
             </div>
         </div>
     );
 }
 
-export default function Show({ tenant, tenancies = [], inspections = [], findings = [], permits = [], contactsByType = {}, unitQr, filters = {} }) {
+export default function Show({
+    tenant,
+    tenancies = [],
+    inspections = [],
+    findings = [],
+    permits = [],
+    contactsByType = {},
+    unitQr,
+    canViewCommercial = false,
+}) {
     const { can } = useCan();
     const [activeTab, setActiveTab] = useState(initialTab);
 
-    // Modal Details for Inspections & Permits
     const [modalSidak, setModalSidak] = useState(null);
     const [sidakCache, setSidakCache] = useState({});
     const [sidakLoading, setSidakLoading] = useState(false);
@@ -255,7 +200,6 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
     const [permitCache, setPermitCache] = useState({});
     const [permitLoading, setPermitLoading] = useState(false);
 
-    // Filter & Pagination States
     const [sidakSearch, setSidakSearch] = useState('');
     const [sidakFilter, setSidakFilter] = useState('all');
     const [sidakPage, setSidakPage] = useState(1);
@@ -311,52 +255,51 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
 
     const activeTenancy = tenant.active_tenancy ?? tenancies.find((t) => t.status === 'active');
     const unitCode = activeTenancy?.unit?.unit_code ?? '—';
+    const unitMeta = [
+        activeTenancy?.unit?.floor ? `Lt. ${activeTenancy.unit.floor}` : null,
+        activeTenancy?.unit?.block ? `Blok ${activeTenancy.unit.block}` : null,
+        activeTenancy?.unit?.size ? `${activeTenancy.unit.size} m²` : null,
+    ].filter(Boolean).join(' · ');
+
     const completedSidak = inspections.filter((i) => i.status === 'completed').length;
     const flaggedSidak = inspections.filter((i) => i.is_flagged).length;
     const pendingPermits = permits.filter((p) => p.status === 'pending').length;
+    const openCapaCount = findings.filter((f) => f.status !== 'verified').length;
     const totalContacts = Object.values(contactsByType).reduce((acc, list) => acc + list.length, 0);
 
     const primaryContact = useMemo(() => {
         for (const list of Object.values(contactsByType)) {
-            const found = list.find((c) => c.is_primary) || list.find((c) => c.phone);
+            const found = list.find((c) => c.phone) || list[0];
             if (found) return found;
         }
         return null;
     }, [contactsByType]);
 
-    const completenessFields = [
-        { key: 'legal_entity_name', label: 'Badan Hukum', icon: 'building' },
-        { key: 'company_phone', label: 'Telepon', icon: 'phone' },
-        { key: 'company_email', label: 'Email', icon: 'mail' },
-        { key: 'npwp_number', label: 'NPWP', icon: 'document' },
-        { key: 'siup_number', label: 'SIUP/NIB', icon: 'document' },
-        { key: 'branch_name', label: 'Cabang', icon: 'building' },
-        { key: 'company_address', label: 'Alamat', icon: 'mapPin' },
-    ];
-    const legalFields = [
-        { key: 'legal_entity_name', label: 'Badan Hukum', icon: 'building', copyable: true },
-        { key: 'company_phone', label: 'Telepon', icon: 'phone', isTel: true, copyable: true },
-        { key: 'company_email', label: 'Email', icon: 'mail', isMail: true, copyable: true },
-        { key: 'npwp_number', label: 'NPWP', icon: 'document', mono: true, copyable: true },
-        { key: 'siup_number', label: 'SIUP/NIB', icon: 'document', mono: true, copyable: true },
-        { key: 'branch_value', label: 'Cabang', icon: 'building' },
-        { key: 'company_address', label: 'Alamat', icon: 'mapPin', copyable: true },
-    ];
-    const completeness = legalFields.filter((f) => {
-        const val = f.key === 'branch_value' ? tenant.branch?.name : tenant[f.key];
-        return val;
-    }).length;
+    const quickPhone = primaryContact?.phone || tenant.pic_phone || null;
+    const quickWa = formatWaLink(quickPhone);
 
-    // Filtered & Paginated Inspections
+    const siupOrNib = tenant.siup_number || tenant.nib || null;
+    const legalFields = [
+        { key: 'legal_entity_name', label: 'Badan Hukum', value: tenant.legal_entity_name, icon: 'building', copyable: true },
+        { key: 'company_phone', label: 'Telepon Perusahaan', value: tenant.company_phone, icon: 'phone', isTel: true, copyable: true },
+        { key: 'company_email', label: 'Email Perusahaan', value: tenant.company_email, icon: 'mail', isMail: true, copyable: true },
+        { key: 'npwp_number', label: 'NPWP', value: tenant.npwp_number, icon: 'document', mono: true, copyable: true },
+        { key: 'siup_or_nib', label: 'SIUP / NIB', value: siupOrNib, icon: 'document', mono: true, copyable: true },
+        { key: 'branch_value', label: 'Cabang', value: tenant.branch?.name, icon: 'building' },
+        { key: 'company_address', label: 'Alamat Perusahaan', value: tenant.company_address, icon: 'mapPin', copyable: true, fullWidth: true },
+    ];
+    const completeness = legalFields.filter((f) => Boolean(f.value)).length;
+    const completenessPct = Math.round((completeness / legalFields.length) * 100);
+
     const filteredInspections = useMemo(() => {
         return inspections.filter((i) => {
             if (sidakFilter === 'flagged' && !i.is_flagged) return false;
             if (sidakFilter === 'completed' && i.status !== 'completed') return false;
             if (sidakSearch.trim()) {
                 const q = sidakSearch.toLowerCase();
-                const matchName = i.template_name && i.template_name.toLowerCase().includes(q);
-                const matchOfficer = i.session_officer && i.session_officer.toLowerCase().includes(q);
-                const matchStatus = i.status && i.status.toLowerCase().includes(q);
+                const matchName = i.template_name?.toLowerCase().includes(q);
+                const matchOfficer = i.session_officer?.toLowerCase().includes(q);
+                const matchStatus = i.status?.toLowerCase().includes(q);
                 if (!matchName && !matchOfficer && !matchStatus) return false;
             }
             return true;
@@ -369,7 +312,6 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
         return filteredInspections.slice(start, start + PAGE_SIZE);
     }, [filteredInspections, sidakPage]);
 
-    // Filtered & Paginated Permits
     const filteredPermits = useMemo(() => {
         return permits.filter((p) => {
             if (permitFilter === 'pending' && p.status !== 'pending') return false;
@@ -377,10 +319,10 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
             if (permitFilter === 'rejected' && p.status !== 'rejected') return false;
             if (permitSearch.trim()) {
                 const q = permitSearch.toLowerCase();
-                const matchNo = p.permit_number && p.permit_number.toLowerCase().includes(q);
-                const matchJob = p.job_type && p.job_type.toLowerCase().includes(q);
-                const matchPic = p.pic_name && p.pic_name.toLowerCase().includes(q);
-                const matchVendor = p.contractor_company && p.contractor_company.toLowerCase().includes(q);
+                const matchNo = p.permit_number?.toLowerCase().includes(q);
+                const matchJob = p.job_type?.toLowerCase().includes(q);
+                const matchPic = p.pic_name?.toLowerCase().includes(q);
+                const matchVendor = p.contractor_company?.toLowerCase().includes(q);
                 if (!matchNo && !matchJob && !matchPic && !matchVendor) return false;
             }
             return true;
@@ -393,7 +335,12 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
         return filteredPermits.slice(start, start + PAGE_SIZE);
     }, [filteredPermits, permitPage]);
 
-    const tenancyProgress = getTenancyProgress(activeTenancy?.start_date, activeTenancy?.end_date);
+    const leaseDays = activeTenancy?.days_remaining;
+    const leaseExpiringSoon = leaseDays !== null && leaseDays !== undefined && leaseDays <= 90;
+    const hasOperationalAlert = openCapaCount > 0 || pendingPermits > 0 || leaseExpiringSoon;
+
+    const latestInspection = inspections[0] ?? null;
+    const latestPermit = permits[0] ?? null;
 
     const printQr = () => {
         if (!unitQr) return;
@@ -428,739 +375,933 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
         printWindow.document.close();
     };
 
-    const leaseTone = (days) => {
-        if (days === null || days === undefined) return 'text-white';
-        if (days < 0) return 'text-red-400';
-        if (days <= 90) return 'text-amber-400';
-        return 'text-white';
+    const leaseToneClass = (days) => {
+        if (days === null || days === undefined) return 'text-slate-600';
+        if (days < 0) return 'text-[#D64545] font-semibold';
+        if (days <= 90) return 'text-amber-700 font-semibold';
+        return 'text-slate-600';
     };
 
-    const openCapaCount = findings.filter((f) => f.status !== 'verified').length;
-
     const tabs = [
-        { key: 'profile', label: 'Profil' },
-        { key: 'inspections', label: 'Sidak', count: inspections.length },
-        { key: 'capa', label: 'CAPA', count: findings.length },
-        { key: 'permits', label: 'Izin', count: permits.length },
+        { key: 'profile', label: 'Ringkasan & Profil' },
+        { key: 'inspections', label: 'Riwayat Sidak', count: inspections.length },
+        { key: 'capa', label: 'Temuan CAPA', count: findings.length, alertDot: openCapaCount > 0 ? 'bg-[#FF6B6B]' : null },
+        { key: 'permits', label: 'Surat Izin Kerja', count: permits.length, alertDot: pendingPermits > 0 ? 'bg-amber-500' : null },
     ];
 
-    /* ───────── Helper: render icon by name ───────── */
-    const renderIcon = (name, className = 'w-[18px] h-[18px]') => {
-        const cls = className;
+    const renderIcon = (name, className = 'w-4 h-4 text-slate-400 shrink-0') => {
         switch (name) {
-            case 'building': return <IconBuilding className={cls} />;
-            case 'phone': return <IconPhone className={cls} />;
-            case 'mail': return <IconMail className={cls} />;
-            case 'document': return <IconDocument className={cls} />;
-            case 'mapPin': return <IconMapPin className={cls} />;
-            default: return <IconDocument className={cls} />;
+            case 'building': return <IconBuilding className={className} />;
+            case 'phone': return <IconPhone className={className} />;
+            case 'mail': return <IconMail className={className} />;
+            case 'document': return <IconDocument className={className} />;
+            case 'mapPin': return <IconMapPin className={className} />;
+            default: return <IconDocument className={className} />;
         }
     };
 
     return (
         <>
-            <div className="px-4 sm:px-6 lg:px-8 py-6 flex-1 max-w-7xl w-full mx-auto space-y-5">
+            <Head title={`${tenant.name} — Profil Tenant`} />
 
-                {/* ═══════════════════════════════════════════════════════════ */}
-                {/* SECTION 1: HEADER HERO — White Card with Subtle Depth   */}
-                {/* ═══════════════════════════════════════════════════════════ */}
-                <section className="bg-[#0F1E36] rounded-2xl overflow-hidden shadow-lg">
-                    <div className="p-5 sm:p-6">
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                            {/* Left: Logo + Name + Meta + Quick Actions */}
-                            <div className="flex gap-4 min-w-0">
-                                {/* Logo */}
-                                {tenant.logo_url ? (
-                                    <img
-                                        src={tenant.logo_url}
-                                        alt={`Logo ${tenant.name}`}
-                                        className="w-24 h-24 shrink-0 rounded-2xl border border-white/20 bg-white p-2.5 object-contain"
-                                    />
-                                ) : (
-                                    <div
-                                        className="flex w-24 h-24 shrink-0 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-2xl font-bold text-white"
-                                        aria-hidden="true"
-                                    >
-                                        {initials(tenant.name)}
-                                    </div>
-                                )}
+            <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+                {/* 1. CLEAN ENTERPRISE COMMAND HEADER */}
+                <header>
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex min-w-0 items-center gap-4">
+                            {tenant.logo_url ? (
+                                <img
+                                    src={tenant.logo_url}
+                                    alt={`Logo ${tenant.name}`}
+                                    className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1.5 shadow-2xs"
+                                />
+                            ) : (
+                                <span
+                                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#0F1E36] text-lg font-bold tracking-wider text-white shadow-2xs"
+                                    aria-hidden="true"
+                                >
+                                    {initials(tenant.name)}
+                                </span>
+                            )}
 
-                                <div className="min-w-0 flex-1">
-                                    {/* Name row */}
-                                    <div className="flex items-center gap-2.5 flex-wrap">
-                                        <h1 className="text-2xl font-bold text-white tracking-tight truncate">{tenant.name}</h1>
-                                        <span className="flex items-center gap-1.5 text-xs font-medium">
-                                            <span className={`w-2 h-2 rounded-full ${tenant.is_active ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                                            <span className={tenant.is_active ? 'text-emerald-300' : 'text-slate-400'}>
-                                                {tenant.is_active ? 'Aktif' : 'Nonaktif'}
-                                            </span>
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                                        {tenant.name}
+                                    </h1>
+                                    <Badge color={tenant.is_active ? 'green' : 'gray'} size="sm">
+                                        {tenant.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </Badge>
+                                </div>
+
+                                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                                    {[
+                                        tenant.branch?.name,
+                                        tenant.tenant_category?.name,
+                                        tenant.product_category?.name,
+                                        tenant.legal_entity_name,
+                                    ].filter(Boolean).map((item, idx) => (
+                                        <span key={idx} className="inline-flex items-center gap-2">
+                                            {idx > 0 && <span className="text-slate-300" aria-hidden="true">·</span>}
+                                            <span className={idx === 0 ? 'font-medium text-slate-700' : ''}>{item}</span>
                                         </span>
-                                    </div>
-
-                                    {/* Meta pill badges */}
-                                    <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                        {tenant.tenant_category?.name && (
-                                            <span className="bg-white/10 text-white/80 px-2 py-0.5 rounded-full text-xs font-medium">
-                                                {tenant.tenant_category.name}
-                                            </span>
-                                        )}
-                                        {tenant.product_category?.name && (
-                                            <span className="bg-white/10 text-white/80 px-2 py-0.5 rounded-full text-xs font-medium">
-                                                {tenant.product_category.name}
-                                            </span>
-                                        )}
-                                        {tenant.branch?.name && (
-                                            <span className="bg-white/10 text-white/80 px-2 py-0.5 rounded-full text-xs font-medium">
-                                                {tenant.branch.name}
-                                            </span>
-                                        )}
-                                        {tenant.legal_entity_name && (
-                                            <span className="bg-white/10 text-white/80 px-2 py-0.5 rounded-full text-xs font-medium truncate max-w-[200px]">
-                                                {tenant.legal_entity_name}
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    {/* Quick Action Bar — only if primaryContact exists */}
-                                    {primaryContact && (
-                                        <div className="flex items-center gap-2 mt-3">
-                                            {primaryContact.phone && (
-                                                <a
-                                                    href={`tel:${primaryContact.phone}`}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 hover:text-white text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white"
-                                                    title={`Telepon ${primaryContact.phone}`}
-                                                >
-                                                    <IconPhone className="w-[18px] h-[18px]" />
-                                                    <span className="hidden sm:inline">{primaryContact.phone}</span>
-                                                    <span className="sm:hidden">Telepon</span>
-                                                </a>
-                                            )}
-                                            {primaryContact.phone && (() => { const wa = formatWaLink(primaryContact.phone); return wa ? (
-                                                <a
-                                                    href={wa}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-300 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white"
-                                                    title="WhatsApp"
-                                                >
-                                                    <IconWhatsApp className="w-[18px] h-[18px]" />
-                                                    <span className="hidden sm:inline">WhatsApp</span>
-                                                </a>
-                                            ) : null; })()}
-                                            {primaryContact.email && (
-                                                <a
-                                                    href={`mailto:${primaryContact.email}`}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 hover:text-white text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white"
-                                                    title={`Email ${primaryContact.email}`}
-                                                >
-                                                    <IconMail className="w-[18px] h-[18px]" />
-                                                    <span className="hidden sm:inline">{primaryContact.email}</span>
-                                                    <span className="sm:hidden">Email</span>
-                                                </a>
-                                            )}
-                                        </div>
-                                    )}
+                                    ))}
                                 </div>
                             </div>
+                        </div>
 
-                            {/* Right: QR button + Kelola master */}
-                            <div className="flex shrink-0 items-center gap-2 sm:flex-col sm:items-stretch">
-                                {unitQr && (
-                                    <button
-                                        type="button"
-                                        onClick={() => setQrModalOpen(true)}
-                                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
-                                    >
-                                        <IconQrCode className="h-4 w-4" />
-                                        QR Unit
-                                    </button>
-                                )}
+                        {/* Action Cluster */}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {quickWa && (
+                                <a
+                                    href={quickWa}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    title="Hubungi via WhatsApp"
+                                >
+                                    <IconWhatsApp className="h-3.5 w-3.5" />
+                                    <span>WhatsApp</span>
+                                </a>
+                            )}
+
+                            {quickPhone && (
+                                <a
+                                    href={`tel:${quickPhone}`}
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    title={`Telepon ${quickPhone}`}
+                                >
+                                    <IconPhone className="h-3.5 w-3.5 text-slate-500" />
+                                    <span className="font-mono">{quickPhone}</span>
+                                </a>
+                            )}
+
+                            {unitQr && (
+                                <button
+                                    type="button"
+                                    onClick={() => setQrModalOpen(true)}
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                >
+                                    <IconQr className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                                    <span>QR Unit</span>
+                                </button>
+                            )}
+
+                            {can('tenants.edit') && (
                                 <Link
                                     href={`/tenants?search=${encodeURIComponent(tenant.name)}`}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-sm font-medium text-white/90 hover:bg-white/20 transition-colors focus-visible:outline-2 focus-visible:outline-white backdrop-blur-sm"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0F1E36] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#1a2f52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
                                 >
-                                    <IconEdit className="h-4 w-4" />
-                                    Kelola master
+                                    <IconEdit className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Kelola Master</span>
                                 </Link>
-                            </div>
+                            )}
+                        </div>
+                    </div>
+                </header>
+
+                {/* 2. UNIFIED KPI & HEALTH STRIP */}
+                <section
+                    aria-label="Ringkasan kesehatan tenant"
+                    className="grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-xl overflow-hidden"
+                >
+                    <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Unit &amp; Masa Sewa
+                            </span>
+                            <IconBuilding className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                        </div>
+                        <div className="mt-2">
+                            <p className="font-mono text-xl font-semibold tabular-nums text-slate-900">
+                                {unitCode}
+                            </p>
+                            <p className={`mt-1 text-xs ${leaseToneClass(leaseDays)}`}>
+                                {unitMeta ? `${unitMeta} · ` : ''}
+                                {activeTenancy ? daysLabel(leaseDays) : 'Belum ada kontrak aktif'}
+                            </p>
                         </div>
                     </div>
 
-                    {/* Stat Grid — 4 individual stat cards */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5 pt-0 sm:px-6 sm:pb-6">
-                        {/* Card 1 — Unit Aktif */}
-                        <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:-translate-y-0.5 hover:bg-white/15 transition-all duration-200">
-                            <div className="flex items-center gap-2 mb-2">
-                                <IconBuilding className="w-5 h-5 text-white/50" />
-                                <span className="text-[11px] uppercase tracking-wide text-white/50 font-semibold">Unit aktif</span>
-                            </div>
-                            <p className="text-xl font-bold font-mono tabular-nums text-white">
-                                {activeTenancy?.unit?.unit_code ?? '—'}
+                    <button
+                        type="button"
+                        onClick={() => selectTab('inspections')}
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                    >
+                        {activeTab === 'inspections' && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Sidak Berkala
+                            </span>
+                            <IconClipboard className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                        </div>
+                        <div className="mt-2">
+                            <p className="font-mono text-2xl font-semibold tabular-nums text-slate-900 leading-none">
+                                {completedSidak}
+                                <span className="text-sm font-normal text-slate-400">/{inspections.length}</span>
+                            </p>
+                            <p className={`mt-1.5 text-xs ${flaggedSidak > 0 ? 'font-semibold text-[#D64545]' : 'text-slate-500'}`}>
+                                {flaggedSidak > 0 ? `${flaggedSidak} sesi perlu perhatian` : 'Sesi selesai tercatat'}
                             </p>
                         </div>
+                    </button>
 
-                        {/* Card 2 — Sisa Sewa */}
-                        <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:-translate-y-0.5 hover:bg-white/15 transition-all duration-200">
-                            <div className="flex items-center gap-2 mb-2">
-                                <svg className="w-5 h-5 text-white/50" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-                                </svg>
-                                <span className="text-[11px] uppercase tracking-wide text-white/50 font-semibold">Sisa sewa</span>
-                            </div>
-                            <p className={`text-xl font-bold font-mono tabular-nums ${leaseTone(activeTenancy?.days_remaining).replace('text-slate', 'text').replace('text-red', 'text-red').replace('text-amber', 'text-amber')}`}>
-                                {activeTenancy?.days_remaining !== undefined && activeTenancy?.days_remaining !== null
-                                    ? `${activeTenancy.days_remaining} hari`
-                                    : '—'}
+                    <button
+                        type="button"
+                        onClick={() => selectTab('capa')}
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                    >
+                        {openCapaCount > 0 && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D64545]" />
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                {openCapaCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />}
+                                <span>Temuan CAPA</span>
+                            </span>
+                            <IconAlert className={`h-4 w-4 ${openCapaCount > 0 ? 'text-[#D64545]' : 'text-slate-400'}`} aria-hidden="true" />
+                        </div>
+                        <div className="mt-2">
+                            <p className={`font-mono text-2xl font-semibold tabular-nums leading-none ${openCapaCount > 0 ? 'text-[#D64545]' : 'text-slate-900'}`}>
+                                {openCapaCount}
+                                <span className="ml-1.5 font-sans text-xs font-normal text-slate-500">terbuka</span>
+                            </p>
+                            <p className="mt-1.5 text-xs text-slate-500">
+                                dari {findings.length} total temuan sidak
                             </p>
                         </div>
+                    </button>
 
-                        {/* Card 3 — Sidak */}
-                        <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:-translate-y-0.5 hover:bg-white/15 transition-all duration-200">
-                            <div className="flex items-center gap-2 mb-2">
-                                <IconClipboard className="w-5 h-5 text-white/50" />
-                                <span className="text-[11px] uppercase tracking-wide text-white/50 font-semibold">Sidak</span>
-                            </div>
-                            <p className="text-xl font-bold font-mono tabular-nums text-emerald-300">
-                                {completedSidak}<span className="text-sm font-normal text-white/40">/{inspections.length}</span>
-                                {flaggedSidak > 0 && <span className="ml-2 text-sm font-normal text-red-400">{flaggedSidak} temuan</span>}
+                    <button
+                        type="button"
+                        onClick={() => selectTab('permits')}
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                    >
+                        {pendingPermits > 0 && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500" />
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Surat Izin Kerja
+                            </span>
+                            <IconCalendarEvent className={`h-4 w-4 ${pendingPermits > 0 ? 'text-amber-600' : 'text-slate-400'}`} aria-hidden="true" />
+                        </div>
+                        <div className="mt-2">
+                            <p className={`font-mono text-2xl font-semibold tabular-nums leading-none ${pendingPermits > 0 ? 'text-amber-700' : 'text-slate-900'}`}>
+                                {pendingPermits}
+                                <span className="ml-1.5 font-sans text-xs font-normal text-slate-500">antre</span>
+                            </p>
+                            <p className="mt-1.5 text-xs text-slate-500">
+                                dari {permits.length} total pengajuan izin
                             </p>
                         </div>
-
-                        {/* Card 4 — Izin */}
-                        <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:-translate-y-0.5 hover:bg-white/15 transition-all duration-200">
-                            <div className="flex items-center gap-2 mb-2">
-                                <svg className="w-5 h-5 text-white/50" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
-                                </svg>
-                                <span className="text-[11px] uppercase tracking-wide text-white/50 font-semibold">Izin</span>
-                            </div>
-                            <p className={`text-xl font-bold font-mono tabular-nums ${pendingPermits > 0 ? 'text-amber-300' : 'text-blue-300'}`}>
-                                {pendingPermits}<span className="text-sm font-normal text-white/40">/{permits.length}</span>
-                            </p>
-                        </div>
-                    </div>
+                    </button>
                 </section>
 
-                {/* ═══════════════════════════════════════════════════════════ */}
-                {/* SECTION 2: TAB NAVIGATION — Segmented Pill Style         */}
-                {/* ═══════════════════════════════════════════════════════════ */}
-                <div role="tablist" aria-label="Data tenant" className="flex justify-start">
-                    <div className="bg-slate-100 p-1 rounded-xl inline-flex gap-1">
-                        {tabs.map((tab) => {
-                            const selected = activeTab === tab.key;
-                            return (
-                                <button
-                                    key={tab.key}
-                                    type="button"
-                                    role="tab"
-                                    id={`tab-${tab.key}`}
-                                    aria-selected={selected}
-                                    aria-controls={`panel-${tab.key}`}
-                                    onClick={() => selectTab(tab.key)}
-                                    className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                        selected
-                                            ? 'bg-white shadow-sm text-[#0F1E36]'
-                                            : 'text-slate-500 hover:text-slate-900'
-                                    }`}
-                                >
-                                    {tab.label}
-                                    {tab.count !== undefined && (
-                                        <span className={`ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
-                                            selected ? 'bg-slate-200/70 text-slate-500' : 'bg-slate-200/50 text-slate-400'
-                                        }`}>
-                                            {tab.count}
-                                        </span>
-                                    )}
-                                    {tab.key === 'capa' && openCapaCount > 0 && (
-                                        <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
+                {/* 3. ENTERPRISE UNDERLINE TAB NAVIGATION */}
+                <nav
+                    role="tablist"
+                    aria-label="Bagian profil tenant"
+                    className="flex items-center gap-6 overflow-x-auto border-b border-slate-200"
+                >
+                    {tabs.map((tab) => {
+                        const selected = activeTab === tab.key;
+                        return (
+                            <button
+                                key={tab.key}
+                                type="button"
+                                role="tab"
+                                id={`tab-${tab.key}`}
+                                aria-selected={selected}
+                                aria-controls={`panel-${tab.key}`}
+                                onClick={() => selectTab(tab.key)}
+                                className={`relative inline-flex shrink-0 items-center gap-2 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                    selected ? 'text-[#0F1E36]' : 'text-slate-500 hover:text-slate-800'
+                                }`}
+                            >
+                                <span>{tab.label}</span>
+                                {tab.count !== undefined && (
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                                            selected ? 'bg-[#0F1E36]/10 text-[#0F1E36]' : 'bg-slate-200/70 text-slate-600'
+                                        }`}
+                                    >
+                                        {tab.count}
+                                    </span>
+                                )}
+                                {tab.alertDot && <span className={`h-1.5 w-1.5 rounded-full ${tab.alertDot}`} aria-hidden="true" />}
+                                {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />}
+                            </button>
+                        );
+                    })}
+                </nav>
 
-                {/* ═══════════════════════════════════════════════════════════ */}
-                {/* TAB PANELS                                                 */}
-                {/* ═══════════════════════════════════════════════════════════ */}
-                <div className="mt-5">
-                    {/* ─────────── TAB: PROFIL ─────────── */}
-                    {activeTab === 'profile' && (
-                        <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" className="space-y-5">
-
-                            {/* ---- LEGALITAS SECTION ---- */}
-                            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                                {/* Section header with progress bar */}
-                                <div className="p-5 pb-4 space-y-3">
-                                    <div className="flex items-baseline justify-between">
-                                        <h2 className="text-base font-bold text-slate-900">Legalitas</h2>
-                                        <p className="text-xs text-slate-500 font-medium">{completeness} dari 6 field terisi</p>
-                                    </div>
-                                    <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                                        <div
-                                            className="bg-[#0F1E36] h-full rounded-full transition-all duration-500 ease-out"
-                                            style={{ width: `${(completeness / 6) * 100}%` }}
-                                        />
-                                    </div>
+                {/* 4. TAB PANELS */}
+                {activeTab === 'profile' && (
+                    <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" className="space-y-5">
+                        {/* Contextual Action Alert */}
+                        {hasOperationalAlert && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-slate-800">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <IconAlert className="h-4 w-4 shrink-0 text-[#D64545]" aria-hidden="true" />
+                                    <span className="font-semibold">Perhatian Operasional:</span>
+                                    <span className="text-slate-700">
+                                        {[
+                                            openCapaCount > 0 ? `${openCapaCount} temuan CAPA terbuka` : null,
+                                            pendingPermits > 0 ? `${pendingPermits} izin kerja menunggu persetujuan` : null,
+                                            leaseExpiringSoon ? `masa kontrak ${daysLabel(leaseDays).toLowerCase()}` : null,
+                                        ].filter(Boolean).join(' · ')}
+                                    </span>
                                 </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {openCapaCount > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => selectTab('capa')}
+                                            className="font-semibold text-[#D64545] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                        >
+                                            Tinjau CAPA →
+                                        </button>
+                                    )}
+                                    {pendingPermits > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => selectTab('permits')}
+                                            className="font-semibold text-amber-800 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                        >
+                                            Tinjau Izin →
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
-                                {/* 2-Column Card Grid */}
-                                <div className="px-5 pb-5">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+                            {/* Left (General / Commercial & Legalitas): 8 col */}
+                            <div className="min-w-0 space-y-5 lg:col-span-8">
+                                {/* Section: Kontrak & Unit Sewa */}
+                                <section className="overflow-hidden rounded-xl surface-card">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-4">
+                                        <div>
+                                            <h2 className="text-sm font-bold text-slate-900 sm:text-base">Kontrak &amp; Unit Sewa</h2>
+                                            <p className="mt-0.5 text-xs text-slate-500">
+                                                Unit ditempati, masa berlaku sewa, serta ketentuan perjanjian.
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            {!canViewCommercial && tenancies.length > 0 && (
+                                                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                                    <IconLock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                                                    <span>Nominal terbatas sesuai role</span>
+                                                </span>
+                                            )}
+                                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
+                                                {tenancies.length} kontrak
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="divide-y divide-slate-100 p-5">
+                                        {tenancies.length === 0 ? (
+                                            <EmptyState
+                                                variant="empty"
+                                                size="sm"
+                                                title="Belum Ada Kontrak"
+                                                description="Tenant ini belum memiliki perjanjian sewa unit."
+                                            />
+                                        ) : (
+                                            <div className="space-y-3">
+                                                {tenancies.map((c) => (
+                                                    <ContractCard
+                                                        key={c.id}
+                                                        contract={c}
+                                                        canViewCommercial={canViewCommercial}
+                                                    />
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+
+                                {/* Section: Identitas & Legalitas Perusahaan */}
+                                <section className="overflow-hidden rounded-xl surface-card">
+                                    <div className="space-y-3 border-b border-slate-200/80 bg-white px-5 py-4">
+                                        <div className="flex items-baseline justify-between gap-2">
+                                            <div>
+                                                <h2 className="text-sm font-bold text-slate-900 sm:text-base">Identitas &amp; Legalitas Perusahaan</h2>
+                                                <p className="mt-0.5 text-xs text-slate-500">Data badan hukum, nomor izin usaha, dan alamat resmi.</p>
+                                            </div>
+                                            <p className="shrink-0 font-mono text-xs font-medium tabular-nums text-slate-500">
+                                                {completeness} dari {legalFields.length} terisi ({completenessPct}%)
+                                            </p>
+                                        </div>
+                                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                            <div
+                                                className="h-full rounded-full bg-[#0F1E36] transition-all duration-500 ease-out"
+                                                style={{ width: `${completenessPct}%` }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <dl className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-2 md:divide-y-0">
                                         {legalFields.map((field) => {
-                                            const value = field.key === 'branch_value' ? tenant.branch?.name : tenant[field.key];
-                                            const isEmpty = !value;
+                                            const value = field.value;
                                             const isCopied = copiedKey === field.key;
 
                                             return (
                                                 <div
                                                     key={field.key}
-                                                    className="bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 transition-colors"
+                                                    className={`flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-3.5 ${
+                                                        field.fullWidth ? 'md:col-span-2 md:border-b-0' : 'md:odd:border-r md:odd:border-slate-100'
+                                                    }`}
                                                 >
-                                                    <div className="flex items-center gap-2 mb-1.5">
-                                                        {renderIcon(field.icon)}
-                                                        <span className="text-[11px] uppercase tracking-wide text-slate-400 font-semibold block">
-                                                            {field.label}
-                                                        </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                            {renderIcon(field.icon, 'h-3.5 w-3.5 text-slate-400 shrink-0')}
+                                                            <span>{field.label}</span>
+                                                        </dt>
+                                                        <dd className="mt-1">
+                                                            {!value ? (
+                                                                <span className="text-xs italic text-slate-400">Belum diisi</span>
+                                                            ) : field.isTel ? (
+                                                                <a
+                                                                    href={`tel:${value}`}
+                                                                    className="font-mono text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                >
+                                                                    {value}
+                                                                </a>
+                                                            ) : field.isMail ? (
+                                                                <a
+                                                                    href={`mailto:${value}`}
+                                                                    className="block truncate text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                >
+                                                                    {value}
+                                                                </a>
+                                                            ) : (
+                                                                <span className={`block text-sm font-medium text-slate-900 ${field.mono ? 'font-mono' : ''}`}>
+                                                                    {value}
+                                                                </span>
+                                                            )}
+                                                        </dd>
                                                     </div>
-                                                    <div className="flex items-center gap-2">
-                                                        {isEmpty ? (
-                                                            <span className="text-slate-300 italic text-sm">Belum diisi</span>
-                                                        ) : field.isTel ? (
-                                                            <a
-                                                                href={`tel:${value}`}
-                                                                className="text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
-                                                            >
-                                                                {value}
-                                                            </a>
-                                                        ) : field.isMail ? (
-                                                            <a
-                                                                href={`mailto:${value}`}
-                                                                className="text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] truncate max-w-[220px]"
-                                                            >
-                                                                {value}
-                                                            </a>
-                                                        ) : (
-                                                            <span className={`text-sm font-medium text-slate-900 ${field.mono ? 'font-mono' : ''} ${!field.copyable ? 'truncate block max-w-[220px]' : ''}`}>
-                                                                {value}
-                                                            </span>
-                                                        )}
-                                                        {value && field.copyable && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => copyText(value, field.key)}
-                                                                className={`shrink-0 p-1 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                                    isCopied
-                                                                        ? 'text-emerald-600 bg-emerald-50'
-                                                                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
-                                                                }`}
-                                                                title={isCopied ? 'Tersalin!' : 'Salin'}
-                                                            >
-                                                                {isCopied ? <IconCheck className="w-3.5 h-3.5" /> : <IconCopy className="w-3.5 h-3.5" />}
-                                                            </button>
-                                                        )}
-                                                    </div>
+
+                                                    {value && field.copyable && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => copyText(value, field.key)}
+                                                            className={`mt-1 shrink-0 rounded-lg p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                                isCopied
+                                                                    ? 'bg-emerald-50 text-emerald-600'
+                                                                    : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                                                            }`}
+                                                            title={isCopied ? 'Tersalin!' : `Salin ${field.label}`}
+                                                            aria-label={`Salin ${field.label}`}
+                                                        >
+                                                            {isCopied ? <IconCheck className="h-3.5 w-3.5" /> : <IconCopy className="h-3.5 w-3.5" />}
+                                                        </button>
+                                                    )}
                                                 </div>
                                             );
                                         })}
-                                    </div>
-                                </div>
-                            </section>
-
-                            {/* ---- KONTRAK SECTION ---- */}
-                            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                                <div className="px-5 py-4 border-b border-slate-100">
-                                    <h2 className="text-base font-bold text-slate-900">Kontrak</h2>
-                                </div>
-                                <div className="p-5 pt-0 divide-y divide-slate-100">
-                                    {tenancies.length === 0 ? (
-                                        <div className="p-8">
-                                            <EmptyState variant="empty" size="sm" title="Belum ada kontrak" description="Tenant ini belum memiliki perjanjian sewa." />
-                                        </div>
-                                    ) : (
-                                        tenancies.map((c) => <ContractCard key={c.id} contract={c} />)
-                                    )}
-                                </div>
-                            </section>
-
-                            {/* ---- NARAHUBUNG SECTION ---- */}
-                            <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                                <div className="px-5 py-4 border-b border-slate-100">
-                                    <h2 className="text-base font-bold text-slate-900">Narahubung</h2>
-                                </div>
-                                <div className="p-5 pt-0">
-                                    {totalContacts === 0 ? (
-                                        <div className="p-8">
-                                            <EmptyState variant="empty" size="sm" title="Belum ada narahubung" description="Belum ada kontak yang didaftarkan untuk tenant ini." />
-                                        </div>
-                                    ) : (
-                                        Object.entries(contactsByType).map(([type, list]) => (
-                                            <div key={type}>
-                                                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mt-5 first:mt-0 mb-2">
-                                                    {type}
-                                                </h3>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                                                    {list.map((contact) => (
-                                                        <ContactCard key={contact.id} contact={contact} />
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        ))
-                                    )}
-                                </div>
-                            </section>
-                        </div>
-                    )}
-
-                    {/* ─────────── TAB: SIDAK ─────────── */}
-                    {activeTab === 'inspections' && (
-                        <div role="tabpanel" id="panel-inspections" aria-labelledby="tab-inspections" className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                            {/* Header section */}
-                            <div className="p-4 border-b border-slate-200 space-y-3">
-                                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                                    <h2 className="text-base font-bold text-slate-900">Inspeksi sidak</h2>
-
-                                    <div className="flex w-fit shrink-0 items-center gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => { setSidakFilter('all'); setSidakPage(1); }}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                sidakFilter === 'all'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Semua ({inspections.length})
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setSidakFilter('flagged'); setSidakPage(1); }}
-                                            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                sidakFilter === 'flagged'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Ada Temuan ({flaggedSidak})
-                                            {flaggedSidak > 0 && <span className="w-1.5 h-1.5 rounded-full bg-red-400" />}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setSidakFilter('completed'); setSidakPage(1); }}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                sidakFilter === 'completed'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Selesai ({completedSidak})
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Search bar */}
-                                <div className="relative w-full">
-                                    <input
-                                        type="text"
-                                        value={sidakSearch}
-                                        onChange={(e) => { setSidakSearch(e.target.value); setSidakPage(1); }}
-                                        placeholder="Cari berdasarkan nama template, nama petugas, atau status inspeksi..."
-                                        className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0F1E36] focus:ring-2 focus:ring-[#0F1E36]/10 transition-colors"
-                                    />
-                                    <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                                </div>
+                                    </dl>
+                                </section>
                             </div>
 
-                            {/* Table body */}
-                            {filteredInspections.length === 0 ? (
-                                <div className="p-8">
-                                    <EmptyState
-                                        variant="empty"
-                                        size="sm"
-                                        title="Tidak Ada Data Inspeksi"
-                                        description={
-                                            sidakSearch || sidakFilter !== 'all'
-                                                ? 'Tidak ditemukan data inspeksi sidak dengan kriteria pencarian ini.'
-                                                : 'Belum pernah dilakukan inspeksi sidak berkala pada unit tenant ini.'
-                                        }
-                                    />
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full text-left text-sm border-collapse">
-                                            <thead>
-                                                <tr className="bg-slate-50/80">
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Tanggal</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Template</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Petugas</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Hasil Checklist</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Status</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-slate-100">
-                                                {paginatedInspections.map((i) => (
-                                                    <tr
-                                                        key={i.id}
-                                                        onClick={() => openSidakModal(i)}
-                                                        className={`py-4 px-4 row-interactive group ${
-                                                            i.is_flagged ? 'border-l-2 border-red-400' : ''
-                                                        }`}
-                                                        title="Klik baris untuk membuka rincian hasil sidak"
-                                                    >
-                                                        <td className="py-4 px-4 whitespace-nowrap text-slate-600 font-mono text-xs">
-                                                            {i.session_started_at ? formatDateID(i.session_started_at) : '—'}
-                                                        </td>
-                                                        <td className="py-4 px-4">
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-semibold text-slate-900 group-hover:text-[#0F1E36] transition-colors text-sm">
-                                                                    {i.template_name}
-                                                                </span>
-                                                                {i.is_flagged && (
-                                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
-                                                                        Temuan
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap text-slate-700 text-sm">
-                                                            {i.session_officer || '—'}
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap font-mono text-slate-600 text-sm">
-                                                            <span className="font-bold text-slate-800">{i.answered}</span>/{i.total} Terjawab
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap">
-                                                            <Badge
-                                                                color={i.session_status === 'in_progress' ? 'yellow' : sidakColor[i.status] ?? 'gray'}
-                                                                size="sm"
-                                                            >
-                                                                {i.session_status === 'in_progress' ? 'Penyidakan' : sidakLabel[i.status] ?? i.status}
-                                                            </Badge>
-                                                        </td>
-                                                    </tr>
+                            {/* Right (Tactical Field Priority): 4 col sticky */}
+                            <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
+                                {/* Narahubung Lapangan */}
+                                <section className="overflow-hidden rounded-xl surface-card">
+                                    <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
+                                        <div>
+                                            <h2 className="text-sm font-bold text-slate-900">Narahubung Lapangan</h2>
+                                            <p className="mt-0.5 text-xs text-slate-500">Kontak cepat koordinasi operasional &amp; insiden.</p>
+                                        </div>
+                                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
+                                            {totalContacts > 0 ? totalContacts : (tenant.pic_name ? 1 : 0)}
+                                        </span>
+                                    </div>
+
+                                    <div className="p-4">
+                                        {totalContacts === 0 ? (
+                                            tenant.pic_name ? (
+                                                <ContactCard
+                                                    contact={{
+                                                        name: tenant.pic_name,
+                                                        position: tenant.pic_position || 'PIC Master Tenant',
+                                                        phone: tenant.pic_phone,
+                                                        email: tenant.company_email,
+                                                    }}
+                                                    isPrimary
+                                                />
+                                            ) : (
+                                                <EmptyState
+                                                    variant="empty"
+                                                    size="sm"
+                                                    title="Belum Ada Narahubung"
+                                                    description="Belum ada kontak yang didaftarkan untuk tenant ini."
+                                                />
+                                            )
+                                        ) : (
+                                            <div className="space-y-4">
+                                                {Object.entries(contactsByType).map(([type, list]) => (
+                                                    <div key={type}>
+                                                        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                                            {type}
+                                                        </h3>
+                                                        <div className="space-y-2.5">
+                                                            {list.map((contact) => (
+                                                                <ContactCard
+                                                                    key={contact.id}
+                                                                    contact={contact}
+                                                                    isPrimary={primaryContact?.id === contact.id}
+                                                                />
+                                                            ))}
+                                                        </div>
+                                                    </div>
                                                 ))}
-                                            </tbody>
-                                        </table>
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+
+                                {/* Aktivitas Operasional Terbaru */}
+                                <section className="overflow-hidden rounded-xl surface-card">
+                                    <div className="border-b border-slate-200/80 bg-white px-5 py-3.5">
+                                        <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
+                                        <p className="mt-0.5 text-xs text-slate-500">Sidak dan pengajuan izin terakhir tenant ini.</p>
                                     </div>
 
-                                    {/* Numbered pagination */}
-                                    {filteredInspections.length > PAGE_SIZE && (
-                                        <NumberedPagination
-                                            page={sidakPage}
-                                            totalPages={sidakTotalPages}
-                                            totalItems={filteredInspections.length}
-                                            pageSize={PAGE_SIZE}
-                                            onPageChange={setSidakPage}
-                                            itemName="inspeksi"
-                                        />
-                                    )}
-                                </>
-                            )}
-                        </div>
-                    )}
+                                    <div className="divide-y divide-slate-100">
+                                        <div className="p-4">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                    Sidak Terakhir
+                                                </span>
+                                                {latestInspection && (
+                                                    <Badge color={sidakColor[latestInspection.status] ?? 'gray'} size="sm">
+                                                        {sidakLabel[latestInspection.status] ?? latestInspection.status}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            {latestInspection ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openSidakModal(latestInspection)}
+                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                                >
+                                                    <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                        {latestInspection.template_name}
+                                                    </p>
+                                                    <p className="mt-0.5 text-[11px] text-slate-500">
+                                                        {latestInspection.session_started_at ? formatDateID(latestInspection.session_started_at) : '—'}
+                                                        {' · '}
+                                                        <span className="font-mono">{latestInspection.answered}/{latestInspection.total}</span>
+                                                    </p>
+                                                </button>
+                                            ) : (
+                                                <p className="mt-1.5 text-xs text-slate-400">Belum ada riwayat sidak.</p>
+                                            )}
+                                        </div>
 
-                    {/* ─────────── TAB: CAPA ─────────── */}
-                    {activeTab === 'capa' && (
-                        <div role="tabpanel" id="panel-capa" aria-labelledby="tab-capa" className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                            <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div className="p-4">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                    Izin Kerja Terakhir
+                                                </span>
+                                                {latestPermit && (
+                                                    <Badge color={permitColor[latestPermit.status] ?? 'gray'} size="sm">
+                                                        {permitLabel[latestPermit.status] ?? latestPermit.status}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            {latestPermit ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPermitModal(latestPermit)}
+                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                                >
+                                                    <p className="truncate font-mono text-xs font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                        {latestPermit.permit_number}
+                                                    </p>
+                                                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                                        {latestPermit.job_type || 'Pekerjaan Umum'} · {formatDateRange(latestPermit.work_start_date, latestPermit.work_end_date)}
+                                                    </p>
+                                                </button>
+                                            ) : (
+                                                <p className="mt-1.5 text-xs text-slate-400">Belum ada pengajuan izin.</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </section>
+                            </aside>
+                        </div>
+                    </div>
+                )}
+
+                {/* TAB: SIDAK */}
+                {activeTab === 'inspections' && (
+                    <div role="tabpanel" id="panel-inspections" aria-labelledby="tab-inspections" className="overflow-hidden rounded-xl surface-card">
+                        <div className="space-y-3 border-b border-slate-200/80 bg-white p-4 sm:px-5">
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div>
-                                    <h2 className="text-base font-bold text-slate-900">Temuan &amp; Tindak Lanjut (CAPA)</h2>
-                                    <p className="text-xs text-slate-500 mt-0.5">
-                                        {openCapaCount} temuan masih terbuka dari {findings.length} total temuan sidak
-                                    </p>
+                                    <h2 className="text-base font-bold text-slate-900">Riwayat Inspeksi Sidak</h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">Klik baris untuk membuka rincian hasil pemeriksaan.</p>
                                 </div>
-                                <Link href="/inspection-sessions?tab=capa" className="text-xs font-semibold text-[#0F1E36] hover:underline">
-                                    Lihat Hub CAPA
-                                </Link>
+
+                                <div
+                                    className="inline-flex w-fit shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+                                    role="group"
+                                    aria-label="Filter sidak"
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => { setSidakFilter('all'); setSidakPage(1); }}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            sidakFilter === 'all' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Semua <span className="ml-1 font-mono text-[10px] text-slate-400">{inspections.length}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setSidakFilter('flagged'); setSidakPage(1); }}
+                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            sidakFilter === 'flagged' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        {flaggedSidak > 0 && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />}
+                                        <span>Ada Temuan</span>
+                                        <span className="font-mono text-[10px] text-slate-400">{flaggedSidak}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setSidakFilter('completed'); setSidakPage(1); }}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            sidakFilter === 'completed' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Selesai <span className="ml-1 font-mono text-[10px] text-slate-400">{completedSidak}</span>
+                                    </button>
+                                </div>
                             </div>
-                            <CapaFindingsPanel
-                                findings={findings}
-                                canManage={can('sidak.manage')}
-                                canAnswer={can('sidak.answer')}
-                                emptyTitle="Belum Ada Temuan CAPA"
-                                emptyDescription="Tenant ini belum memiliki temuan negatif yang perlu ditindaklanjuti."
+
+                            <TextInput
+                                leadingIcon={<IconSearch className="h-4 w-4" />}
+                                clearable
+                                onClear={() => { setSidakSearch(''); setSidakPage(1); }}
+                                value={sidakSearch}
+                                onChange={(e) => { setSidakSearch(e.target.value); setSidakPage(1); }}
+                                placeholder="Cari nama template, petugas pemeriksa, atau status inspeksi…"
+                                aria-label="Cari inspeksi sidak"
                             />
                         </div>
-                    )}
 
-                    {/* ─────────── TAB: IZIN ─────────── */}
-                    {activeTab === 'permits' && (
-                        <div role="tabpanel" id="panel-permits" aria-labelledby="tab-permits" className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-                            {/* Header section */}
-                            <div className="p-4 border-b border-slate-200 space-y-3">
-                                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                                    <h2 className="text-base font-bold text-slate-900">Surat izin kerja</h2>
-
-                                    <div className="flex w-fit shrink-0 flex-wrap items-center gap-1">
-                                        <button
-                                            type="button"
-                                            onClick={() => { setPermitFilter('all'); setPermitPage(1); }}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                permitFilter === 'all'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Semua ({permits.length})
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setPermitFilter('pending'); setPermitPage(1); }}
-                                            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                permitFilter === 'pending'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Antre Approval ({pendingPermits})
-                                            {pendingPermits > 0 && <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setPermitFilter('completed'); setPermitPage(1); }}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                permitFilter === 'completed'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Disetujui
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => { setPermitFilter('rejected'); setPermitPage(1); }}
-                                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                permitFilter === 'rejected'
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'text-slate-500 hover:bg-slate-100'
-                                            }`}
-                                        >
-                                            Ditolak
-                                        </button>
-                                    </div>
+                        {filteredInspections.length === 0 ? (
+                            <div className="p-8">
+                                <EmptyState
+                                    variant={sidakSearch || sidakFilter !== 'all' ? 'search' : 'empty'}
+                                    size="sm"
+                                    title="Tidak Ada Data Inspeksi"
+                                    description={
+                                        sidakSearch || sidakFilter !== 'all'
+                                            ? 'Tidak ditemukan data inspeksi sidak dengan kriteria pencarian ini.'
+                                            : 'Belum pernah dilakukan inspeksi sidak berkala pada unit tenant ini.'
+                                    }
+                                />
+                            </div>
+                        ) : (
+                            <>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-left text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 bg-white">
+                                                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tanggal</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Template</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Petugas</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Hasil Checklist</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
+                                                <th className="w-20 px-5 py-3 text-right"><span className="sr-only">Aksi</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {paginatedInspections.map((i) => (
+                                                <tr
+                                                    key={i.id}
+                                                    onClick={() => openSidakModal(i)}
+                                                    className={`row-interactive group ${i.is_flagged ? 'border-l-2 border-l-rose-400' : ''}`}
+                                                    title="Klik baris untuk membuka rincian hasil sidak"
+                                                >
+                                                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-600">
+                                                        {i.session_started_at ? formatDateID(i.session_started_at) : '—'}
+                                                    </td>
+                                                    <td className="px-4 py-3.5">
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
+                                                                {i.template_name}
+                                                            </span>
+                                                            {i.is_flagged && (
+                                                                <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                                                                    Temuan
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-700">
+                                                        {i.session_officer || '—'}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-600">
+                                                        <strong className="font-semibold text-slate-900">{i.answered}</strong>/{i.total} Terjawab
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5">
+                                                        <Badge
+                                                            color={i.session_status === 'in_progress' ? 'yellow' : sidakColor[i.status] ?? 'gray'}
+                                                            size="sm"
+                                                        >
+                                                            {i.session_status === 'in_progress' ? 'Berlangsung' : sidakLabel[i.status] ?? i.status}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#0F1E36]">
+                                                            <span>Rincian</span>
+                                                            <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
                                 </div>
 
-                                {/* Search bar */}
-                                <div className="relative w-full">
-                                    <input
-                                        type="text"
-                                        value={permitSearch}
-                                        onChange={(e) => { setPermitSearch(e.target.value); setPermitPage(1); }}
-                                        placeholder="Cari berdasarkan nomor permit, jenis pekerjaan, PIC lapangan, atau vendor..."
-                                        className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#0F1E36] focus:ring-2 focus:ring-[#0F1E36]/10 transition-colors"
+                                {filteredInspections.length > PAGE_SIZE && (
+                                    <NumberedPagination
+                                        page={sidakPage}
+                                        totalPages={sidakTotalPages}
+                                        totalItems={filteredInspections.length}
+                                        pageSize={PAGE_SIZE}
+                                        onPageChange={setSidakPage}
+                                        itemName="inspeksi"
                                     />
-                                    <IconSearch className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
+
+                {/* TAB: CAPA */}
+                {activeTab === 'capa' && (
+                    <div role="tabpanel" id="panel-capa" aria-labelledby="tab-capa" className="overflow-hidden rounded-xl surface-card">
+                        <div className="flex flex-col justify-between gap-2 border-b border-slate-200/80 bg-white p-4 sm:flex-row sm:items-center sm:px-5">
+                            <div>
+                                <h2 className="text-base font-bold text-slate-900">Temuan &amp; Tindak Lanjut (CAPA)</h2>
+                                <p className="mt-0.5 text-xs text-slate-500">
+                                    {openCapaCount} temuan masih terbuka dari {findings.length} total temuan sidak
+                                </p>
+                            </div>
+                            <Link href="/inspection-sessions?tab=capa" className="text-xs font-semibold text-[#0F1E36] hover:underline">
+                                Buka Hub CAPA →
+                            </Link>
+                        </div>
+                        <CapaFindingsPanel
+                            findings={findings}
+                            canManage={can('sidak.manage')}
+                            canAnswer={can('sidak.answer')}
+                            emptyTitle="Belum Ada Temuan CAPA"
+                            emptyDescription="Tenant ini belum memiliki temuan negatif yang perlu ditindaklanjuti."
+                        />
+                    </div>
+                )}
+
+                {/* TAB: PERMITS */}
+                {activeTab === 'permits' && (
+                    <div role="tabpanel" id="panel-permits" aria-labelledby="tab-permits" className="overflow-hidden rounded-xl surface-card">
+                        <div className="space-y-3 border-b border-slate-200/80 bg-white p-4 sm:px-5">
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                <div>
+                                    <h2 className="text-base font-bold text-slate-900">Surat Izin Kerja</h2>
+                                    <p className="mt-0.5 text-xs text-slate-500">Klik baris untuk melihat personel, material, dan jalur persetujuan.</p>
+                                </div>
+
+                                <div
+                                    className="inline-flex w-fit shrink-0 flex-wrap items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+                                    role="group"
+                                    aria-label="Filter surat izin kerja"
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={() => { setPermitFilter('all'); setPermitPage(1); }}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            permitFilter === 'all' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Semua <span className="ml-1 font-mono text-[10px] text-slate-400">{permits.length}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setPermitFilter('pending'); setPermitPage(1); }}
+                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            permitFilter === 'pending' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        {pendingPermits > 0 && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />}
+                                        <span>Antre Approval</span>
+                                        <span className="font-mono text-[10px] text-slate-400">{pendingPermits}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setPermitFilter('completed'); setPermitPage(1); }}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            permitFilter === 'completed' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Disetujui
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => { setPermitFilter('rejected'); setPermitPage(1); }}
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            permitFilter === 'rejected' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        Ditolak
+                                    </button>
                                 </div>
                             </div>
 
-                            {/* Table body */}
-                            {filteredPermits.length === 0 ? (
-                                <div className="p-8">
-                                    <EmptyState
-                                        variant="empty"
-                                        size="sm"
-                                        title="Tidak Ada Izin Kerja"
-                                        description={
-                                            permitSearch || permitFilter !== 'all'
-                                                ? 'Tidak ditemukan surat izin kerja dengan filter pencarian ini.'
-                                                : 'Belum ada surat izin kerja yang pernah diajukan untuk tenant ini.'
-                                        }
-                                    />
-                                </div>
-                            ) : (
-                                <>
-                                    <div className="overflow-x-auto">
-                                        <table className="w-full text-left text-sm border-collapse">
-                                            <thead>
-                                                <tr className="bg-slate-50/80">
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">No. izin</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Pekerjaan &amp; Vendor</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Jadwal</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Tenaga Kerja</th>
-                                                    <th className="py-3 px-4 text-[11px] uppercase tracking-wide text-slate-400 font-semibold">Status</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-slate-100">
-                                                {paginatedPermits.map((p) => (
-                                                    <tr
-                                                        key={p.id}
-                                                        onClick={() => openPermitModal(p)}
-                                                        className={`py-4 px-4 row-interactive group ${
-                                                            p.status === 'pending' ? 'border-l-2 border-amber-400' : ''
-                                                        }`}
-                                                        title="Klik baris untuk membuka rincian surat izin kerja"
-                                                    >
-                                                        <td className="py-4 px-4 whitespace-nowrap font-mono font-bold text-slate-900 group-hover:text-[#0F1E36] transition-colors text-sm">
-                                                            {p.permit_number}
-                                                        </td>
-                                                        <td className="py-4 px-4">
-                                                            <div className="font-semibold text-slate-800 text-sm">{p.job_type || 'Pekerjaan Umum'}</div>
-                                                            <div className="text-[11px] text-slate-500 mt-0.5 truncate max-w-sm">
-                                                                {p.is_external ? `Vendor: ${p.contractor_company || 'Eksternal'}` : `PIC: ${p.pic_name || 'Internal'}`}
-                                                            </div>
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap text-slate-600 text-sm">
-                                                            {formatDateRange(p.work_start_date, p.work_end_date)}
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap font-mono text-slate-700 text-sm">
-                                                            {p.workers_total ?? 0} Pekerja
-                                                        </td>
-                                                        <td className="py-4 px-4 whitespace-nowrap">
-                                                            <Badge color={permitColor[p.status] ?? 'gray'} size="sm">
-                                                                {permitLabel[p.status] ?? p.status}
-                                                            </Badge>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-
-                                    {/* Numbered pagination */}
-                                    {filteredPermits.length > PAGE_SIZE && (
-                                        <NumberedPagination
-                                            page={permitPage}
-                                            totalPages={permitTotalPages}
-                                            totalItems={filteredPermits.length}
-                                            pageSize={PAGE_SIZE}
-                                            onPageChange={setPermitPage}
-                                            itemName="surat izin"
-                                        />
-                                    )}
-                                </>
-                            )}
+                            <TextInput
+                                leadingIcon={<IconSearch className="h-4 w-4" />}
+                                clearable
+                                onClear={() => { setPermitSearch(''); setPermitPage(1); }}
+                                value={permitSearch}
+                                onChange={(e) => { setPermitSearch(e.target.value); setPermitPage(1); }}
+                                placeholder="Cari nomor permit, jenis pekerjaan, PIC lapangan, atau vendor…"
+                                aria-label="Cari surat izin kerja"
+                            />
                         </div>
-                    )}
-                </div>
+
+                        {filteredPermits.length === 0 ? (
+                            <div className="p-8">
+                                <EmptyState
+                                    variant={permitSearch || permitFilter !== 'all' ? 'search' : 'empty'}
+                                    size="sm"
+                                    title="Tidak Ada Izin Kerja"
+                                    description={
+                                        permitSearch || permitFilter !== 'all'
+                                            ? 'Tidak ditemukan surat izin kerja dengan filter pencarian ini.'
+                                            : 'Belum ada surat izin kerja yang pernah diajukan untuk tenant ini.'
+                                    }
+                                />
+                            </div>
+                        ) : (
+                            <>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full border-collapse text-left text-sm">
+                                        <thead>
+                                            <tr className="border-b border-slate-200 bg-white">
+                                                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">No. Izin</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Pekerjaan &amp; Vendor</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Jadwal</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tenaga Kerja</th>
+                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
+                                                <th className="w-20 px-5 py-3 text-right"><span className="sr-only">Aksi</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {paginatedPermits.map((p) => (
+                                                <tr
+                                                    key={p.id}
+                                                    onClick={() => openPermitModal(p)}
+                                                    className={`row-interactive group ${p.status === 'pending' ? 'border-l-2 border-l-amber-400' : ''}`}
+                                                    title="Klik baris untuk membuka rincian surat izin kerja"
+                                                >
+                                                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-sm font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                        {p.permit_number}
+                                                    </td>
+                                                    <td className="px-4 py-3.5">
+                                                        <div className="text-sm font-semibold text-slate-800">{p.job_type || 'Pekerjaan Umum'}</div>
+                                                        <div className="mt-0.5 max-w-sm truncate text-xs text-slate-500">
+                                                            {p.is_external ? `Vendor: ${p.contractor_company || 'Eksternal'}` : `PIC: ${p.pic_name || 'Internal'}`}
+                                                        </div>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
+                                                        {formatDateRange(p.work_start_date, p.work_end_date)}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-700">
+                                                        {p.workers_total ?? 0} Pekerja
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-3.5">
+                                                        <Badge color={permitColor[p.status] ?? 'gray'} size="sm">
+                                                            {permitLabel[p.status] ?? p.status}
+                                                        </Badge>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#0F1E36]">
+                                                            <span>Rincian</span>
+                                                            <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {filteredPermits.length > PAGE_SIZE && (
+                                    <NumberedPagination
+                                        page={permitPage}
+                                        totalPages={permitTotalPages}
+                                        totalItems={filteredPermits.length}
+                                        pageSize={PAGE_SIZE}
+                                        onPageChange={setPermitPage}
+                                        itemName="surat izin"
+                                    />
+                                )}
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
 
-            {/* ═══════════════════════════════════════════════════════════ */}
-            {/* MODAL 1: Detail Hasil Inspeksi Sidak                       */}
-            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* MODAL 1: Detail Hasil Inspeksi Sidak */}
             {modalSidak && (
                 <Modal
                     open={!!modalSidak}
                     onClose={() => setModalSidak(null)}
                     title={`Hasil Sidak — ${modalSidak.template_name}`}
-                    icon={<IconClipboard className="w-4 h-4 text-[#0F1E36]" />}
+                    icon={<IconClipboard className="h-4 w-4 text-[#0F1E36]" />}
                     maxWidth="max-w-3xl"
                 >
-                    <div className="p-1 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div className="space-y-4 p-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
                                 <p className="text-xs text-slate-500">
-                                    Waktu Pemeriksaan: <span className="font-mono text-slate-800 font-bold">{modalSidak.session_started_at ? formatDateID(modalSidak.session_started_at) : '—'}</span>
+                                    Waktu Pemeriksaan:{' '}
+                                    <span className="font-mono font-bold text-slate-800">
+                                        {modalSidak.session_started_at ? formatDateID(modalSidak.session_started_at) : '—'}
+                                    </span>
                                 </p>
-                                <p className="text-xs text-slate-500 mt-0.5">
+                                <p className="mt-0.5 text-xs text-slate-500">
                                     Petugas: <span className="font-semibold text-slate-800">{modalSidak.session_officer || '—'}</span>
                                 </p>
                             </div>
-                            <Badge
-                                color={modalSidak.session_status === 'in_progress' ? 'yellow' : sidakColor[modalSidak.status] ?? 'gray'}
-                                size="sm"
-                            >
-                                {modalSidak.session_status === 'in_progress' ? 'Penyidakan' : sidakLabel[modalSidak.status] ?? modalSidak.status}
-                            </Badge>
+                            <div className="flex items-center gap-2">
+                                <Badge
+                                    color={modalSidak.session_status === 'in_progress' ? 'yellow' : sidakColor[modalSidak.status] ?? 'gray'}
+                                    size="sm"
+                                >
+                                    {modalSidak.session_status === 'in_progress' ? 'Berlangsung' : sidakLabel[modalSidak.status] ?? modalSidak.status}
+                                </Badge>
+                                {can('sidak.view') && (
+                                    <Link
+                                        href={`/inspections/${modalSidak.id}`}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1E36] transition-colors hover:border-[#0F1E36] hover:bg-[#0F1E36] hover:text-white"
+                                    >
+                                        <span>Buka Halaman Penuh</span>
+                                        <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Link>
+                                )}
+                            </div>
                         </div>
 
                         {sidakLoading && !sidakCache[modalSidak.id] ? (
@@ -1168,36 +1309,52 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                         ) : sidakCache[modalSidak.id] ? (
                             <SidakBody cached={sidakCache[modalSidak.id]} />
                         ) : (
-                            <p className="text-xs text-slate-500 italic py-4">Gagal memuat rincian inspeksi.</p>
+                            <p className="py-4 text-xs italic text-slate-500">Gagal memuat rincian inspeksi.</p>
                         )}
                     </div>
                 </Modal>
             )}
 
-            {/* ═══════════════════════════════════════════════════════════ */}
-            {/* MODAL 2: Detail Surat Izin Kerja                           */}
-            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* MODAL 2: Detail Surat Izin Kerja */}
             {modalPermit && (
                 <Modal
                     open={!!modalPermit}
                     onClose={() => setModalPermit(null)}
                     title={`Surat Izin Kerja — ${modalPermit.permit_number}`}
-                    icon={<svg className="w-4 h-4 text-[#0F1E36]" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" /></svg>}
+                    icon={
+                        <svg className="h-4 w-4 text-[#0F1E36]" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                        </svg>
+                    }
                     maxWidth="max-w-3xl"
                 >
-                    <div className="p-1 space-y-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                    <div className="space-y-4 p-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                             <div>
                                 <p className="text-xs text-slate-500">
                                     Jenis Pekerjaan: <span className="font-semibold text-slate-800">{modalPermit.job_type || '—'}</span>
                                 </p>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                    Tanggal Pengajuan: <span className="font-mono text-slate-800 font-bold">{modalPermit.request_date ? formatDateID(modalPermit.request_date) : '—'}</span>
+                                <p className="mt-0.5 text-xs text-slate-500">
+                                    Tanggal Pengajuan:{' '}
+                                    <span className="font-mono font-bold text-slate-800">
+                                        {modalPermit.request_date ? formatDateID(modalPermit.request_date) : '—'}
+                                    </span>
                                 </p>
                             </div>
-                            <Badge color={permitColor[modalPermit.status] ?? 'gray'} size="sm">
-                                {permitLabel[modalPermit.status] ?? modalPermit.status}
-                            </Badge>
+                            <div className="flex items-center gap-2">
+                                <Badge color={permitColor[modalPermit.status] ?? 'gray'} size="sm">
+                                    {permitLabel[modalPermit.status] ?? modalPermit.status}
+                                </Badge>
+                                {can('permits.view') && (
+                                    <Link
+                                        href={`/permit-requests/${modalPermit.id}`}
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1E36] transition-colors hover:border-[#0F1E36] hover:bg-[#0F1E36] hover:text-white"
+                                    >
+                                        <span>Buka Halaman Penuh</span>
+                                        <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </Link>
+                                )}
+                            </div>
                         </div>
 
                         {permitLoading && !permitCache[modalPermit.id] ? (
@@ -1205,41 +1362,39 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                         ) : permitCache[modalPermit.id] ? (
                             <PermitBody permit={permitCache[modalPermit.id]} />
                         ) : (
-                            <p className="text-xs text-slate-500 italic py-4">Gagal memuat rincian perizinan kerja.</p>
+                            <p className="py-4 text-xs italic text-slate-500">Gagal memuat rincian perizinan kerja.</p>
                         )}
                     </div>
                 </Modal>
             )}
 
-            {/* ═══════════════════════════════════════════════════════════ */}
-            {/* MODAL 3: Perbesar & Cetak QR Code Unit                     */}
-            {/* ═══════════════════════════════════════════════════════════ */}
+            {/* MODAL 3: Perbesar & Cetak QR Code Unit */}
             {unitQr && (
                 <Modal
                     open={qrModalOpen}
                     onClose={() => setQrModalOpen(false)}
                     title={`QR Code Verifikasi Unit — ${unitCode}`}
-                    icon={<IconBuilding className="w-4 h-4 text-[#0F1E36]" />}
+                    icon={<IconBuilding className="h-4 w-4 text-[#0F1E36]" />}
                     maxWidth="max-w-md"
                 >
-                    <div className="flex flex-col items-center text-center p-2">
-                        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
-                            <img src={unitQr} alt={`QR Code ${unitCode}`} className="w-56 h-56" />
+                    <div className="flex flex-col items-center p-2 text-center">
+                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                            <img src={unitQr} alt={`QR Code ${unitCode}`} className="h-56 w-56" />
                         </div>
 
-                        <h3 className="text-lg font-bold text-slate-900 mt-4">{tenant.name}</h3>
-                        <p className="text-sm font-mono font-bold text-slate-600 mt-0.5">Unit {unitCode}</p>
-                        <p className="text-xs text-slate-500 mt-1 max-w-xs">
+                        <h3 className="mt-4 text-lg font-bold text-slate-900">{tenant.name}</h3>
+                        <p className="mt-0.5 font-mono text-sm font-bold text-slate-600">Unit {unitCode}</p>
+                        <p className="mt-1 max-w-xs text-xs text-slate-500">
                             Gunakan QR Code ini untuk scan verifikasi petugas sidak berkala, absensi tenaga kerja, dan izin kerja di lapangan.
                         </p>
 
-                        <div className="flex items-center gap-2.5 mt-6 w-full">
+                        <div className="mt-6 flex w-full items-center gap-2.5">
                             <a
                                 href={unitQr}
                                 download={`QR-Unit-${unitCode}-${tenant.name}.svg`}
-                                className="flex-1 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold text-white bg-[#0F1E36] hover:bg-[#1A2E4C] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F1E36] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1A2E4C] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                 </svg>
                                 Unduh File SVG
@@ -1248,9 +1403,9 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
                             <button
                                 type="button"
                                 onClick={printQr}
-                                className="flex-1 py-2.5 min-h-[40px] rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <svg className="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                 </svg>
                                 Cetak Langsung
@@ -1263,161 +1418,160 @@ export default function Show({ tenant, tenancies = [], inspections = [], finding
     );
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/* CONTRACT CARD — Replaces old ContractRow table row                  */
-/* ═══════════════════════════════════════════════════════════════════════ */
-function ContractCard({ contract: c }) {
+function ContractCard({ contract: c, canViewCommercial = false }) {
     const isActive = c.status === 'active';
     const progress = getTenancyProgress(c.start_date, c.end_date);
     const [open, setOpen] = useState(isActive);
-    const location = [c.unit?.floor ? `Lantai ${c.unit.floor}` : null, c.unit?.block ? `Blok ${c.unit.block}` : null, c.unit?.size ? `${c.unit.size} m²` : null]
-        .filter(Boolean)
-        .join(' · ');
-    const statusLabel = isActive ? 'Aktif' : c.status === 'draft' ? 'Draft' : 'Berakhir';
+    const location = [
+        c.unit?.floor ? `Lantai ${c.unit.floor}` : null,
+        c.unit?.block ? `Blok ${c.unit.block}` : null,
+        c.unit?.size ? `${c.unit.size} m²` : null,
+    ].filter(Boolean).join(' · ');
+
+    const statusLabel = isActive ? 'Aktif' : c.status === 'draft' ? 'Draft' : c.status === 'terminated' ? 'Diakhiri' : 'Berakhir';
     const statusColor = isActive ? 'green' : c.status === 'draft' ? 'gray' : c.status === 'terminated' ? 'red' : 'yellow';
+
     const facts = [
         ['Masa sewa', formatDateRange(c.start_date, c.end_date)],
         ['Sisa waktu', daysLabel(c.days_remaining)],
         c.contract_number ? ['No. kontrak', c.contract_number] : null,
-        c.rent_value ? ['Nilai sewa', `${rupiah(c.rent_value)}${c.rent_period ? ` / ${c.rent_period}` : ''}`] : null,
-        c.service_charge ? ['Service charge', rupiah(c.service_charge)] : null,
-        c.deposit_value ? ['Deposit', rupiah(c.deposit_value)] : null,
-        c.percentage_rent_rate ? ['Bagi hasil', `${c.percentage_rent_rate}%${c.percentage_rent_breakpoint ? ` di atas ${rupiah(c.percentage_rent_breakpoint)}` : ''}`] : null,
-        c.payment_term ? ['Termin', c.payment_term] : null,
+        canViewCommercial && c.rent_value ? ['Nilai sewa', `${rupiah(c.rent_value)}${c.rent_period ? ` / ${c.rent_period}` : ''}`] : null,
+        canViewCommercial && c.service_charge ? ['Service charge', rupiah(c.service_charge)] : null,
+        canViewCommercial && c.deposit_value ? ['Deposit', rupiah(c.deposit_value)] : null,
+        canViewCommercial && c.percentage_rent_rate
+            ? ['Bagi hasil', `${c.percentage_rent_rate}%${c.percentage_rent_breakpoint ? ` di atas ${rupiah(c.percentage_rent_breakpoint)}` : ''}`]
+            : null,
+        canViewCommercial && c.payment_term ? ['Termin', c.payment_term] : null,
         c.signed_date ? ['Tanggal TTD', formatDateID(c.signed_date)] : null,
     ].filter(Boolean);
 
     const leaseLeft = c.days_remaining;
     const leaseClass = leaseLeft !== null && leaseLeft !== undefined && leaseLeft < 0
-        ? 'text-red-600'
+        ? 'font-semibold text-[#D64545]'
         : leaseLeft !== null && leaseLeft !== undefined && leaseLeft <= 90
-            ? 'text-amber-600'
-            : 'text-slate-700';
+            ? 'font-semibold text-amber-700'
+            : 'text-slate-600';
 
-    const progressColor = progress >= 100 ? 'bg-red-500' : progress >= 80 ? 'bg-amber-500' : 'bg-[#0F1E36]';
+    const progressColor = progress >= 100 ? 'bg-rose-500' : progress >= 80 ? 'bg-amber-500' : 'bg-[#0F1E36]';
 
     return (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-sm transition-shadow">
-            {/* Card Header — clickable to expand */}
-            <div
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <button
+                type="button"
                 onClick={() => setOpen((v) => !v)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((v) => !v); } }}
-                tabIndex={0}
-                role="button"
                 aria-expanded={open}
-                className="p-4 flex items-center justify-between cursor-pointer hover:bg-slate-50 transition-colors"
+                className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
             >
-                <div className="flex items-center gap-3 min-w-0">
-                    <div>
-                        <p className="font-mono font-bold text-lg text-slate-900">{c.unit?.unit_code ?? '—'}</p>
-                        <p className="text-slate-500 text-sm">{location || '—'}</p>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-mono text-base font-bold text-slate-900 sm:text-lg">{c.unit?.unit_code ?? '—'}</p>
+                        {c.contract_number && (
+                            <span className="font-mono text-xs text-slate-500">· {c.contract_number}</span>
+                        )}
                     </div>
+                    <p className="mt-0.5 text-xs text-slate-500">{location || '—'}</p>
                 </div>
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex shrink-0 items-center gap-2.5">
                     <Badge color={statusColor} size="sm">{statusLabel}</Badge>
-                    <IconChevronDown className={`w-5 h-5 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                    <IconChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
                 </div>
-            </div>
+            </button>
 
-            {/* Progress bar for active contracts */}
-            {isActive && progress !== null && (
-                <div className="px-4 pb-0">
-                    <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                        <div className={`${progressColor} h-full rounded-full transition-all duration-300`} style={{ width: `${progress}%` }} />
-                    </div>
-                </div>
-            )}
-
-            {/* Summary row below header */}
-            <div className="px-4 pb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-100 px-4 py-2.5 text-xs text-slate-600">
                 <span>{formatDateRange(c.start_date, c.end_date)}</span>
                 <span className={leaseClass}>{daysLabel(c.days_remaining)}</span>
-                {c.rent_value && <span className="font-mono">{rupiah(c.rent_value)}{c.rent_period && <span className="text-slate-400 font-sans"> / {c.rent_period}</span>}</span>}
+                {canViewCommercial && c.rent_value && (
+                    <span className="font-mono font-semibold text-slate-800">
+                        {rupiah(c.rent_value)}
+                        {c.rent_period && <span className="font-sans font-normal text-slate-400"> / {c.rent_period}</span>}
+                    </span>
+                )}
             </div>
 
-            {/* Expanded detail — collapsible */}
-            <div
-                className={`transition-all duration-300 ease-in-out overflow-hidden ${
-                    open ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'
-                }`}
-            >
-                <div className="px-4 pb-4 pt-0 border-t border-slate-100 mt-0 pt-3">
+            {open && (
+                <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-4">
                     {isActive && progress !== null && (
-                        <div className="mb-3">
-                            <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs text-slate-500">Progress masa sewa</span>
-                                <span className="text-xs font-mono font-bold text-slate-700">{progress}%</span>
+                        <div className="mb-3.5">
+                            <div className="mb-1 flex items-center justify-between text-xs">
+                                <span className="text-slate-500">Progres masa sewa berjalan</span>
+                                <span className="font-mono font-semibold tabular-nums text-slate-700">{progress}%</span>
                             </div>
-                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                <div className={`${progressColor} h-full rounded-full`} style={{ width: `${progress}%` }} />
+                            <div className="h-1.5 overflow-hidden rounded-full bg-slate-200/80">
+                                <div className={`${progressColor} h-full rounded-full transition-all duration-300`} style={{ width: `${progress}%` }} />
                             </div>
                         </div>
                     )}
 
-                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
                         {facts.map(([label, value]) => (
-                            <div key={label} className="flex justify-between gap-4 py-1.5">
-                                <dt className="text-sm text-slate-500 shrink-0">{label}</dt>
-                                <dd className="text-sm text-slate-900 font-medium text-right">{value}</dd>
+                            <div key={label} className="flex justify-between gap-4 border-b border-slate-200/60 py-1.5 last:border-b-0">
+                                <dt className="shrink-0 text-xs text-slate-500">{label}</dt>
+                                <dd className="text-right text-xs font-semibold text-slate-900">{value}</dd>
                             </div>
                         ))}
                     </dl>
 
-                    {c.contract_document_path && (
+                    {canViewCommercial && c.contract_document_path && (
                         <a
                             href={`/storage/${c.contract_document_path}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-3 inline-flex items-center gap-1.5 text-sm text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] font-medium"
+                            className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         >
                             <IconExternalLink className="h-3.5 w-3.5" />
-                            Dokumen perjanjian
+                            <span>Buka Dokumen Perjanjian</span>
                         </a>
                     )}
                 </div>
-            </div>
+            )}
         </div>
     );
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/* CONTACT CARD — Replaces old table row for contacts                   */
-/* ═══════════════════════════════════════════════════════════════════════ */
-function ContactCard({ contact: c }) {
+function ContactCard({ contact: c, isPrimary = false }) {
     const waLink = formatWaLink(c.phone);
 
     return (
-        <div className={`bg-white rounded-xl border border-slate-200 p-4 hover:shadow-sm transition-all duration-200 relative ${
-            c.is_primary ? 'border-l-[3px] border-l-emerald-500' : ''
-        }`}>
-            {/* Top row: Avatar + Name + Badge */}
-            <div className="flex items-center gap-3">
-                {/* Avatar */}
-                <div className="w-10 h-10 rounded-full bg-[#0F1E36] flex items-center justify-center text-white text-sm font-bold shrink-0">
-                    {initials(c.name)}
-                </div>
-                <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                        <p className="font-semibold text-slate-900 truncate">{c.name}</p>
-                        {c.is_primary && (
-                            <span className="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded-full font-semibold shrink-0">
-                                Utama
-                            </span>
-                        )}
+        <div
+            className={`rounded-xl border border-slate-200 bg-white p-3.5 ${
+                isPrimary ? 'border-l-[3px] border-l-emerald-500' : ''
+            }`}
+        >
+            <div className="flex items-start justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1E36] text-xs font-bold text-white">
+                        {initials(c.name)}
                     </div>
-                    <p className="text-sm text-slate-500 truncate">{c.title || '—'}</p>
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-slate-900">{c.name}</p>
+                            {isPrimary && (
+                                <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                    Utama
+                                </span>
+                            )}
+                        </div>
+                        <p className="truncate text-xs text-slate-500">{c.position || '—'}</p>
+                    </div>
                 </div>
             </div>
 
-            {/* Action buttons row */}
-            <div className="flex gap-2 mt-3">
+            {(c.phone || c.email) && (
+                <div className="mt-2.5 space-y-1 text-xs text-slate-600">
+                    {c.phone && <p className="font-mono text-slate-800">{c.phone}</p>}
+                    {c.email && <p className="truncate text-slate-500">{c.email}</p>}
+                </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
                 {c.phone && (
                     <a
                         href={`tel:${c.phone}`}
-                        className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         title={`Telepon ${c.phone}`}
                     >
-                        <IconPhone className="w-[18px] h-[18px]" />
+                        <IconPhone className="h-3.5 w-3.5" />
+                        <span>Telepon</span>
                     </a>
                 )}
                 {waLink && (
@@ -1425,29 +1579,27 @@ function ContactCard({ contact: c }) {
                         href={waLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="w-9 h-9 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         title="WhatsApp"
                     >
-                        <IconWhatsApp className="w-[18px] h-[18px]" />
+                        <IconWhatsApp className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
                     </a>
                 )}
                 {c.email && (
                     <a
                         href={`mailto:${c.email}`}
-                        className="w-9 h-9 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                         title={`Email ${c.email}`}
                     >
-                        <IconMail className="w-[18px] h-[18px]" />
+                        <IconMail className="h-3.5 w-3.5" />
+                        <span>Email</span>
                     </a>
                 )}
             </div>
         </div>
     );
 }
-
-/* ═══════════════════════════════════════════════════════════════════════ */
-/* HELPER COMPONENTS (preserved from original)                          */
-/* ═══════════════════════════════════════════════════════════════════════ */
 
 function SkeletonLines({ rows = 4 }) {
     return (
@@ -1467,7 +1619,7 @@ function SidakBody({ cached }) {
     const photos = cached.inspection?.photo_count ?? 0;
     return (
         <div className="space-y-3 pt-2">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-slate-200/70 bg-slate-50 p-2.5 text-xs text-slate-600">
                 {cached.inspection?.session_officer && (
                     <span>
                         Petugas Pemeriksa: <span className="font-semibold text-slate-900">{cached.inspection.session_officer}</span>
@@ -1478,12 +1630,12 @@ function SidakBody({ cached }) {
                         Waktu Sesi: {cached.inspection.session_started_at} → {cached.inspection.session_ended_at}
                     </span>
                 )}
-                <span className={failed > 0 ? 'text-red-700 font-bold' : 'text-slate-700'}>{failed} Item Temuan</span>
+                <span className={failed > 0 ? 'font-bold text-red-700' : 'text-slate-700'}>{failed} Item Temuan</span>
                 <span>{photos} Foto Bukti</span>
             </div>
 
             {(cached.checklistSnapshot?.sections ?? []).map((section) => (
-                <div key={section.id} className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+                <div key={section.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
                     <h4 className="mb-2.5 border-b border-slate-100 pb-1.5 text-sm font-semibold text-slate-800">
                         {section.name}
                     </h4>
@@ -1502,12 +1654,12 @@ function SidakBody({ cached }) {
                                     )}
                                 </div>
                                 {item.answer?.note && (
-                                    <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/60 rounded-lg px-2.5 py-1.5 mt-1.5">
+                                    <p className="mt-1.5 rounded-lg border border-slate-200/60 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
                                         {item.answer.note}
                                     </p>
                                 )}
                                 {(item.answer?.photos ?? []).length > 0 && (
-                                    <div className="flex gap-1.5 flex-wrap mt-1.5">
+                                    <div className="mt-1.5 flex flex-wrap gap-1.5">
                                         {item.answer.photos.map((photo) => (
                                             <a
                                                 key={photo.id}
@@ -1520,7 +1672,7 @@ function SidakBody({ cached }) {
                                                     src={photo.url}
                                                     alt="Foto bukti sidak"
                                                     loading="lazy"
-                                                    className="w-16 h-16 object-cover rounded-lg border border-slate-200"
+                                                    className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
                                                 />
                                             </a>
                                         ))}
@@ -1533,16 +1685,16 @@ function SidakBody({ cached }) {
             ))}
 
             {(cached.inspection?.other_notes || cached.inspection?.notes) && (
-                <div className="bg-slate-50 rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
                     <h4 className="font-bold text-slate-800">Catatan Khusus Petugas Pemeriksa:</h4>
                     {cached.inspection.other_notes && (
-                        <p className="text-slate-600 whitespace-pre-wrap">
+                        <p className="whitespace-pre-wrap text-slate-600">
                             <span className="font-semibold text-slate-700">Lain-lain: </span>
                             {cached.inspection.other_notes}
                         </p>
                     )}
                     {cached.inspection.notes && (
-                        <p className="text-slate-600 whitespace-pre-wrap">
+                        <p className="whitespace-pre-wrap text-slate-600">
                             <span className="font-semibold text-slate-700">Keluhan / Saran Tenant: </span>
                             {cached.inspection.notes}
                         </p>
@@ -1566,28 +1718,28 @@ function PermitBody({ permit }) {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/70">
+            <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200/70 bg-slate-50 p-3 sm:grid-cols-2">
                 <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Jadwal Pelaksanaan</span>
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">Jadwal Pelaksanaan</span>
                     <span className="font-medium text-slate-800">
                         {formatDateRange(permit.work_start_date, permit.work_end_date)} · {formatTimeRange(permit.work_start_time, permit.work_end_time)}
                     </span>
                 </div>
                 <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Lokasi Unit</span>
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">Lokasi Unit</span>
                     <span className="font-medium text-slate-800">
                         {permit.location_snapshot ??
                             [permit.floor_snapshot, permit.block_snapshot, permit.unit_number_snapshot].filter(Boolean).join(' / ')}
                     </span>
                 </div>
                 <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">PIC Lapangan</span>
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">PIC Lapangan</span>
                     <span className="font-medium text-slate-800">
                         {[permit.pic_name, permit.pic_phone].filter(Boolean).join(' · ')}
                     </span>
                 </div>
                 <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block">Rute Akses Gedung</span>
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">Rute Akses Gedung</span>
                     <span className="font-medium text-slate-800">{permit.access_route || '—'}</span>
                 </div>
             </div>
@@ -1595,28 +1747,28 @@ function PermitBody({ permit }) {
             {permit.is_external && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
                     <p className="text-xs font-medium text-amber-800">Kontraktor eksternal</p>
-                    <p className="text-xs text-amber-950 mt-0.5">
+                    <p className="mt-0.5 text-xs text-amber-950">
                         {[permit.contractor_company, permit.contractor_pic, permit.contractor_phone].filter(Boolean).join(' · ') || '—'}
                     </p>
                 </div>
             )}
 
             {permit.notes && (
-                <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/70 rounded-lg px-3 py-2 whitespace-pre-wrap">
+                <p className="whitespace-pre-wrap rounded-lg border border-slate-200/70 bg-slate-50 px-3 py-2 text-xs text-slate-600">
                     {permit.notes}
                 </p>
             )}
 
             <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
-                    <p className="text-[10px] uppercase font-bold text-slate-400">Tenaga Kerja Terdaftar</p>
-                    <p className="text-base font-bold font-mono text-slate-800">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">Tenaga Kerja Terdaftar</p>
+                    <p className="font-mono text-base font-bold text-slate-800">
                         {permit.workers_present ?? 0}/{permit.workers_total ?? 0}
                     </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
-                    <p className="text-[10px] uppercase font-bold text-slate-400">Material Terverifikasi</p>
-                    <p className="text-base font-bold font-mono text-slate-800">
+                    <p className="text-[10px] font-bold uppercase text-slate-400">Material Terverifikasi</p>
+                    <p className="font-mono text-base font-bold text-slate-800">
                         {permit.goods_verified ?? 0}/{permit.goods_total ?? 0}
                     </p>
                 </div>
@@ -1631,7 +1783,7 @@ function PermitBody({ permit }) {
                                 key={w.id}
                                 className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2"
                             >
-                                <p className="text-xs text-slate-800 truncate">
+                                <p className="truncate text-xs text-slate-800">
                                     {w.name}
                                     {w.mismatch_note ? <span className="text-red-600"> · {w.mismatch_note}</span> : null}
                                 </p>
@@ -1658,11 +1810,11 @@ function PermitBody({ permit }) {
                                         src={g.photo_url}
                                         alt={g.description}
                                         loading="lazy"
-                                        className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0"
+                                        className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 object-cover"
                                     />
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs text-slate-800 truncate">
+                                    <p className="truncate text-xs text-slate-800">
                                         {g.description}
                                         {g.quantity_note ? <span className="text-slate-400"> · {g.quantity_note}</span> : null}
                                     </p>
@@ -1678,12 +1830,12 @@ function PermitBody({ permit }) {
             )}
 
             {(permit.approvals ?? []).length > 0 && (
-                <ol className="relative pl-5 space-y-2.5">
-                    <span className="absolute left-[7px] top-1 bottom-1 w-0.5 bg-slate-200" aria-hidden="true" />
+                <ol className="relative space-y-2.5 pl-5">
+                    <span className="absolute bottom-1 left-[7px] top-1 w-0.5 bg-slate-200" aria-hidden="true" />
                     {permit.approvals.map((a, idx) => (
                         <li key={idx} className="relative text-xs">
                             <span
-                                className={`absolute -left-5 w-[14px] h-[14px] rounded-full ${
+                                className={`absolute -left-5 h-[14px] w-[14px] rounded-full ${
                                     a.status === 'approved'
                                         ? 'bg-[#1FA24C]'
                                         : a.status === 'rejected'
@@ -1698,7 +1850,7 @@ function PermitBody({ permit }) {
                             {(a.approved_by || a.approved_at) && (
                                 <p className="text-slate-500">{[a.approved_by, a.approved_at].filter(Boolean).join(' · ')}</p>
                             )}
-                            {a.notes && <p className="text-slate-500 mt-0.5">{a.notes}</p>}
+                            {a.notes && <p className="mt-0.5 text-slate-500">{a.notes}</p>}
                         </li>
                     ))}
                 </ol>
