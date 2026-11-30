@@ -22,17 +22,22 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $webUser ? fn () => [
-                    'id' => $webUser->id,
-                    'name' => $webUser->name,
-                    'email' => $webUser->email,
-                    'employee_number' => $webUser->employee_number,
-                    'photo_url' => $webUser->photo_url,
-                    'branch_id' => $webUser->branch_id,
-                    'branch' => $webUser->branch ? ['id' => $webUser->branch->id, 'name' => $webUser->branch->name] : null,
-                    'permissions' => $webUser->getAllPermissions()->pluck('name'),
-                    'roles' => $webUser->getRoleNames(),
-                ] : null,
+                'user' => $webUser ? function () use ($webUser) {
+                    $webUser->loadMissing(['branch:id,name', 'department:id,name']);
+
+                    return [
+                        'id' => $webUser->id,
+                        'name' => $webUser->name,
+                        'email' => $webUser->email,
+                        'employee_number' => $webUser->employee_number,
+                        'photo_url' => $webUser->photo_url,
+                        'branch_id' => $webUser->branch_id,
+                        'branch' => $webUser->branch ? ['id' => $webUser->branch->id, 'name' => $webUser->branch->name] : null,
+                        'department' => $webUser->department ? ['id' => $webUser->department->id, 'name' => $webUser->department->name] : null,
+                        'permissions' => $webUser->getAllPermissions()->pluck('name'),
+                        'roles' => $webUser->getRoleNames(),
+                    ];
+                } : null,
             ],
             'notifications' => fn () => $webUser
                 ? $webUser->unreadNotifications()->latest()->take(5)->get()->map(fn ($n) => [

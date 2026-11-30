@@ -2,10 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Approval;
 use App\Models\Branch;
+use App\Models\ChecklistTemplate;
 use App\Models\Department;
+use App\Models\Inspection;
+use App\Models\InspectionSession;
 use App\Models\Loo;
 use App\Models\LooSection;
+use App\Models\PermitRequest;
+use App\Models\Position;
 use App\Models\ProductCategory;
 use App\Models\Tenancy;
 use App\Models\Tenant;
@@ -15,6 +21,8 @@ use App\Models\User;
 use App\Services\PermitRequestService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -357,5 +365,187 @@ class DashboardCalendarTest extends TestCase
 
         $this->assertSame(8, $props['stats']['action_needed_total']);
         $this->assertCount(6, $props['actionNeeded']);
+    }
+
+    public function test_dashboard_action_queue_excludes_manager_only_steps_for_regular_staff(): void
+    {
+        $branch = Branch::firstOrCreate(['code' => 'TST'], ['name' => 'Cabang Test']);
+        $marketingDept = Department::firstOrCreate(['name' => 'Marketing']);
+        $tenancyDept = Department::firstOrCreate(['name' => 'Tenancy']);
+        $staffPos = Position::firstOrCreate(['name' => 'Staff']);
+        $managerPos = Position::firstOrCreate(['name' => 'Manager']);
+
+        Role::firstOrCreate(['name' => 'marketing', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'tenancy_staff', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'manager', 'guard_name' => 'web']);
+
+        $marketingStaff = User::create([
+            'name' => 'Mkt Staff', 'employee_number' => 'MS-01',
+            'branch_id' => $branch->id, 'department_id' => $marketingDept->id, 'position_id' => $staffPos->id,
+            'password' => bcrypt('x'),
+        ]);
+        $marketingStaff->assignRole('marketing');
+
+        $marketingManager = User::create([
+            'name' => 'Mkt Mgr', 'employee_number' => 'MM-01',
+            'branch_id' => $branch->id, 'department_id' => $marketingDept->id, 'position_id' => $managerPos->id,
+            'password' => bcrypt('x'),
+        ]);
+        $marketingManager->assignRole('manager');
+
+        $tenancyStaff = User::create([
+            'name' => 'Tnc Staff', 'employee_number' => 'TS-01',
+            'branch_id' => $branch->id, 'department_id' => $tenancyDept->id, 'position_id' => $staffPos->id,
+            'password' => bcrypt('x'),
+        ]);
+        $tenancyStaff->assignRole('tenancy_staff');
+
+        $pameran = PermitRequest::create([
+            'permit_number' => 'E&P/TST/001/2026',
+            'activity_types' => ['pameran'],
+            'request_date' => '2026-11-26',
+            'branch_id' => $branch->id,
+            'store_name_snapshot' => 'Stand Kopi',
+            'requested_by_type' => User::class,
+            'requested_by_id' => $marketingStaff->id,
+            'status' => 'pending',
+            'barcode_token' => (string) Str::uuid(),
+        ]);
+        Approval::create([
+            'approvable_type' => PermitRequest::class,
+            'approvable_id' => $pameran->id,
+            'department_id' => $marketingDept->id,
+            'step_key' => 'marketing',
+            'label' => 'Marketing Manager',
+            'order' => 1,
+            'status' => 'pending',
+        ]);
+
+        $kerja = PermitRequest::create([
+            'permit_number' => 'TC/TST/002/2026',
+            'activity_types' => ['kerja'],
+            'request_date' => '2026-11-26',
+            'branch_id' => $branch->id,
+            'store_name_snapshot' => 'Toko Retail',
+            'requested_by_type' => User::class,
+            'requested_by_id' => $tenancyStaff->id,
+            'status' => 'pending',
+            'barcode_token' => (string) Str::uuid(),
+        ]);
+        Approval::create([
+            'approvable_type' => PermitRequest::class,
+            'approvable_id' => $kerja->id,
+            'department_id' => $tenancyDept->id,
+            'step_key' => 'tenant_manager',
+            'label' => 'Manager Tenant',
+            'order' => 1,
+            'status' => 'pending',
+        ]);
+
+        $mktStaffProps = $this->actingAs($marketingStaff)->get('/dashboard')->assertOk()->viewData('page')['props'];
+        $this->assertSame(0, $mktStaffProps['stats']['action_needed_total']);
+        $this->assertCount(0, $mktStaffProps['actionNeeded']);
+
+        $mktMgrProps = $this->actingAs($marketingManager)->get('/dashboard')->assertOk()->viewData('page')['props'];
+        $this->assertSame(1, $mktMgrProps['stats']['action_needed_total']);
+        $this->assertCount(1, $mktMgrProps['actionNeeded']);
+        $this->assertSame($pameran->id, $mktMgrProps['actionNeeded'][0]['id']);
+
+        $tncStaffProps = $this->actingAs($tenancyStaff)->get('/dashboard')->assertOk()->viewData('page')['props'];
+        $this->assertSame(0, $tncStaffProps['stats']['action_needed_total']);
+        $this->assertCount(0, $tncStaffProps['actionNeeded']);
+    }
+
+    public function test_dashboard_recent_activity_respects_module_permissions(): void
+    {
+        $branch = Branch::firstOrCreate(['code' => 'TST'], ['name' => 'Cabang Test']);
+        Permission::firstOrCreate(['name' => 'permits.view', 'guard_name' => 'web']);
+        $role = Role::firstOrCreate(['name' => 'permit_viewer', 'guard_name' => 'web']);
+        $role->syncPermissions(['permits.view']);
+
+        $viewer = User::create([
+            'name' => 'Permit Viewer', 'employee_number' => 'PV-01',
+            'branch_id' => $branch->id, 'password' => bcrypt('x'),
+        ]);
+        $viewer->assignRole($role);
+
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Retail']);
+        $tenant = Tenant::create([
+            'name' => 'Toko RBAC', 'branch_id' => $branch->id,
+            'tenant_category_id' => $cat->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        $unit = Unit::create(['branch_id' => $branch->id, 'floor' => 'GF', 'unit_number' => '88', 'unit_code' => 'GF-88', 'is_active' => true]);
+        Tenancy::create([
+            'unit_id' => $unit->id, 'tenant_id' => $tenant->id,
+            'start_date' => '2026-01-01', 'status' => 'active',
+        ]);
+
+        PermitRequest::create([
+            'permit_number' => 'TC/TST/888/2026',
+            'activity_types' => ['kerja'],
+            'request_date' => '2026-11-26',
+            'branch_id' => $branch->id,
+            'tenant_id' => $tenant->id,
+            'store_name_snapshot' => 'Toko RBAC',
+            'requested_by_type' => User::class,
+            'requested_by_id' => $viewer->id,
+            'status' => 'pending',
+            'barcode_token' => (string) Str::uuid(),
+        ]);
+
+        Loo::create([
+            'loo_number' => 'LOO/2026/TST/8888',
+            'branch_id' => $branch->id,
+            'marketing_id' => $viewer->id,
+            'prospective_tenant_name' => 'Calon Rahasia',
+            'status' => 'draft',
+            'loo_received_date' => '2026-11-26',
+        ]);
+
+        $template = ChecklistTemplate::create(['name' => 'Template Uji', 'is_active' => true]);
+        $session = InspectionSession::create([
+            'branch_id' => $branch->id, 'user_id' => $viewer->id,
+            'started_at' => now(), 'status' => 'completed',
+        ]);
+        Inspection::create([
+            'inspection_session_id' => $session->id,
+            'tenant_id' => $tenant->id,
+            'checklist_template_id' => $template->id,
+            'checklist_snapshot' => [],
+            'status' => 'completed',
+        ]);
+
+        $props = $this->actingAs($viewer)->get('/dashboard')->assertOk()->viewData('page')['props'];
+        $types = collect($props['recentActivity'])->pluck('type')->unique()->values()->all();
+
+        $this->assertSame(['permit'], $types);
+    }
+
+    public function test_dashboard_partial_calendar_reload_skips_non_calendar_lazy_props(): void
+    {
+        $mgr = $this->manager();
+        $version = app(\App\Http\Middleware\HandleInertiaRequests::class)->version(request());
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+
+        $res = $this->actingAs($mgr)->get('/dashboard?cal_month=2026-11', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => $version ?? '',
+            'X-Inertia-Partial-Component' => 'Dashboard',
+            'X-Inertia-Partial-Data' => 'calendar',
+        ]);
+
+        $queries = collect(DB::getQueryLog())->pluck('query')->implode("\n");
+        DB::disableQueryLog();
+
+        $res->assertOk();
+        $payload = json_decode($res->getContent(), true);
+        $this->assertSame('2026-11', $payload['props']['calendar']['month']);
+        $this->assertArrayNotHasKey('stats', $payload['props']);
+        $this->assertArrayNotHasKey('actionNeeded', $payload['props']);
+        $this->assertArrayNotHasKey('recentActivity', $payload['props']);
+        $this->assertStringNotContainsString('from "loos"', strtolower($queries));
     }
 }
