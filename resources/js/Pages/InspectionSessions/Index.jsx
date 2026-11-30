@@ -314,7 +314,7 @@ export default function Index({
 
                 {isCapa && findings && (
                     <>
-                        <div className="mb-4 grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
+                        <div className="mb-4 grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-xl surface-strip">
                             {capaKpis.map((k) => {
                                 const active = (filters.status ?? '') === k.key;
                                 return (

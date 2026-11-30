@@ -336,7 +336,7 @@ export default function Dashboard({
                     aria-label="Indikator utama dan okupansi"
                     className={`grid grid-cols-1 sm:grid-cols-2 ${
                         canLoo ? 'xl:grid-cols-12' : 'xl:grid-cols-10'
-                    } gap-px bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden`}
+                    } gap-px surface-strip rounded-xl overflow-hidden`}
                 >
                     {/* Hero Cell: Tingkat Hunian & Tenant Aktif */}
                     <div className="relative bg-white p-4 sm:p-5 sm:col-span-2 xl:col-span-5 flex flex-col justify-between">
@@ -346,7 +346,7 @@ export default function Dashboard({
                         />
                         <span
                             aria-hidden="true"
-                            className="hidden xl:block absolute inset-y-0 right-0 w-px bg-[#CBD5E1]"
+                            className="hidden xl:block absolute inset-y-0 right-0 w-px bg-slate-200"
                         />
 
                         <div className="flex items-start justify-between gap-3">
@@ -437,7 +437,7 @@ export default function Dashboard({
                     <div
                         className={`sm:col-span-2 grid grid-cols-1 ${
                             canLoo ? 'sm:grid-cols-3 xl:col-span-7' : 'sm:grid-cols-2 xl:col-span-5'
-                        } gap-px bg-[#CBD5E1]`}
+                        } gap-px bg-slate-200`}
                     >
                         <KpiCell
                             icon={<IconDocument className="w-4 h-4" aria-hidden="true" />}
@@ -477,16 +477,16 @@ export default function Dashboard({
 
                 {/* 2B. RINGKASAN ANTAR-CABANG (HANYA SAAT MODE SEMUA CABANG & CABANG > 1) */}
                 {activeBranchId === null && branchBreakdown.length > 1 && (
-                    <section aria-label="Perbandingan okupansi antar cabang" className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
-                        <div className="bg-[#F1F5F9] px-4 py-2 border-b border-[#CBD5E1] flex items-center justify-between">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <section aria-label="Perbandingan okupansi antar cabang" className="overflow-hidden rounded-xl surface-strip">
+                        <div className="bg-white px-4 py-2.5 border-b border-slate-200/80 flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-600">
                                 Ringkasan Per Cabang — klik untuk menyaring
                             </span>
                             <span className="text-[11px] font-mono font-medium tabular-nums text-slate-500">
                                 {branchBreakdown.length} cabang
                             </span>
                         </div>
-                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-[#CBD5E1]`}>
+                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-slate-200`}>
                             {branchBreakdown.map((b) => (
                                 <button
                                     key={b.id}
@@ -520,9 +520,9 @@ export default function Dashboard({
                     {/* Kolom Kiri: Perlu Tindakan Anda (Antrian Lintas Modul + Kontrak Segera Berakhir) */}
                     <section
                         aria-label="Perlu tindakan Anda"
-                        className="lg:col-span-7 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden flex flex-col"
+                        className="lg:col-span-7 rounded-xl surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h2 className="text-sm font-bold text-slate-900">
@@ -601,7 +601,7 @@ export default function Dashboard({
                             />
                         ) : (
                             <>
-                                <ol className="divide-y divide-slate-200 flex-1">
+                                <ol className="divide-y divide-slate-100 flex-1">
                                     {queue.map((item) => {
                                         const badge = actionItemBadge(item);
                                         const stale = isWaitingLong(item.requested_at);
@@ -664,7 +664,7 @@ export default function Dashboard({
                                     })}
                                 </ol>
                                 {actionTotal > queue.length && (
-                                    <div className="px-5 py-2.5 bg-[#F1F5F9]/80 border-t border-[#CBD5E1] flex items-center justify-between text-xs">
+                                    <div className="px-5 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between text-xs">
                                         <span className="text-slate-600 font-mono tabular-nums">
                                             Menampilkan {queue.length} dari {actionTotal} tugas aktif
                                         </span>
@@ -682,9 +682,9 @@ export default function Dashboard({
                     {/* Kolom Kanan: Aktivitas Terbaru dengan Filter Cepat */}
                     <section
                         aria-label="Aktivitas terbaru"
-                        className="lg:col-span-5 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden flex flex-col"
+                        className="lg:col-span-5 rounded-xl surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-5 py-3.5 bg-white border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Arus dokumen &amp; operasional cabang</p>
@@ -725,7 +725,7 @@ export default function Dashboard({
                                 </p>
                             </div>
                         ) : (
-                            <ul className="divide-y divide-slate-200 flex-1">
+                            <ul className="divide-y divide-slate-100 flex-1">
                                 {filteredActivities.map((item, idx) => {
                                     const meta = activityMeta[item.type] ?? activityMeta.permit;
                                     const Icon = meta.icon;
@@ -771,7 +771,7 @@ export default function Dashboard({
                             </ul>
                         )}
 
-                        <div className="px-5 py-2.5 bg-[#F1F5F9]/80 border-t border-[#CBD5E1] flex items-center justify-between text-xs">
+                        <div className="px-5 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between text-xs">
                             <span className="text-slate-600 font-mono tabular-nums">
                                 Menampilkan {filteredActivities.length} aktivitas terbaru
                             </span>

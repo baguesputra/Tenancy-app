@@ -2,24 +2,24 @@ export default function DataTable({ columns, footer, children, caption, compact 
     const thPadding = compact ? 'px-4 py-2.5' : 'px-5 py-3';
 
     return (
-        <div className="overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-[0_1px_2px_rgba(15,30,54,0.05)]">
+        <div className="overflow-hidden rounded-xl surface-card">
             <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                     {caption && <caption className="sr-only">{caption}</caption>}
                     <thead>
-                        <tr className="border-b border-[#CBD5E1] bg-[#F1F5F9]">
+                        <tr className="border-b border-slate-200 bg-white">
                             {columns.map((col) => (
                                 <th
                                     key={col.key}
                                     scope="col"
-                                    className={`whitespace-nowrap ${thPadding} text-left text-[11px] font-bold uppercase tracking-wider text-slate-700 ${col.className ?? ''}`}
+                                    className={`whitespace-nowrap ${thPadding} text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 ${col.className ?? ''}`}
                                 >
                                     {col.label}
                                 </th>
                             ))}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
+                    <tbody className="divide-y divide-slate-100">
                         {children}
                     </tbody>
                 </table>
@@ -28,7 +28,7 @@ export default function DataTable({ columns, footer, children, caption, compact 
             {empty}
 
             {footer && (
-                <div className="border-t border-[#CBD5E1] bg-[#F8FAFC]">
+                <div className="border-t border-slate-200/80 bg-white">
                     {footer}
                 </div>
             )}

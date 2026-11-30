@@ -165,8 +165,8 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                     }
                 />
 
-                <div className="bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan tenant" className="grid grid-cols-3 gap-px bg-[#CBD5E1]">
+                <div className="surface-strip rounded-xl overflow-hidden mb-4">
+                    <div role="group" aria-label="Ringkasan tenant" className="grid grid-cols-3 gap-px bg-slate-200">
                         {stats.map((s) => {
                             const dotColor = s.key === 'active'
                                 ? 'bg-emerald-500'
@@ -207,7 +207,7 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
+                <div className="surface-toolbar rounded-xl p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
                         <div className="min-w-0 flex-1">
                             <TextInput
                                 leadingIcon={<IconSearch className="w-4 h-4" />}

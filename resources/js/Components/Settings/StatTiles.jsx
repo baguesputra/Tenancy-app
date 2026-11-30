@@ -1,7 +1,7 @@
 /** Satu strip ringkasan: angka dan labelnya dibagi garis, bukan kartu terpisah. */
 export default function StatTiles({ items = [], className = '' }) {
     return (
-        <div className={`mb-4 overflow-hidden rounded-lg border border-[#CBD5E1] bg-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] ${className}`}>
+        <div className={`mb-4 overflow-hidden rounded-xl surface-strip ${className}`}>
             <dl className="grid grid-cols-2 gap-px sm:grid-cols-3">
                 {items.map((item) => (
                     <div key={item.label} className="bg-white px-4 py-3">

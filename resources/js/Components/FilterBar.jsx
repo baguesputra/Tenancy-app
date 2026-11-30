@@ -1,6 +1,6 @@
 export default function FilterBar({ children }) {
     return (
-        <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-3 mb-4">
+        <div className="rounded-xl surface-toolbar p-3 mb-4">
             {children}
         </div>
     );

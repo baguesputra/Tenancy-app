@@ -9,7 +9,7 @@ export default function StatFilter({ stats = [], activeKey = '', onSelect, colum
                         type="button"
                         onClick={() => onSelect(s.key)}
                         aria-pressed={active}
-                        className={`relative text-left bg-white rounded-lg border px-3.5 sm:px-4 py-3 shadow-[0_1px_2px_rgba(15,30,54,0.04)] transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${active ? 'border-[#0F1E36] ring-1 ring-[#0F1E36]' : 'border-[#CBD5E1] card-interactive'}`}
+                        className={`relative text-left bg-white rounded-xl border px-3.5 sm:px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_-1px_rgba(15,23,42,0.03)] transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${active ? 'border-[#0F1E36] ring-1 ring-[#0F1E36]' : 'border-slate-200 card-interactive'}`}
                     >
                         {active && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />

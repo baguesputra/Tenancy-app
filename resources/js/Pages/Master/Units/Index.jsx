@@ -57,7 +57,7 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
     ];
 
     return (
-        <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-[#E2E5EA] bg-[#E2E5EA] sm:grid-cols-5">
+        <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip sm:grid-cols-5">
             {cells.map((cell) => {
                 const active = activeStatus === cell.key;
                 return (
@@ -66,12 +66,15 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
                         type="button"
                         onClick={() => onSelect(cell.key)}
                         aria-pressed={active}
-                        className={`px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${active ? 'bg-slate-50 shadow-[inset_0_-2px_0_0_#0F1E36]' : 'bg-white hover:bg-slate-50/60'}`}
+                        className="relative bg-white px-4 py-3 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                     >
-                        <span className={`block text-[11px] font-medium uppercase tracking-wider ${active ? 'text-[#0F1E36]' : 'text-slate-400'}`}>
+                        {active && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                        )}
+                        <span className={`block text-[11px] font-bold uppercase tracking-wider ${active ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
                             {cell.label}
                         </span>
-                        <span className={`mt-1 block text-xl font-semibold tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
+                        <span className={`mt-1 block font-mono text-xl font-semibold tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
                             {cell.value}
                         </span>
                     </button>
@@ -361,8 +364,8 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
 
                 <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
 
-                <div className="overflow-hidden rounded-xl border border-[#E2E5EA] bg-white">
-                    <div className="flex flex-col gap-2 border-b border-[#E2E5EA] p-2.5 sm:p-3 lg:flex-row">
+                <div className="overflow-hidden rounded-xl surface-card">
+                    <div className="flex flex-col gap-2 border-b border-slate-200/80 p-2.5 sm:p-3 lg:flex-row">
                         <div className="relative flex-1">
                             <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                             <TextInput
@@ -416,14 +419,14 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     <div className="hidden overflow-x-auto sm:block">
                         <table className="w-full text-sm">
                             <caption className="sr-only">Daftar unit per lantai</caption>
-                            <thead className="bg-slate-50">
-                                <tr className="border-b border-[#E2E5EA]">
-                                    <th scope="col" className="px-5 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Kode Unit</th>
-                                    <th scope="col" className="px-5 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Lokasi</th>
-                                    <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-slate-500">Luas</th>
-                                    <th scope="col" className="px-5 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-slate-500">Tenant Saat Ini</th>
-                                    <th scope="col" className="px-5 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-slate-500">Status</th>
-                                    <th scope="col" className="w-20 px-5 py-2.5"><span className="sr-only">Aksi</span></th>
+                            <thead className="bg-white">
+                                <tr className="border-b border-slate-200">
+                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Kode Unit</th>
+                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Lokasi</th>
+                                    <th scope="col" className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Luas</th>
+                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tenant Saat Ini</th>
+                                    <th scope="col" className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
+                                    <th scope="col" className="w-20 px-5 py-3"><span className="sr-only">Aksi</span></th>
                                 </tr>
                             </thead>
                             {groups.map((group) => {

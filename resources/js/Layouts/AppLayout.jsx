@@ -127,7 +127,7 @@ export default function AppLayout({ children }) {
     }, [mobileNavOpen]);
 
     return (
-        <div className="min-h-screen bg-[#EDF1F7]">
+        <div className="min-h-screen bg-[#F8FAFC]">
             {mobileNavOpen && (
                 <div onClick={closeMobileNav} className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-30 lg:hidden" aria-hidden="true" />
             )}
@@ -209,7 +209,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
     const allRolesLabel = user?.roles?.length ? user.roles.map((r) => getRoleLabel(r)).join(' · ') : 'Staff';
 
     return (
-        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.03)] print:hidden">
+        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] print:hidden">
             <div className="flex items-center justify-between h-full px-4 sm:px-6 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button

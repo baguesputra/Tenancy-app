@@ -131,8 +131,8 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     }
                 />
 
-                <div className="bg-[#CBD5E1] rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)] overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan LOO" className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-[#CBD5E1]">
+                <div className="surface-strip rounded-xl overflow-hidden mb-4">
+                    <div role="group" aria-label="Ringkasan LOO" className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-slate-200">
                         {kpis.map((k) => {
                             if (k.filterValue === null) {
                                 return (
@@ -172,7 +172,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
+                <div className="surface-toolbar rounded-xl p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
                     <div className="min-w-0 flex-1">
                         <TextInput
                             leadingIcon={<IconSearch className="w-4 h-4" />}
@@ -220,8 +220,8 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                                     <StatusMark status={loo.status} />
                                     {loo.status_detail && <span className="block text-xs text-slate-500 mt-1 max-w-[18rem]">{loo.status_detail}</span>}
                                 </td>
-                                <td className="px-5 py-3.5 text-slate-400 text-xs">{STAGE_LABELS[loo.current_stage] ?? loo.current_stage}</td>
-                                <td className="px-5 py-3.5 text-slate-500">{loo.branch?.name ?? '—'}</td>
+                                <td className="px-5 py-3.5 text-slate-600 text-xs">{STAGE_LABELS[loo.current_stage] ?? loo.current_stage}</td>
+                                <td className="px-5 py-3.5 text-slate-600">{loo.branch?.name ?? '—'}</td>
                             </tr>
                         ))}
                         {loos.data.length === 0 && (

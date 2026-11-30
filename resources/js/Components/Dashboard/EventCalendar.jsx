@@ -444,7 +444,7 @@ export default function EventCalendar({
     return (
         <section
             aria-label="Kalender operasional"
-            className="mt-4 bg-white rounded-lg border border-[#CBD5E1] shadow-[0_1px_2px_rgba(15,30,54,0.05)]"
+            className="mt-4 rounded-xl surface-card"
         >
             <CalendarToolbar
                 view={view}
