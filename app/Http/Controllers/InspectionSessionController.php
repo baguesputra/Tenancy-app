@@ -206,14 +206,26 @@ class InspectionSessionController extends Controller
         $this->authorizeAccess($session, $request);
 
         $session->load([
+            'branch:id,name',
             'user:id,name,photo_url',
             'participants.user:id,photo_url',
-            'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at',
+            'inspections' => fn ($q) => $q
+                ->select(['id', 'inspection_session_id', 'tenant_id', 'status', 'is_flagged', 'completed_at'])
+                ->withCount([
+                    'findings',
+                    'findings as open_findings_count' => fn ($fq) => $fq->where('status', '!=', 'verified'),
+                ]),
             'inspections.tenant:id,name,logo_path,tenant_category_id,product_category_id',
+            'inspections.tenant.tenantCategory:id,name',
             'inspections.tenant.productCategory:id,name',
             'inspections.tenant.activeTenancy:id,tenant_id,unit_id',
             'inspections.tenant.activeTenancy.unit:id,unit_code',
         ]);
+
+        $findingsSummary = [
+            'total' => (int) $session->inspections->sum('findings_count'),
+            'open' => (int) $session->inspections->sum('open_findings_count'),
+        ];
 
         $addedTenantIds = $session->inspections->pluck('tenant_id');
 
@@ -246,6 +258,7 @@ class InspectionSessionController extends Controller
                 ? $this->staffOptions($session->branch_id, $session->user_id)
                 : [],
             'departmentOrder' => InspectionSessionService::PARTICIPANT_DEPARTMENTS,
+            'findingsSummary' => $findingsSummary,
         ]);
     }
 

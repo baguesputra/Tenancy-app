@@ -83,7 +83,12 @@ class InspectionCompletedAtTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('InspectionSessions/Show')
                 ->where('session.ended_at', null)
+                ->where('session.branch.name', 'Cabang Test')
                 ->where('session.inspections.0.completed_at', $completedAt->toISOString())
+                ->where('session.inspections.0.findings_count', 0)
+                ->where('session.inspections.0.open_findings_count', 0)
+                ->where('findingsSummary.total', 0)
+                ->where('findingsSummary.open', 0)
             );
 
         $this->actingAs($user)->get("/inspections/{$inspection->id}")
