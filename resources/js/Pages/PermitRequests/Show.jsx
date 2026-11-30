@@ -1,16 +1,26 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { ACTIVITY_TYPES } from '@/Constants/permitActivityTypes';
 import { PERMIT_CATEGORY_META, PERMIT_STATUS_META } from '@/Constants/permitMeta';
 import Badge from '@/Components/Badge';
-import Modal from '@/Components/Modal';
-import GoodPhotoCapture from '@/Components/Security/GoodPhotoCapture';
-import ReviseModal, { RevisionTimeline } from '@/Components/Permits/ReviseModal';
-import FitoutStatementModal from '@/Components/Permits/FitoutStatementModal';
+import ConfirmModal from '@/Components/ConfirmModal';
 import DropdownMenu from '@/Components/DropdownMenu';
+import Modal from '@/Components/Modal';
+import FitoutStatementModal from '@/Components/Permits/FitoutStatementModal';
+import ReviseModal, { RevisionTimeline } from '@/Components/Permits/ReviseModal';
+import GoodPhotoCapture from '@/Components/Security/GoodPhotoCapture';
+import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
 import { IconAlert, IconCheck, IconDocument, IconDownload, IconQr, IconTrash, IconX } from '@/Components/Icons';
 import { formatDateID, formatDateRange, formatDateTimeID, formatTimeRange } from '@/utils/format';
 import useCan from '@/hooks/useCan';
+
+function formatWaLink(phone) {
+    if (!phone) return null;
+    const clean = String(phone).replace(/[^0-9]/g, '');
+    if (!clean) return null;
+    const normalized = clean.startsWith('0') ? `62${clean.slice(1)}` : clean.startsWith('62') ? clean : `62${clean}`;
+    return `https://wa.me/${normalized}`;
+}
 
 const approvalColor = { pending: 'yellow', approved: 'green', rejected: 'red' };
 const statusColor = {
@@ -27,48 +37,54 @@ const approvalLabel = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'D
 // dan di atas dokumen (mobile). Props di-threading dari Show agar satu sumber logika.
 function ApprovalActionBox({
     isMyTurn, currentStep, rejectingId, setRejectingId, reason, setReason,
-    rejectError, approve, reject, canCompleteSecurityCheck, completeSecurityCheck,
-    allChecked, doneTasks, totalTasks, wrapperClassName = '',
+    rejectError, approve, reject, submittingAction, canCompleteSecurityCheck, completeSecurityCheck,
+    allChecked, doneTasks, totalTasks, workersDone, workerTotal, goodsDone, goodsTotal,
+    onJumpTab, wrapperClassName = '',
 }) {
     if (!isMyTurn && !canCompleteSecurityCheck) return null;
+    const missingWorkers = Math.max(0, workerTotal - workersDone);
+    const missingGoods = Math.max(0, goodsTotal - goodsDone);
+
     return (
         <div className={wrapperClassName}>
             {/* Aksi Persetujuan jika giliran user yang login */}
             {isMyTurn && (
-                <div className="mb-5 p-4 rounded-xl bg-slate-900 text-white border border-slate-800 shadow-sm print:hidden">
-                    <div className="flex items-center gap-2 mb-1.5">
-                        <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+                <div className="mb-5 rounded-xl border border-[#1E2D4A] bg-[#0F1E36] p-4 text-white shadow-sm print:hidden">
+                    <div className="mb-1.5 flex items-center gap-2">
+                        <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
                             Menunggu Tindakan Anda
                         </span>
                     </div>
-                    <p className="text-xs text-slate-300 mb-3.5 leading-relaxed">
-                        Tahap: <strong>{currentStep.label}</strong>. Silakan evaluasi kelengkapan dokumen sebelum memberikan keputusan.
+                    <p className="mb-3.5 text-xs leading-relaxed text-white/80">
+                        Tahap: <strong className="text-white">{currentStep.label}</strong>. Silakan evaluasi kelengkapan dokumen sebelum memberikan keputusan.
                     </p>
 
                     <div className="flex items-center gap-2">
                         <button
                             type="button"
+                            disabled={submittingAction}
                             onClick={() => approve(currentStep.id)}
-                            className="flex-1 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center justify-center gap-1.5"
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            <IconCheck className="w-4 h-4" aria-hidden="true" />
-                            <span>Setujui</span>
+                            <IconCheck className="h-4 w-4" aria-hidden="true" />
+                            <span>{submittingAction ? 'Memproses…' : 'Setujui'}</span>
                         </button>
                         <button
                             type="button"
+                            disabled={submittingAction}
                             onClick={() => setRejectingId(rejectingId === currentStep.id ? null : currentStep.id)}
                             aria-expanded={rejectingId === currentStep.id}
-                            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 rounded-lg text-xs font-bold transition shadow-2xs flex items-center justify-center gap-1.5"
+                            className="flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-rose-200 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            <IconX className="w-4 h-4" aria-hidden="true" />
+                            <IconX className="h-4 w-4" aria-hidden="true" />
                             <span>Tolak</span>
                         </button>
                     </div>
 
                     {rejectingId === currentStep.id && (
-                        <div className="mt-3.5 pt-3 border-t border-slate-800">
-                            <label htmlFor="reject-reason" className="text-[11px] font-semibold text-slate-300 block mb-1">
+                        <div className="mt-3.5 border-t border-white/15 pt-3">
+                            <label htmlFor="reject-reason" className="mb-1 block text-[11px] font-semibold text-white/85">
                                 Alasan Penolakan Resmi:
                             </label>
                             <textarea
@@ -79,19 +95,20 @@ function ApprovalActionBox({
                                 rows={2}
                                 aria-invalid={Boolean(rejectError)}
                                 aria-describedby={rejectError ? 'reject-reason-error' : undefined}
-                                className="w-full text-xs rounded-lg border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:ring-rose-500 focus:border-rose-500"
+                                className="w-full rounded-lg border-white/20 bg-[#0B1729] text-xs text-white placeholder-white/40 focus:border-rose-400 focus:ring-rose-400"
                             />
                             {rejectError && (
-                                <p id="reject-reason-error" role="alert" className="text-[11px] text-rose-300 mt-1">
+                                <p id="reject-reason-error" role="alert" className="mt-1 text-[11px] text-rose-300">
                                     {rejectError}
                                 </p>
                             )}
                             <button
                                 type="button"
+                                disabled={submittingAction}
                                 onClick={() => reject(currentStep.id)}
-                                className="mt-2 w-full px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold transition shadow-xs"
+                                className="mt-2 w-full rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                Konfirmasi Penolakan
+                                {submittingAction ? 'Memproses…' : 'Konfirmasi Penolakan'}
                             </button>
                         </div>
                     )}
@@ -104,14 +121,37 @@ function ApprovalActionBox({
                     <button
                         type="button"
                         onClick={completeSecurityCheck}
-                        disabled={!allChecked}
-                        className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center justify-center gap-2"
+                        disabled={!allChecked || submittingAction}
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F1E36] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1a2f52] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        <span>Konfirmasi Selesai Cek Fisik</span>
-                        <span className="px-2 py-0.5 rounded-full bg-white/20 text-[10px] tabular-nums">
+                        <span>{submittingAction ? 'Menyimpan…' : 'Konfirmasi Selesai Cek Fisik'}</span>
+                        <span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] tabular-nums">
                             {doneTasks}/{totalTasks}
                         </span>
                     </button>
+                    {!allChecked && totalTasks > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                            <span>Lengkapi verifikasi:</span>
+                            {missingWorkers > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => onJumpTab?.('pekerja')}
+                                    className="font-semibold text-[#0F1E36] underline-offset-2 hover:underline"
+                                >
+                                    {missingWorkers} tenaga kerja
+                                </button>
+                            )}
+                            {missingGoods > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => onJumpTab?.('barang')}
+                                    className="font-semibold text-[#0F1E36] underline-offset-2 hover:underline"
+                                >
+                                    {missingGoods} material
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
         </div>
@@ -156,9 +196,18 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
     const [activeTab, setActiveTab] = useState('detail'); // 'detail' | 'pekerja' | 'barang' | 'all'
     const [copied, setCopied] = useState(false);
     const [confirmAction, setConfirmAction] = useState(null); // 'cancel' | { type: 'ktp', photoId: string }
+    const [confirmLoading, setConfirmLoading] = useState(false);
+    const [submittingAction, setSubmittingAction] = useState(false);
+    const [photoPreview, setPhotoPreview] = useState(null);
     const [rejectError, setRejectError] = useState('');
 
-    const approve = (approvalId) => router.post(`/approvals/${approvalId}/approve`, {}, { preserveScroll: true });
+    const approve = (approvalId) => {
+        setSubmittingAction(true);
+        router.post(`/approvals/${approvalId}/approve`, {}, {
+            preserveScroll: true,
+            onFinish: () => setSubmittingAction(false),
+        });
+    };
 
     const reject = (approvalId) => {
         if (!reason.trim()) {
@@ -166,9 +215,11 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
             return;
         }
         setRejectError('');
+        setSubmittingAction(true);
         router.post(`/approvals/${approvalId}/reject`, { reason }, {
             preserveScroll: true,
             onSuccess: () => { setRejectingId(null); setReason(''); },
+            onFinish: () => setSubmittingAction(false),
         });
     };
 
@@ -240,7 +291,11 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
     };
 
     const completeSecurityCheck = () => {
-        router.post(`/permit-requests/${permit.id}/complete-security-check`, {}, { preserveScroll: true });
+        setSubmittingAction(true);
+        router.post(`/permit-requests/${permit.id}/complete-security-check`, {}, {
+            preserveScroll: true,
+            onFinish: () => setSubmittingAction(false),
+        });
     };
 
     const cancelPermit = () => {
@@ -248,12 +303,18 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
     };
 
     const handleConfirmAction = () => {
+        setConfirmLoading(true);
+        const onFinish = () => {
+            setConfirmLoading(false);
+            setConfirmAction(null);
+        };
         if (confirmAction === 'cancel') {
-            router.post(`/permit-requests/${permit.id}/cancel`);
+            router.post(`/permit-requests/${permit.id}/cancel`, {}, { onFinish });
         } else if (confirmAction?.type === 'ktp') {
-            router.delete(`/permit-ktp-photos/${confirmAction.photoId}`, { preserveScroll: true });
+            router.delete(`/permit-ktp-photos/${confirmAction.photoId}`, { preserveScroll: true, onFinish });
+        } else {
+            onFinish();
         }
-        setConfirmAction(null);
     };
 
     const securityStep = permit.approvals?.find((a) => a.step_key === 'security');
@@ -387,15 +448,26 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
         <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
     );
 
+    const picWa = formatWaLink(permit.pic_phone);
+    const ktpPreviewPhotos = ktpPhotos.map((p, idx) => ({
+        url: p.photo_url,
+        caption: `KTP Tenaga Kerja #${idx + 1}${p.mismatch_note ? ` · ${p.mismatch_note}` : ''}`,
+    }));
+    const verifiedGoodsWithPhotos = goods.filter((g) => Boolean(g.photo_url));
+    const goodsPreviewPhotos = verifiedGoodsWithPhotos.map((g) => ({
+        url: g.photo_url,
+        caption: `${g.description}${g.quantity_note ? ` (${g.quantity_note})` : ''}${g.mismatch_note ? ` · ${g.mismatch_note}` : ''}`,
+    }));
+
     return (
         <>
             <Head title={permit?.permit_number ? `Surat Izin ${permit.permit_number}` : 'Detail Surat Izin'} />
-            <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-6xl w-full mx-auto">
-                {/* 1. Header record */}
-                <div className="flex flex-col sm:flex-row justify-between sm:items-start gap-3">
+            <div className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+                {/* 1. Header record (Navigasi balik ditangani satu pintu oleh Breadcrumbs Topbar) */}
+                <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                     <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 font-mono truncate">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className="truncate font-mono text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">
                                 {permit.permit_number}
                             </h1>
                             <Badge color={category.color} size="sm">{category.label}</Badge>
@@ -406,17 +478,17 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                 <Badge color="red" size="sm">Catatan Ketidaksesuaian</Badge>
                             )}
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                        <p className="mt-1 text-xs text-slate-500 sm:text-sm">
                             Diajukan pada {formatDateID(permit.request_date)} oleh{' '}
-                            <strong className="text-slate-700 font-medium">{permit.requested_by_label}</strong>
+                            <strong className="font-medium text-slate-700">{permit.requested_by_label}</strong>
                         </p>
                         {!isParkir && activityLabels.length > 0 && (
-                            <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 {activityLabels.map((lbl) => (
                                     <Badge key={lbl} color={category.color} size="sm">{lbl}</Badge>
                                 ))}
                                 {(permit.job_type || permit.event_name) && (
-                                    <span className="text-xs text-slate-600 truncate max-w-xl">
+                                    <span className="max-w-xl truncate text-xs text-slate-600">
                                         {permit.job_type || permit.event_name}
                                     </span>
                                 )}
@@ -424,14 +496,14 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2 flex-wrap print:hidden shrink-0">
-                        {!isParkir && (
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 print:hidden">
+                        {!isParkir && !isCustomer && (
                             <button
                                 type="button"
                                 onClick={() => setQrModalOpen(true)}
-                                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
-                                <IconQr className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                                <IconQr className="h-4 w-4 text-slate-600" aria-hidden="true" />
                                 <span>Kartu Akses QR</span>
                             </button>
                         )}
@@ -442,7 +514,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             <button
                                 type="button"
                                 onClick={() => setReviseOpen(true)}
-                                className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
                                 Ajukan Revisi
                             </button>
@@ -452,72 +524,103 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             <button
                                 type="button"
                                 onClick={cancelPermit}
-                                className="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
                             >
                                 Batalkan Permohonan
                             </button>
                         )}
                     </div>
-                </div>
+                </header>
 
-                {/* 2. Strip ringkasan (satu surface hairline, mengikuti detail LOO) */}
-                <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E2E5EA] rounded-lg border border-[#E2E5EA] overflow-hidden print:grid-cols-4">
-                    <div className="bg-white px-4 py-3">
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Tenant &amp; Lokasi Unit</dt>
-                        <dd className="mt-1 text-sm font-semibold text-slate-900 truncate" title={locationTitle}>{locationTitle}</dd>
-                        <dd className="text-xs text-slate-500 mt-0.5 truncate" title={location}>{location}</dd>
+                {/* 2. Strip ringkasan */}
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip lg:grid-cols-4 print:grid-cols-4">
+                    <div className="bg-white px-4 py-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tenant &amp; Lokasi Unit</dt>
+                        <dd className="mt-1 truncate text-sm font-semibold text-slate-900" title={locationTitle}>
+                            {permit.tenant_id && can('tenants.view') ? (
+                                <Link
+                                    href={`/tenant-profiles/${permit.tenant_id}/detail`}
+                                    className="text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                >
+                                    {locationTitle}
+                                </Link>
+                            ) : (
+                                locationTitle
+                            )}
+                        </dd>
+                        <dd className="mt-0.5 truncate text-xs text-slate-500" title={location}>{location}</dd>
                     </div>
 
-                    <div className="bg-white px-4 py-3">
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                    <div className="bg-white px-4 py-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             {isParkir ? 'Identitas Kendaraan' : 'Periode Pelaksanaan'}
                         </dt>
                         {isParkir ? (
                             <>
-                                <dd className="mt-1 text-sm font-semibold text-slate-900 font-mono tracking-wide truncate">{permit.vehicle_plate || '—'}</dd>
-                                <dd className="text-xs text-slate-500 mt-0.5 truncate">{vehicleTypeLabel}</dd>
+                                <dd className="mt-1 truncate font-mono text-sm font-semibold tracking-wide text-slate-900">{permit.vehicle_plate || '—'}</dd>
+                                <dd className="mt-0.5 truncate text-xs text-slate-500">{vehicleTypeLabel}</dd>
                             </>
                         ) : (
                             <>
-                                <dd className="mt-1 text-sm font-semibold text-slate-900 truncate" title={formatDateRange(permit.work_start_date, permit.work_end_date)}>
+                                <dd className="mt-1 truncate text-sm font-semibold text-slate-900" title={formatDateRange(permit.work_start_date, permit.work_end_date)}>
                                     {formatDateRange(permit.work_start_date, permit.work_end_date)}
                                 </dd>
-                                <dd className="text-xs text-slate-500 mt-0.5 truncate">{formatTimeRange(permit.work_start_time, permit.work_end_time)}</dd>
+                                <dd className="mt-0.5 truncate text-xs text-slate-500">{formatTimeRange(permit.work_start_time, permit.work_end_time)}</dd>
                             </>
                         )}
                     </div>
 
-                    <div className="bg-white px-4 py-3">
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Penanggung Jawab (PIC)</dt>
-                        <dd className="mt-1 text-sm font-semibold text-slate-900 truncate" title={permit.pic_name || '—'}>{permit.pic_name || '—'}</dd>
-                        <dd className="text-xs text-slate-500 mt-0.5 truncate">{permit.pic_phone || '—'}</dd>
+                    <div className="bg-white px-4 py-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Penanggung Jawab (PIC)</dt>
+                        <dd className="mt-1 truncate text-sm font-semibold text-slate-900" title={permit.pic_name || '—'}>{permit.pic_name || '—'}</dd>
+                        <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                            {permit.pic_phone ? (
+                                <>
+                                    <a href={`tel:${permit.pic_phone}`} className="font-mono text-[#0F1E36] hover:underline">
+                                        {permit.pic_phone}
+                                    </a>
+                                    {picWa && (
+                                        <a
+                                            href={picWa}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="font-semibold text-emerald-700 hover:underline print:hidden"
+                                        >
+                                            WA
+                                        </a>
+                                    )}
+                                </>
+                            ) : (
+                                '—'
+                            )}
+                        </dd>
                     </div>
 
-                    <div className="bg-white px-4 py-3">
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                    <div className="bg-white px-4 py-3.5">
+                        <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             {!isKegiatan && !isParkir ? 'Verifikasi Fisik Lapangan' : isParkir ? 'Pemohon' : 'Area Kegiatan'}
                         </dt>
                         {!isKegiatan && !isParkir ? (
                             <>
-                                <dd className="mt-1 text-sm font-semibold text-slate-900 tabular-nums">
+                                <dd className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
                                     {workersDone}/{workerTotal} tenaga kerja
                                 </dd>
-                                <dd className="flex items-center gap-2 mt-1.5">
-                                    <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Kemajuan verifikasi fisik">
+                                <dd className="mt-1.5 flex items-center gap-2">
+                                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Kemajuan verifikasi fisik">
                                         <div
-                                            className={`h-full ${allChecked ? 'bg-emerald-500' : 'bg-slate-700'}`}
+                                            className={`h-full ${allChecked ? 'bg-emerald-500' : 'bg-[#0F1E36]'}`}
                                             style={{ width: `${pct}%` }}
                                         />
                                     </div>
-                                    <span className="text-[11px] font-medium text-slate-500 tabular-nums">{pct}%</span>
+                                    <span className="font-mono text-[11px] font-medium tabular-nums text-slate-500">{pct}%</span>
                                 </dd>
                             </>
                         ) : (
                             <>
-                                <dd className="mt-1 text-sm font-semibold text-slate-900 truncate">
+                                <dd className="mt-1 truncate text-sm font-semibold text-slate-900">
                                     {isParkir ? permit.applicant_position || 'Staf Pemohon' : permit.event_area || 'Area Gedung'}
                                 </dd>
-                                <dd className="text-xs text-slate-500 mt-0.5 truncate">
+                                <dd className="mt-0.5 truncate text-xs text-slate-500">
                                     {isParkir ? permit.applicant_name || 'Pemohon' : permit.event_name || 'Kegiatan'}
                                 </dd>
                             </>
@@ -539,11 +642,10 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                 )}
 
                 {/* 3. Tata Letak Dua Kolom: Dokumen Utama (Kiri) & Alur Persetujuan (Kanan) */}
-                <div className="mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-4 items-start">
+                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
                     {/* Box aksi persetujuan untuk mobile: tampil di atas dokumen, sembunyi di desktop */}
                     <div className="lg:hidden print:hidden">
                         <ApprovalActionBox
-                            permit={permit}
                             isMyTurn={canTakeApprovalAction}
                             currentStep={currentStep}
                             rejectingId={rejectingId}
@@ -553,17 +655,23 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             rejectError={rejectError}
                             approve={approve}
                             reject={reject}
+                            submittingAction={submittingAction}
                             canCompleteSecurityCheck={canCompleteSecurityCheck}
                             completeSecurityCheck={completeSecurityCheck}
                             allChecked={allChecked}
                             doneTasks={doneTasks}
                             totalTasks={totalTasks}
+                            workersDone={workersDone}
+                            workerTotal={workerTotal}
+                            goodsDone={goodsDone}
+                            goodsTotal={goods.length}
+                            onJumpTab={setActiveTab}
                         />
                     </div>
                     {/* Kolom Kiri: Dokumen Perizinan */}
-                    <div className="bg-white rounded-lg border border-slate-200 p-5 print:border-none">
+                    <div className="rounded-xl surface-card p-5 sm:p-6 print:border-none print:shadow-none">
                         {!isKegiatan && !isParkir && !isCustomer && (
-                            <div className="inline-flex max-w-full rounded-lg border border-slate-200 p-0.5 overflow-x-auto print:hidden" role="group" aria-label="Bagian dokumen">
+                            <div className="-mx-5 flex items-center gap-6 overflow-x-auto border-b border-slate-200 px-5 sm:-mx-6 sm:px-6 print:hidden" role="tablist" aria-label="Bagian dokumen">
                                 {[
                                     { key: 'detail', label: 'Informasi Perizinan' },
                                     { key: 'pekerja', label: 'Daftar Tenaga Kerja', count: `${workersDone}/${workerTotal}` },
@@ -575,18 +683,20 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                         <button
                                             key={tab.key}
                                             type="button"
+                                            role="tab"
+                                            aria-selected={selected}
                                             onClick={() => setActiveTab(tab.key)}
-                                            aria-pressed={selected}
-                                            className={`flex items-center gap-2 px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] ${
-                                                selected ? 'bg-[#0F1E36] text-white' : 'text-slate-600 hover:bg-slate-50'
+                                            className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                selected ? 'text-[#0F1E36]' : 'text-slate-500 hover:text-slate-800'
                                             }`}
                                         >
-                                            {tab.label}
+                                            <span>{tab.label}</span>
                                             {tab.count && (
-                                                <span className={`text-[11px] font-mono tabular-nums ${selected ? 'text-white/70' : 'text-slate-400'}`}>
+                                                <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${selected ? 'bg-[#0F1E36]/10 text-[#0F1E36]' : 'bg-slate-100 text-slate-500'}`}>
                                                     {tab.count}
                                                 </span>
                                             )}
+                                            {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />}
                                         </button>
                                     );
                                 })}
@@ -725,11 +835,11 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                 </div>
 
                                 {isLegacyWorkers ? (
-                                    <div className="overflow-x-auto rounded-lg border border-slate-200">
+                                    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                                         <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar tenaga kerja dan status kehadiran lapangan</caption>
                                             <thead>
-                                                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-left text-xs uppercase font-semibold">
+                                                <tr className="bg-white text-slate-500 border-b border-slate-200 text-left text-[11px] uppercase tracking-[0.06em] font-semibold">
                                                     <th scope="col" className="w-12 px-4 py-3">No</th>
                                                     <th scope="col" className="px-4 py-3">Nama Tenaga Kerja</th>
                                                     <th scope="col" className="px-4 py-3 text-right">Status Kehadiran Lapangan</th>
@@ -737,7 +847,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
                                                 {workers.map((w, idx) => (
-                                                    <tr key={w.id} id={`worker-${w.id}`} className="hover:bg-slate-50/60 transition">
+                                                    <tr key={w.id} id={`worker-${w.id}`} className="row-interactive">
                                                         <td className="px-4 py-3 text-slate-400 font-mono text-xs">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-semibold text-slate-900">{w.name}</td>
                                                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -791,12 +901,19 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                                 {ktpPhotos.map((p, idx) => (
                                                     <div key={p.id} className="group relative bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
-                                                        <img
-                                                            src={p.photo_url}
-                                                            alt={`KTP Pekerja #${idx + 1}`}
-                                                            loading="lazy"
-                                                            className="w-full h-32 object-cover"
-                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setPhotoPreview({ photos: ktpPreviewPhotos, index: idx })}
+                                                            aria-label={`Perbesar foto KTP Tenaga Kerja #${idx + 1}`}
+                                                            className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                        >
+                                                            <img
+                                                                src={p.photo_url}
+                                                                alt={`KTP Pekerja #${idx + 1}`}
+                                                                loading="lazy"
+                                                                className="h-32 w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                                            />
+                                                        </button>
                                                         <div className="p-2 text-[11px]">
                                                             <div className="font-semibold text-slate-800">Tenaga Kerja #{idx + 1}</div>
                                                             {p.mismatch_note && (
@@ -846,11 +963,11 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
 
                                 {goods.length > 0 ? (
                                     <>
-                                        <div className="overflow-x-auto rounded-lg border border-slate-200 hidden sm:block">
+                                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white hidden sm:block">
                                             <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar material, peralatan, dan status pemeriksaan fisik</caption>
                                             <thead>
-                                                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 text-left text-xs uppercase font-semibold">
+                                                <tr className="bg-white text-slate-500 border-b border-slate-200 text-left text-[11px] uppercase tracking-[0.06em] font-semibold">
                                                     <th scope="col" className="w-12 px-4 py-3">No</th>
                                                     <th scope="col" className="px-4 py-3">Deskripsi Material / Barang</th>
                                                     <th scope="col" className="px-4 py-3">Kuantitas</th>
@@ -860,8 +977,10 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
-                                                {goods.map((g, idx) => (
-                                                    <tr key={g.id} id={`good-${g.id}`} className="hover:bg-slate-50/60 transition">
+                                                {goods.map((g, idx) => {
+                                                    const photoIdx = verifiedGoodsWithPhotos.findIndex((item) => item.id === g.id);
+                                                    return (
+                                                    <tr key={g.id} id={`good-${g.id}`} className="row-interactive">
                                                         <td className="px-4 py-3 text-slate-400 font-mono text-xs align-top">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-semibold text-slate-900 align-top">
                                                             {g.description}
@@ -879,12 +998,19 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                         </td>
                                                         <td className="px-4 py-3 align-top">
                                                             {g.photo_url ? (
-                                                                <img
-                                                                    src={g.photo_url}
-                                                                    alt={`Dokumentasi ${g.description}`}
-                                                                    loading="lazy"
-                                                                    className="w-14 h-14 object-cover rounded-lg border border-slate-200 shadow-2xs"
-                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setPhotoPreview({ photos: goodsPreviewPhotos, index: Math.max(0, photoIdx) })}
+                                                                    aria-label={`Perbesar dokumentasi ${g.description}`}
+                                                                    className="group inline-block overflow-hidden rounded-lg border border-slate-200 shadow-2xs focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                >
+                                                                    <img
+                                                                        src={g.photo_url}
+                                                                        alt={`Dokumentasi ${g.description}`}
+                                                                        loading="lazy"
+                                                                        className="h-14 w-14 object-cover transition-transform duration-200 group-hover:scale-105"
+                                                                    />
+                                                                </button>
                                                             ) : (
                                                                 <span className="text-xs text-slate-300 italic">Belum ada foto</span>
                                                             )}
@@ -910,13 +1036,16 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                             </div>
                                                         </td>
                                                     </tr>
-                                                ))}
+                                                    );
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>
                                     {/* Kartu daftar untuk layar kecil: tabel 5 kolom terjepit di 375px */}
                                     <ul className="sm:hidden space-y-3">
-                                        {goods.map((g, idx) => (
+                                        {goods.map((g, idx) => {
+                                            const photoIdx = verifiedGoodsWithPhotos.findIndex((item) => item.id === g.id);
+                                            return (
                                             <li key={g.id} id={`good-${g.id}-card`} className="rounded-lg border border-slate-200 bg-white p-4">
                                                 <div className="flex items-start justify-between gap-2">
                                                     <p className="font-semibold text-slate-900 text-sm">
@@ -932,12 +1061,19 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                 </p>
                                                 <div className="flex items-center gap-3 mt-2.5">
                                                     {g.photo_url ? (
-                                                        <img
-                                                            src={g.photo_url}
-                                                            alt={`Dokumentasi ${g.description}`}
-                                                            loading="lazy"
-                                                            className="w-14 h-14 object-cover rounded-lg border border-slate-200"
-                                                        />
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setPhotoPreview({ photos: goodsPreviewPhotos, index: Math.max(0, photoIdx) })}
+                                                            aria-label={`Perbesar dokumentasi ${g.description}`}
+                                                            className="overflow-hidden rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                        >
+                                                            <img
+                                                                src={g.photo_url}
+                                                                alt={`Dokumentasi ${g.description}`}
+                                                                loading="lazy"
+                                                                className="h-14 w-14 object-cover"
+                                                            />
+                                                        </button>
                                                     ) : (
                                                         <span className="text-xs text-slate-300 italic">Belum ada foto</span>
                                                     )}
@@ -961,7 +1097,8 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                     </p>
                                                 )}
                                             </li>
-                                        ))}
+                                            );
+                                        })}
                                     </ul>
                                 </>
                                 ) : (
@@ -995,13 +1132,13 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                     {/* Kolom Kanan: Alur Persetujuan Terpadu (1 Card) */}
                     <div className="space-y-5 lg:sticky lg:top-20 order-first lg:order-none print:order-none">
                         {/* KARTU TERPADU ALUR PERSETUJUAN (WORKFLOW) */}
-                        <div className="bg-white rounded-lg border border-slate-200 p-5">
+                        <div className="rounded-xl surface-card p-5">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                     Alur Persetujuan
                                 </h3>
-                                <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
-                                    {permit.approvals?.filter((a) => a.status === 'approved').length} dari {permit.approvals?.length} selesai
+                                <span className="font-mono text-[11px] font-semibold text-slate-400 tabular-nums">
+                                    {permit.approvals?.filter((a) => a.status === 'approved').length}/{permit.approvals?.length} selesai
                                 </span>
                             </div>
 
@@ -1017,11 +1154,17 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                     rejectError={rejectError}
                                     approve={approve}
                                     reject={reject}
+                                    submittingAction={submittingAction}
                                     canCompleteSecurityCheck={canCompleteSecurityCheck}
                                     completeSecurityCheck={completeSecurityCheck}
                                     allChecked={allChecked}
                                     doneTasks={doneTasks}
                                     totalTasks={totalTasks}
+                                    workersDone={workersDone}
+                                    workerTotal={workerTotal}
+                                    goodsDone={goodsDone}
+                                    goodsTotal={goods.length}
+                                    onJumpTab={setActiveTab}
                                 />
                             </div>
 
@@ -1087,7 +1230,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
 
                         {/* 4. RIWAYAT REVISI jika ada */}
                         {(permit.revisions ?? []).length > 0 && (
-                            <div className="bg-white rounded-lg border border-slate-200 p-5">
+                            <div className="rounded-xl surface-card p-5">
                                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-3">
                                     Riwayat Revisi ({permit.revisions.length})
                                 </h3>
@@ -1098,36 +1241,29 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                 </div>
             </div>
 
-            {/* Modal Konfirmasi: batalkan permohonan / hapus foto KTP (pengganti confirm() native) */}
-            <Modal
+            {/* Modal Konfirmasi: batalkan permohonan / hapus foto KTP */}
+            <ConfirmModal
                 open={Boolean(confirmAction)}
-                onClose={() => setConfirmAction(null)}
-                title={confirmAction === 'cancel' ? 'Batalkan Permohonan' : 'Hapus Foto KTP'}
-                icon={<IconDocument className="w-5 h-5 text-slate-700" aria-hidden="true" />}
-                maxWidth="max-w-sm"
-            >
-                <p className="text-sm text-slate-600 leading-relaxed">
-                    {confirmAction === 'cancel'
+                onClose={() => !confirmLoading && setConfirmAction(null)}
+                onConfirm={handleConfirmAction}
+                loading={confirmLoading}
+                confirmVariant="danger"
+                title={confirmAction === 'cancel' ? 'Batalkan Permohonan?' : 'Hapus Foto KTP?'}
+                confirmLabel={confirmAction === 'cancel' ? 'Ya, Batalkan' : 'Ya, Hapus'}
+                note={
+                    confirmAction === 'cancel'
                         ? 'Apakah Anda yakin ingin membatalkan permohonan izin kerja ini? Tindakan ini tidak dapat dibatalkan.'
-                        : 'Hapus berkas foto identitas (KTP) ini? Berkas yang dihapus tidak dapat dikembalikan.'}
-                </p>
-                <div className="flex items-center justify-end gap-2 mt-5">
-                    <button
-                        type="button"
-                        onClick={() => setConfirmAction(null)}
-                        className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition"
-                    >
-                        Kembali
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleConfirmAction}
-                        className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 rounded-lg transition"
-                    >
-                        {confirmAction === 'cancel' ? 'Ya, Batalkan' : 'Ya, Hapus'}
-                    </button>
-                </div>
-            </Modal>
+                        : 'Hapus berkas foto identitas (KTP) ini? Berkas yang dihapus tidak dapat dikembalikan.'
+                }
+            />
+
+            {photoPreview && (
+                <PhotoPreviewModal
+                    photos={photoPreview.photos}
+                    index={photoPreview.index}
+                    onClose={() => setPhotoPreview(null)}
+                />
+            )}
 
             {/* Modal-modal */}
             <ReviseModal

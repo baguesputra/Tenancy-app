@@ -1,7 +1,8 @@
 import { Head, router, useForm } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTIVITY_TYPES, KEGIATAN_TYPES } from '@/Constants/permitActivityTypes';
 import { PERMIT_CATEGORY_META } from '@/Constants/permitMeta';
+import PageHeader from '@/Components/PageHeader';
 import FormSection from '@/Components/Form/FormSection';
 import FormField from '@/Components/Form/FormField';
 import TextInput from '@/Components/Form/TextInput';
@@ -16,58 +17,47 @@ import Badge from '@/Components/Badge';
 import StepIndicator from '@/Components/StepIndicator';
 import StepPanel from '@/Components/StepPanel';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
+import {
+    IconAlert,
+    IconBriefcase,
+    IconCalendarEvent,
+    IconCar,
+    IconCheck,
+    IconChevronLeft,
+    IconChevronRight,
+    IconEdit,
+    IconFileText,
+    IconMinus,
+    IconPlus,
+    IconStorefront,
+    IconTrash,
+    IconWrench,
+} from '@/Components/Icons';
 import { formatDateRange, formatTimeRange, maxPermitEndDate } from '@/utils/format';
 
-const STEPS = ['Detail & Kategori', 'Jadwal', 'Pekerja & Barang', 'Pelengkap', 'Review'];
-const KEGIATAN_STEPS = ['Tenant & Kegiatan', 'Jadwal', 'Review'];
-const MARKETING_STEPS = ['Tenant & Stand', 'Jadwal Pameran', 'Barang Pameran', 'Penanggung Jawab', 'Review'];
-const PARKIR_STEPS = ['Tenant & Kendaraan', 'Pemohon', 'Review'];
-const CUSTOMER_STEPS = ['Identitas Customer', 'PIC & Tagihan', 'Review'];
+function formatCurrencyIDR(value) {
+    if (value === '' || value === null || value === undefined) return null;
+    const n = Number(value);
+    if (Number.isNaN(n)) return String(value);
+    return `Rp ${n.toLocaleString('id-ID')}`;
+}
 
-const ACTIVITY_GROUPS = [
-    { label: 'Pekerjaan', values: ['kerja', 'lembur'] },
-    { label: 'Barang', values: ['masuk_barang', 'keluar_barang'] },
-    { label: 'Alat Kerja / Properti', values: ['masuk_alat', 'keluar_alat'] },
-    { label: 'Proyek', values: ['fit_out', 'pull_out', 'renovasi'] },
-    { label: 'Event', values: ['pameran'] },
-].map((g) => ({ label: g.label, items: ACTIVITY_TYPES.filter((t) => g.values.includes(t.value)) }));
+function buildInitialFormData(mode, prefillDate = '') {
+    const today = new Date().toISOString().split('T')[0];
 
-const EXCLUSIVE_ACTIVITY_TYPES = ['fit_out', 'pull_out'];
-
-export default function Create({ tenants, departments, isMarketingLocked = false, formMode = 'kerja', canChooseMode = false, canCreatePameran = false }) {
-    const isKegiatan = !isMarketingLocked && formMode === 'kegiatan';
-    const isParkir = !isMarketingLocked && formMode === 'parkir';
-    const isCustomer = !isMarketingLocked && formMode === 'customer';
-    const [step, setStep] = useState(1);
-    const [unlocked, setUnlocked] = useState(isMarketingLocked);
-    const [locationType, setLocationType] = useState(isMarketingLocked ? 'exhibition' : 'tenant');
-    const [clientErrors, setClientErrors] = useState({});
-    const [confirmOpen, setConfirmOpen] = useState(false);
-    const activityGroups = canCreatePameran
-        ? ACTIVITY_GROUPS
-        : ACTIVITY_GROUPS
-            .map((group) => ({ ...group, items: group.items.filter((type) => type.value !== 'pameran') }))
-            .filter((group) => group.items.length > 0);
-
-    const prefillDate = (() => {
-        if (typeof window === 'undefined') return '';
-        const raw = new URLSearchParams(window.location.search).get('date') ?? '';
-        return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
-    })();
-
-    const { data, setData, post, processing, errors } = useForm({
-        form_mode: isMarketingLocked ? 'pameran' : formMode,
+    return {
+        form_mode: mode,
         tenant_id: '',
         store_name_snapshot: '',
         stand_name: '',
         floor_snapshot: '',
         block_snapshot: '',
         unit_number_snapshot: '',
-        activity_types: isMarketingLocked ? ['pameran'] : isParkir ? ['langganan_parkir'] : isCustomer ? ['customer_form'] : [],
+        activity_types: mode === 'pameran' ? ['pameran'] : mode === 'parkir' ? ['langganan_parkir'] : mode === 'customer' ? ['customer_form'] : [],
         kegiatan_type: '',
         event_name: '',
         event_area: '',
-        request_date: new Date().toISOString().split('T')[0],
+        request_date: today,
         pic_name: '',
         pic_phone: '',
         is_external: false,
@@ -108,8 +98,145 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         customer_amount: '',
         customer_city: 'Banjarmasin',
         customer_notes: '',
-        customer_request_date: new Date().toISOString().slice(0, 10),
-    });
+        customer_request_date: today,
+    };
+}
+
+function cloneFormData(d) {
+    return {
+        ...d,
+        activity_types: [...(d.activity_types ?? [])],
+        accompanying_department_ids: [...(d.accompanying_department_ids ?? [])],
+        goods: (d.goods ?? []).map((g) => ({ ...g })),
+        goods_light: (d.goods_light ?? []).map((g) => ({ ...g })),
+        goods_heavy: (d.goods_heavy ?? []).map((g) => ({ ...g })),
+    };
+}
+
+function hasDraftContent(mode, d) {
+    const hasGoods = (arr) => (arr ?? []).some((g) => g.description?.trim() || g.quantity_note?.trim() || g.unit?.trim());
+
+    if (d.tenant_id) return true;
+
+    if (mode === 'pameran') {
+        return Boolean(
+            d.stand_name?.trim() || d.floor_snapshot?.trim() || d.block_snapshot?.trim() || d.unit_number_snapshot?.trim()
+            || d.work_start_date || d.work_end_date || d.access_route?.trim() || d.pic_name?.trim() || d.pic_phone?.trim()
+            || d.notes?.trim() || hasGoods(d.goods_light) || hasGoods(d.goods_heavy),
+        );
+    }
+
+    if (mode === 'kegiatan') {
+        return Boolean(
+            d.kegiatan_type || d.event_name?.trim() || d.event_area?.trim() || d.work_start_date || d.work_end_date
+            || d.pic_name?.trim() || d.notes?.trim(),
+        );
+    }
+
+    if (mode === 'parkir') {
+        return Boolean(
+            d.vehicle_plate?.trim() || d.vehicle_type || d.pic_name?.trim()
+            || d.applicant_name?.trim() || d.applicant_position?.trim(),
+        );
+    }
+
+    if (mode === 'customer') {
+        return Boolean(
+            d.customer_company_name?.trim() || d.customer_invoice_address?.trim() || d.customer_company_phone?.trim()
+            || d.customer_npwp_number?.trim() || d.customer_pic_name?.trim() || d.customer_pic_phone?.trim()
+            || d.customer_pic_email?.trim() || d.customer_billing_description?.trim()
+            || d.customer_amount !== '' || d.customer_notes?.trim(),
+        );
+    }
+
+    return Boolean(
+        d.contractor_company?.trim() || d.contractor_pic?.trim() || d.pic_name?.trim() || d.job_type?.trim()
+        || d.work_start_date || d.work_end_date || d.worker_count || d.notes?.trim()
+        || (d.activity_types ?? []).length > 0 || (d.accompanying_department_ids ?? []).length > 0
+        || hasGoods(d.goods),
+    );
+}
+
+const STEPS = ['Detail & Kategori', 'Jadwal', 'Pekerja & Barang', 'Pelengkap', 'Review'];
+const KEGIATAN_STEPS = ['Tenant & Kegiatan', 'Jadwal', 'Review'];
+const MARKETING_STEPS = ['Tenant & Stand', 'Jadwal Pameran', 'Barang Pameran', 'Penanggung Jawab', 'Review'];
+const PARKIR_STEPS = ['Tenant & Kendaraan', 'Pemohon', 'Review'];
+const CUSTOMER_STEPS = ['Identitas Customer', 'PIC & Tagihan', 'Review'];
+
+const ACTIVITY_GROUPS = [
+    { label: 'Pekerjaan', values: ['kerja', 'lembur'] },
+    { label: 'Barang', values: ['masuk_barang', 'keluar_barang'] },
+    { label: 'Alat Kerja / Properti', values: ['masuk_alat', 'keluar_alat'] },
+    { label: 'Proyek', values: ['fit_out', 'pull_out', 'renovasi'] },
+    { label: 'Event', values: ['pameran'] },
+].map((g) => ({ label: g.label, items: ACTIVITY_TYPES.filter((t) => g.values.includes(t.value)) }));
+
+const EXCLUSIVE_ACTIVITY_TYPES = ['fit_out', 'pull_out'];
+
+export default function Create({ tenants, tenantPools = null, departments, isMarketingLocked = false, formMode = 'kerja', canChooseMode = false, canCreatePameran = false }) {
+    const initialMode = isMarketingLocked ? 'pameran' : formMode;
+    const [activeMode, setActiveMode] = useState(initialMode);
+    const isPameran = activeMode === 'pameran';
+    const isKegiatan = activeMode === 'kegiatan';
+    const isParkir = activeMode === 'parkir';
+    const isCustomer = activeMode === 'customer';
+
+    const [step, setStep] = useState(1);
+    const [unlocked, setUnlocked] = useState(isPameran);
+    const [locationType, setLocationType] = useState(isPameran ? 'exhibition' : 'tenant');
+    const [clientErrors, setClientErrors] = useState({});
+    const [confirmOpen, setConfirmOpen] = useState(false);
+    const draftsRef = useRef({});
+    const [dirtyModes, setDirtyModes] = useState({});
+
+    const activeTenants = useMemo(() => {
+        if (!tenantPools) return tenants;
+        if (formMode === 'pameran') return tenantPools.active ?? [];
+        if (formMode === 'customer') {
+            const inactiveSet = new Set(tenantPools.inactiveCustomerIds ?? []);
+            return inactiveSet.size > 0 ? tenants.filter((t) => !inactiveSet.has(t.id)) : tenants;
+        }
+        return tenants;
+    }, [tenants, tenantPools, formMode]);
+
+    const customerTenants = useMemo(() => {
+        if (!tenantPools) return tenants;
+        if (formMode === 'customer') return tenants;
+        const base = formMode === 'pameran' ? (tenantPools.active ?? []) : tenants;
+        const extra = tenantPools.extraCustomer ?? [];
+        if (extra.length === 0) return base;
+        return [...base, ...extra].sort((a, b) => a.name.localeCompare(b.name, 'id'));
+    }, [tenants, tenantPools, formMode]);
+
+    const pameranTenants = useMemo(() => {
+        if (formMode === 'pameran') return tenants;
+        return tenantPools?.pameran ?? [];
+    }, [tenants, tenantPools, formMode]);
+
+    const currentTenants = useMemo(() => {
+        if (isPameran) return pameranTenants;
+        if (isCustomer) return customerTenants;
+        return activeTenants;
+    }, [isPameran, isCustomer, pameranTenants, customerTenants, activeTenants]);
+
+    const tenantOptions = useMemo(() => currentTenants.map((t) => {
+        const unit = [t.floor, t.block, t.unit_number].filter(Boolean).join(' / ');
+        return { value: t.id, label: unit ? `${t.name} — ${unit}` : t.name };
+    }), [currentTenants]);
+
+    const activityGroups = canCreatePameran
+        ? ACTIVITY_GROUPS
+        : ACTIVITY_GROUPS
+            .map((group) => ({ ...group, items: group.items.filter((type) => type.value !== 'pameran') }))
+            .filter((group) => group.items.length > 0);
+
+    const prefillDate = (() => {
+        if (typeof window === 'undefined') return '';
+        const raw = new URLSearchParams(window.location.search).get('date') ?? '';
+        return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
+    })();
+
+    const { data, setData, post, processing, errors, clearErrors } = useForm(buildInitialFormData(initialMode, prefillDate));
 
     const selectLocationType = (type) => {
         setLocationType(type);
@@ -163,7 +290,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
 
     const getStepErrors = (s) => {
         const errs = {};
-        if (isMarketingLocked) return getMarketingStepErrors(s, errs);
+        if (isPameran) return getMarketingStepErrors(s, errs);
         if (isKegiatan) return getKegiatanStepErrors(s, errs);
         if (isParkir) return getParkirStepErrors(s, errs);
         if (isCustomer) {
@@ -258,7 +385,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         return Object.keys(errs).length === 0;
     };
 
-    const stepCount = (isMarketingLocked ? MARKETING_STEPS : isKegiatan ? KEGIATAN_STEPS : isParkir ? PARKIR_STEPS : isCustomer ? CUSTOMER_STEPS : STEPS).length;
+    const stepCount = (isPameran ? MARKETING_STEPS : isKegiatan ? KEGIATAN_STEPS : isParkir ? PARKIR_STEPS : isCustomer ? CUSTOMER_STEPS : STEPS).length;
 
     const validateAll = () => {
         const all = {};
@@ -287,6 +414,44 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         setStep(s);
     };
 
+    const switchMode = (nextMode) => {
+        if (!canChooseMode || nextMode === activeMode || (nextMode === 'pameran' && !canCreatePameran)) {
+            return;
+        }
+
+        draftsRef.current[activeMode] = {
+            data: cloneFormData(data),
+            step,
+            unlocked,
+            locationType,
+        };
+
+        const currentDirty = hasDraftContent(activeMode, data);
+        setDirtyModes((prev) => ({
+            ...prev,
+            [activeMode]: currentDirty,
+            [nextMode]: false,
+        }));
+
+        const saved = draftsRef.current[nextMode];
+        const nextData = saved ? cloneFormData(saved.data) : buildInitialFormData(nextMode, prefillDate);
+
+        setData(() => nextData);
+        clearErrors();
+        setClientErrors({});
+        setConfirmOpen(false);
+        setStep(saved ? saved.step : 1);
+        setUnlocked(saved ? saved.unlocked : nextMode === 'pameran');
+        setLocationType(saved ? saved.locationType : nextMode === 'pameran' ? 'exhibition' : 'tenant');
+        setActiveMode(nextMode);
+
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.set('mode', nextMode);
+            window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        }
+    };
+
     const submit = (e) => {
         e.preventDefault();
         goNext();
@@ -303,27 +468,27 @@ export default function Create({ tenants, departments, isMarketingLocked = false
     };
 
     const activityLabels = data.activity_types.map((v) => ACTIVITY_TYPES.find((t) => t.value === v)?.label ?? v);
-    const selectedTenant = tenants.find((t) => t.id == data.tenant_id) ?? null;
+    const selectedTenant = currentTenants.find((t) => t.id == data.tenant_id) ?? null;
     const tenantName = selectedTenant?.name ?? null;
     const tenantUnit = selectedTenant
         ? [selectedTenant.floor, selectedTenant.block, selectedTenant.unit_number].filter(Boolean).join(' / ') || null
         : null;
     const kegiatanMeta = KEGIATAN_TYPES.find((t) => t.value === data.kegiatan_type) ?? null;
-    const categoryKey = isMarketingLocked
+    const categoryKey = isPameran
         ? 'pameran'
         : isKegiatan ? 'kegiatan' : isParkir ? 'parkir' : isCustomer ? 'customer' : locationType === 'tenant' ? 'tenant' : 'vendor';
-    const categoryLabel = isMarketingLocked
+    const categoryLabel = isPameran
         ? 'Pameran / Open Counter'
         : isKegiatan ? 'Kegiatan' : isParkir ? 'Parkir' : isCustomer ? 'Customer Isi Form' : locationType === 'tenant' ? 'Tenant' : 'Vendor';
     const categoryColor = PERMIT_CATEGORY_META[categoryKey].color;
-    const locationDetail = isMarketingLocked
+    const locationDetail = isPameran
         ? [tenantName, data.stand_name].filter(Boolean).join(' — ') || '—'
         : (isKegiatan || isParkir || isCustomer)
         ? [tenantName, tenantUnit].filter(Boolean).join(' — ') || '—'
         : locationType === 'tenant'
         ? tenantName ?? '—'
         : data.contractor_company || '—';
-    const nomorHint = isMarketingLocked
+    const nomorHint = isPameran
         ? 'kode E&P'
         : isKegiatan
         ? (kegiatanMeta ? `kode ${kegiatanMeta.code}` : 'kode EVT/MTG/STO')
@@ -336,11 +501,29 @@ export default function Create({ tenants, departments, isMarketingLocked = false
     const fmtGood = (g) => [(g.description ?? '').trim(), [(g.quantity_note ?? '').trim(), (g.unit ?? '').trim()].filter(Boolean).join(' ')].filter(Boolean).join(' — ');
     const lightNames = data.goods_light.map(fmtGood).filter(Boolean);
     const heavyNames = data.goods_heavy.map(fmtGood).filter(Boolean);
-    const goodNames = isMarketingLocked ? [...lightNames, ...heavyNames] : data.goods.map(fmtGood).filter(Boolean);
+    const goodNames = isPameran ? [...lightNames, ...heavyNames] : data.goods.map(fmtGood).filter(Boolean);
     const deptNames = departments.filter((d) => data.accompanying_department_ids.includes(d.id)).map((d) => d.name);
-    const steps = isMarketingLocked ? MARKETING_STEPS : isKegiatan ? KEGIATAN_STEPS : isParkir ? PARKIR_STEPS : isCustomer ? CUSTOMER_STEPS : STEPS;
-    const formTitle = isMarketingLocked ? 'Ajukan Izin Pameran / Open Counter' : isKegiatan ? 'Ajukan Surat Izin Kegiatan' : isParkir ? 'Ajukan Surat Langganan Parkir' : isCustomer ? 'Customer Isi Form' : 'Ajukan Surat Izin Kerja';
-    const formSubtitle = isMarketingLocked
+    const approvalSteps = isPameran
+        ? ['Marketing', 'Keuangan', 'Building Service', 'Security']
+        : isCustomer
+        ? ['Tenancy']
+        : isParkir
+        ? ['Supervisor Tenant', 'Manager Cabang']
+        : isKegiatan
+        ? ['Tenancy', 'Manager Tenant']
+        : ['Tenancy', ...(data.needs_manager_approval ? ['Manager Tenant'] : []), 'Building Service', 'Security'];
+    const approvalPath = approvalSteps.join(' › ');
+    const modeOptions = [
+        { value: 'kerja', code: 'TC', label: 'Kerja', desc: 'Tenant / vendor', Icon: IconWrench },
+        { value: 'kegiatan', code: 'EVT', label: 'Kegiatan', desc: 'Event, meeting, stock', Icon: IconCalendarEvent },
+        { value: 'pameran', code: 'E&P', label: 'Pameran', desc: 'Open counter', Icon: IconStorefront },
+        { value: 'parkir', code: 'PRK', label: 'Parkir', desc: 'Langganan bulanan', Icon: IconCar },
+        { value: 'customer', code: 'CST', label: 'Customer', desc: 'Tagihan customer', Icon: IconFileText },
+    ].filter((opt) => opt.value !== 'pameran' || canCreatePameran);
+
+    const steps = isPameran ? MARKETING_STEPS : isKegiatan ? KEGIATAN_STEPS : isParkir ? PARKIR_STEPS : isCustomer ? CUSTOMER_STEPS : STEPS;
+    const formTitle = isPameran ? 'Ajukan Izin Pameran / Open Counter' : isKegiatan ? 'Ajukan Surat Izin Kegiatan' : isParkir ? 'Ajukan Surat Langganan Parkir' : isCustomer ? 'Customer Isi Form' : 'Ajukan Surat Izin Kerja';
+    const formSubtitle = isPameran
         ? (canChooseMode ? 'Mode pameran — nomor E&P otomatis, approval Marketing › Keuangan › BS › Security' : 'Form khusus Marketing — nomor E&P otomatis, approval Marketing › Keuangan › BS › Security')
         : isKegiatan
         ? 'Mode kegiatan — nomor EVT/MTG/STO otomatis, approval Tenancy › Manager Tenant'
@@ -354,51 +537,85 @@ export default function Create({ tenants, departments, isMarketingLocked = false
         <>
             <Head title={formTitle} />
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
-                <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="min-w-0">
-                        <h1 className="text-xl font-semibold tracking-tight text-gray-900">{formTitle}</h1>
-                        <p className="mt-0.5 text-sm text-gray-500">{formSubtitle}</p>
-                    </div>
-                    <Button type="button" variant="secondary" onClick={() => router.visit('/permit-requests')} className="shrink-0">
-                        Batal
-                    </Button>
-                </div>
+                <PageHeader
+                    eyebrow="Perizinan Operasional"
+                    title={formTitle}
+                    description={formSubtitle}
+                    actions={
+                        <Button type="button" variant="secondary" onClick={() => router.visit('/permit-requests')}>
+                            Batal
+                        </Button>
+                    }
+                />
 
                 {canChooseMode && (
                     <div className="mb-5">
-                        <p id="mode-switcher-label" className="mb-2 text-[11px] font-medium uppercase tracking-[0.12em] text-gray-500">
-                            Jenis pengajuan
+                        <p id="mode-switcher-label" className="mb-2 text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                            Jenis Pengajuan
                         </p>
                         <div
-                            className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5"
+                            className={`surface-strip rounded-xl overflow-hidden grid grid-cols-2 ${
+                                modeOptions.length === 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'lg:grid-cols-4'
+                            } divide-y divide-slate-100 sm:divide-y-0 sm:divide-x sm:divide-slate-200/80`}
                             role="group"
                             aria-labelledby="mode-switcher-label"
                         >
-                            {[
-                            { value: 'kerja', label: 'Kerja', desc: 'Tenant/vendor' },
-                            { value: 'kegiatan', label: 'Kegiatan', desc: 'Event/meeting/stock' },
-                            { value: 'pameran', label: 'Pameran', desc: 'Open counter' },
-                            { value: 'parkir', label: 'Parkir', desc: 'Langganan bulanan' },
-                            { value: 'customer', label: 'Customer', desc: 'Form diisi customer' },
-                        ].filter((opt) => opt.value !== 'pameran' || canCreatePameran).map((opt) => {
-                            const active = isMarketingLocked ? opt.value === 'pameran' : formMode === opt.value;
-                            return (
-                            <button
-                                key={opt.value}
-                                type="button"
-                                aria-pressed={active}
-                                onClick={() => { if (!active) router.get('/permit-requests/create', { mode: opt.value }); }}
-                                className={`flex flex-col items-start gap-0.5 rounded-xl border px-4 py-3 text-left shadow-sm transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                    active
-                                        ? 'border-[#0F1E36] bg-[#0F1E36] text-white'
-                                        : 'border-[#C9D0D9] bg-white hover:border-[#0F1E36]/50 hover:bg-slate-50'
-                                }`}
-                            >
-                                <span className={`text-sm font-semibold ${active ? 'text-white' : 'text-slate-900'}`}>{opt.label}</span>
-                                <span className={`text-[11px] ${active ? 'text-white/70' : 'text-slate-500'}`}>{opt.desc}</span>
-                            </button>
-                            );
-                        })}
+                            {modeOptions.map((opt) => {
+                                const active = activeMode === opt.value;
+                                const hasDraft = !active && Boolean(dirtyModes[opt.value]);
+                                const ModeIcon = opt.Icon;
+                                return (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => switchMode(opt.value)}
+                                        title={hasDraft ? 'Draft tersimpan sementara' : undefined}
+                                        className={`group relative flex items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] ${
+                                            active
+                                                ? 'bg-white'
+                                                : 'bg-slate-50/40 hover:bg-white'
+                                        }`}
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                                                active
+                                                    ? 'bg-[#0F1E36] text-white'
+                                                    : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70 group-hover:text-slate-700'
+                                            }`}
+                                        >
+                                            <ModeIcon className="h-4.5 w-4.5" />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="flex items-center gap-1.5">
+                                                <span className={`text-sm font-semibold truncate ${active ? 'text-slate-900' : 'text-slate-700'}`}>
+                                                    {opt.label}
+                                                </span>
+                                                <span
+                                                    className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide ${
+                                                        active
+                                                            ? 'bg-[#0F1E36]/10 text-[#0F1E36]'
+                                                            : 'bg-slate-100 text-slate-500'
+                                                    }`}
+                                                >
+                                                    {opt.code}
+                                                </span>
+                                                {hasDraft && (
+                                                    <span
+                                                        className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
+                                                        aria-label="Draft tersimpan"
+                                                    />
+                                                )}
+                                            </span>
+                                            <span className="mt-0.5 block truncate text-[11px] text-slate-500">{opt.desc}</span>
+                                        </span>
+                                        {active && (
+                                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                        )}
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
                 )}
@@ -407,17 +624,19 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
                         {/* Kolom kiri — stepper */}
                         <div className="min-w-0">
-                            <StepIndicator steps={steps} currentStep={step} onSelect={unlocked ? goToStep : null} />
-                            {!unlocked && !isMarketingLocked && (
-                                <p className="mb-4 text-xs text-gray-500">Isi langkah 1 sampai valid untuk membuka navigasi maju-mundur.</p>
+                            <StepIndicator
+                                steps={steps}
+                                currentStep={step}
+                                onSelect={unlocked ? goToStep : null}
+                                hint={!unlocked && !isPameran ? 'Lengkapi langkah 1 terlebih dahulu untuk membuka lompatan antar langkah.' : null}
+                            />
+
+                            {Object.keys(errors).length > 0 && (
+                                <ErrorSummary errors={errors} onJump={goToStep} isMarketingLocked={isPameran} isKegiatan={isKegiatan} isParkir={isParkir} isCustomer={isCustomer} />
                             )}
 
-                                {Object.keys(errors).length > 0 && (
-                                <ErrorSummary errors={errors} onJump={goToStep} isMarketingLocked={isMarketingLocked} isKegiatan={isKegiatan} isParkir={isParkir} isCustomer={isCustomer} />
-                            )}
-
-                            <StepPanel stepKey={step}>
-                                {isMarketingLocked && step === 1 && (
+                            <StepPanel stepKey={`${activeMode}-${step}`}>
+                                {isPameran && step === 1 && (
                                     <FormSection title="Tenant & Stand" description="Khusus penyewa umum Open Counter">
                                         <div className="mb-4">
                                             <Badge color={PERMIT_CATEGORY_META.pameran.color}>Pameran / Open Counter — terkunci</Badge>
@@ -426,7 +645,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                             <SearchableSelect
                                                 value={data.tenant_id}
                                                 onChange={(e) => setData('tenant_id', e.target.value)}
-                                                options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                                                options={tenantOptions}
                                                 placeholder="Ketik untuk cari tenant Open Counter..."
                                                 error={clientErrors.tenant_id || errors.tenant_id}
                                             />
@@ -456,7 +675,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                             <SearchableSelect
                                                 value={data.tenant_id}
                                                 onChange={(e) => setData('tenant_id', e.target.value)}
-                                                options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                                                options={tenantOptions}
                                                 placeholder="Ketik untuk cari tenant..."
                                                 error={clientErrors.tenant_id || errors.tenant_id}
                                             />
@@ -469,7 +688,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 value={data.vehicle_plate}
                                                 onChange={(e) => setData('vehicle_plate', e.target.value.toUpperCase())}
                                                 placeholder="Nomor polisi kendaraan"
-                                                className="uppercase"
+                                                className="uppercase font-mono"
                                             />
                                         </FormField>
                                         <FormField label="Jenis Kendaraan" error={clientErrors.vehicle_type || errors.vehicle_type} required>
@@ -485,8 +704,8 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                         aria-pressed={data.vehicle_type === type.value}
                                                         className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                                             data.vehicle_type === type.value
-                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/5 text-[#0F1E36] shadow-sm'
-                                                                : 'border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] text-[#0F1E36] ring-1 ring-[#0F1E36]/15'
+                                                                : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                                                         }`}
                                                     >
                                                         {type.label}
@@ -512,10 +731,10 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <SearchableSelect
                                                     value={data.tenant_id}
                                                     onChange={(e) => {
-                                                        const tenant = tenants.find((item) => String(item.id) === e.target.value);
+                                                        const tenant = currentTenants.find((item) => String(item.id) === e.target.value);
                                                         setData((prev) => ({ ...prev, tenant_id: e.target.value, customer_tenant_relation: tenant?.name ?? '' }));
                                                     }}
-                                                    options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                                                    options={tenantOptions}
                                                     placeholder="Opsional — pilih tenant terkait"
                                                 />
                                             </FormField>
@@ -576,17 +795,44 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                     </>
                                 )}
                                 {isCustomer && step === 3 && (
-                                    <FormSection title="Review Customer Isi Form" description="Periksa data sebelum mengirimkan kepada Tenancy untuk diperiksa.">
-                                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
-                                            <ReviewRow label="Perusahaan" value={data.customer_company_name} />
-                                            <ReviewRow label="PIC" value={data.customer_pic_name} />
-                                            <ReviewRow label="Tenant terkait" value={tenantName || '—'} />
-                                            <ReviewRow label="Tagihan" value={data.customer_billing_description} />
-                                            <ReviewRow label="Nominal di luar PPN" value={Number(data.customer_amount || 0).toLocaleString('id-ID')} />
-                                            <ReviewRow label="Tanggal" value={data.customer_request_date} />
-                                        </dl>
-                                        <p className="text-xs text-gray-500 mt-4">Nomor surat dibuat otomatis. Alur persetujuan: Tenancy.</p>
-                                    </FormSection>
+                                    <>
+                                        <FormSection title="Identitas Customer" description="Data legal & alamat penagihan" action={<UbahButton step={1} onJump={goToStep} />}>
+                                            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                                                <ReviewRow label="Kategori" value={<Badge color={PERMIT_CATEGORY_META.customer.color}>Customer Isi Form</Badge>} />
+                                                <ReviewRow label="Perusahaan" value={data.customer_company_name || '—'} />
+                                                <ReviewRow label="Alamat Invoice" value={data.customer_invoice_address || '—'} className="sm:col-span-2" />
+                                                <ReviewRow label="No. Telp/HP Perusahaan" value={data.customer_company_phone || '—'} />
+                                                <ReviewRow label="Tenant Terkait" value={tenantName || '—'} />
+                                                {(data.customer_npwp_number || data.customer_npwp_name || data.customer_npwp_address) && (
+                                                    <>
+                                                        <ReviewRow label="No. NPWP" value={data.customer_npwp_number || '—'} />
+                                                        <ReviewRow label="Nama di NPWP" value={data.customer_npwp_name || '—'} />
+                                                        <ReviewRow label="Alamat di NPWP" value={data.customer_npwp_address || '—'} className="sm:col-span-2" />
+                                                    </>
+                                                )}
+                                            </dl>
+                                        </FormSection>
+                                        <FormSection title="PIC & Rincian Tagihan" action={<UbahButton step={2} onJump={goToStep} />}>
+                                            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                                                <ReviewRow label="Nomor Surat" value={`Otomatis saat diajukan (${nomorHint})`} />
+                                                <ReviewRow label="Nama PIC" value={data.customer_pic_name || '—'} />
+                                                <ReviewRow label="Jabatan PIC" value={data.customer_pic_position || '—'} />
+                                                <ReviewRow label="No. KTP PIC" value={data.customer_pic_ktp || '—'} />
+                                                <ReviewRow label="No. Telp/HP PIC" value={data.customer_pic_phone || '—'} />
+                                                <ReviewRow label="E-mail PIC" value={data.customer_pic_email || '—'} />
+                                                <ReviewRow label="Keterangan Tagihan" value={data.customer_billing_description || '—'} className="sm:col-span-2" />
+                                                <ReviewRow
+                                                    label="Nominal di luar PPN"
+                                                    value={<span className="font-mono tabular-nums">{formatCurrencyIDR(data.customer_amount) ?? '—'}</span>}
+                                                />
+                                                <ReviewRow label="Kota & Tanggal" value={[data.customer_city, data.customer_request_date].filter(Boolean).join(', ') || '—'} />
+                                                <ReviewRow label="Catatan" value={data.customer_notes || '—'} className="sm:col-span-2" />
+                                            </dl>
+                                            <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100 leading-relaxed">
+                                                Periksa kembali data di atas. Setelah diajukan, formulir diproses melalui {approvalPath}.
+                                            </p>
+                                        </FormSection>
+                                    </>
                                 )}
                                 {isParkir && step === 2 && (
                                     <FormSection title="Pemohon" description="Data pemohon dan penanggung jawab">
@@ -604,8 +850,10 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <TextInput value={data.applicant_position} onChange={(e) => setData('applicant_position', e.target.value)} placeholder="cth. Store Manager" />
                                             </FormField>
                                         </div>
-                                        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5">
-                                            Nomor surat dibuat otomatis saat diajukan ({nomorHint}). Alur approval: Supervisor Tenant › Manager Cabang.
+                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                            <span>
+                                                Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>). Alur approval: {approvalPath}.
+                                            </span>
                                         </p>
                                     </FormSection>
                                 )}
@@ -616,7 +864,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <ReviewRow label="Kategori" value={<Badge color={PERMIT_CATEGORY_META.parkir.color}>Parkir</Badge>} />
                                                 <ReviewRow label="Tenant" value={tenantName ?? '—'} />
                                                 <ReviewRow label="Unit" value={tenantUnit ?? '—'} />
-                                                <ReviewRow label="NOPOL" value={data.vehicle_plate || '—'} />
+                                                <ReviewRow label="NOPOL" value={<span className="font-mono">{data.vehicle_plate || '—'}</span>} />
                                                 <ReviewRow label="Jenis Kendaraan" value={data.vehicle_type === 'motor' ? 'MOTOR (R2)' : data.vehicle_type === 'mobil' ? 'MOBIL (R4)' : '—'} />
                                             </dl>
                                         </FormSection>
@@ -628,8 +876,8 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <ReviewRow label="Nama Pemohon" value={data.applicant_name || '—'} />
                                                 <ReviewRow label="Jabatan" value={data.applicant_position || '—'} />
                                             </dl>
-                                            <p className="text-xs text-gray-400 mt-5 pt-4 border-t border-gray-100 leading-relaxed">
-                                                Periksa kembali data di atas. Setelah diajukan, form parkir diproses Supervisor Tenant › Manager Cabang.
+                                            <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100 leading-relaxed">
+                                                Periksa kembali data di atas. Setelah diajukan, form parkir diproses melalui {approvalPath}.
                                             </p>
                                         </FormSection>
                                     </>
@@ -643,7 +891,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                             <SearchableSelect
                                                 value={data.tenant_id}
                                                 onChange={(e) => setData('tenant_id', e.target.value)}
-                                                options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                                                options={tenantOptions}
                                                 placeholder="Ketik untuk cari tenant..."
                                                 error={clientErrors.tenant_id || errors.tenant_id}
                                             />
@@ -661,12 +909,12 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                         aria-pressed={data.kegiatan_type === type.value}
                                                         className={`flex flex-col items-start gap-1 px-4 py-3 rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                                             data.kegiatan_type === type.value
-                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/5 shadow-sm'
-                                                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                                         }`}
                                                     >
-                                                        <span className={`text-sm font-semibold ${data.kegiatan_type === type.value ? 'text-[#0F1E36]' : 'text-gray-700'}`}>{type.label}</span>
-                                                        <span className="text-[11px] text-gray-400">Nomor otomatis {type.code}</span>
+                                                        <span className={`text-sm font-semibold ${data.kegiatan_type === type.value ? 'text-[#0F1E36]' : 'text-slate-700'}`}>{type.label}</span>
+                                                        <span className="text-[11px] text-slate-500">Nomor otomatis <span className="font-mono font-semibold">{type.code}</span></span>
                                                     </button>
                                                 ))}
                                             </div>
@@ -674,8 +922,10 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         <FormField label={kegiatanMeta?.nameLabel ?? 'Nama Kegiatan'} error={clientErrors.event_name || errors.event_name} required>
                                             <TextInput value={data.event_name} onChange={(e) => setData('event_name', e.target.value)} placeholder={kegiatanMeta?.namePlaceholder ?? 'cth. Nama kegiatan'} />
                                         </FormField>
-                                        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5">
-                                            Nomor surat dibuat otomatis saat diajukan ({nomorHint}).
+                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                            <span>
+                                                Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>).
+                                            </span>
                                         </p>
                                     </FormSection>
                                 )}
@@ -728,63 +978,59 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <ReviewRow label="Penanggung Jawab" value={data.pic_name || '—'} />
                                                 <ReviewRow label="Keterangan" value={data.notes || '—'} className="sm:col-span-2" />
                                             </dl>
-                                            <p className="text-xs text-gray-400 mt-5 pt-4 border-t border-gray-100 leading-relaxed">
-                                                Periksa kembali data di atas. Setelah diajukan, surat izin kegiatan diproses Tenancy › Manager Tenant.
+                                            <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100 leading-relaxed">
+                                                Periksa kembali data di atas. Setelah diajukan, surat izin kegiatan diproses melalui {approvalPath}.
                                             </p>
                                         </FormSection>
                                     </>
                                 )}
-                                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && step === 1 && (
+                                {!isPameran && !isKegiatan && !isParkir && !isCustomer && step === 1 && (
                                     <>
                                     <FormSection title="Kategori">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
                                             {[
                                                 {
                                                     value: 'tenant',
                                                     label: 'Tenant',
                                                     desc: 'Izin atas nama tenant terdaftar di mall',
-                                                    icon: (
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                                    ),
+                                                    Icon: IconStorefront,
                                                 },
                                                 {
                                                     value: 'vendor',
                                                     label: 'Vendor',
                                                     desc: 'Kontraktor / perusahaan eksternal',
-                                                    icon: (
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zm10 0a2 2 0 11-4 0 2 2 0 014 0M1 7h12v8H1zM13 10h5l3 3v2h-8z" />
-                                                    ),
+                                                    Icon: IconBriefcase,
                                                 },
-                                            ].map((opt) => (
-                                                <button
-                                                    key={opt.value}
-                                                    type="button"
-                                                    onClick={() => selectLocationType(opt.value)}
-                                                    aria-pressed={locationType === opt.value}
-                                                    className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                        locationType === opt.value
-                                                            ? 'border-[#0F1E36] bg-[#0F1E36]/5 shadow-sm'
-                                                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                                                    }`}
-                                                >
-                                                    <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center transition-colors ${locationType === opt.value ? 'bg-[#0F1E36] text-white' : 'bg-gray-100 text-gray-500'}`}>
-                                                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                                                            {opt.icon}
-                                                        </svg>
-                                                    </span>
-                                                    <span className="min-w-0">
-                                                        <span className={`block text-sm font-semibold ${locationType === opt.value ? 'text-[#0F1E36]' : 'text-gray-700'}`}>{opt.label}</span>
-                                                        <span className="block text-xs text-gray-400 truncate">{opt.desc}</span>
-                                                    </span>
-                                                    {locationType === opt.value && (
-                                                        <span className="ml-auto w-5 h-5 shrink-0 rounded-full bg-[#1FA24C] text-white flex items-center justify-center" aria-hidden="true">
-                                                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
-                                                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                                            </svg>
+                                            ].map((opt) => {
+                                                const CategoryIcon = opt.Icon;
+                                                const active = locationType === opt.value;
+                                                return (
+                                                    <button
+                                                        key={opt.value}
+                                                        type="button"
+                                                        onClick={() => selectLocationType(opt.value)}
+                                                        aria-pressed={active}
+                                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                            active
+                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                                : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                                                        }`}
+                                                    >
+                                                        <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center transition-colors ${active ? 'bg-[#0F1E36] text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                            <CategoryIcon className="w-5 h-5" aria-hidden="true" />
                                                         </span>
-                                                    )}
-                                                </button>
-                                            ))}
+                                                        <span className="min-w-0">
+                                                            <span className={`block text-sm font-semibold ${active ? 'text-[#0F1E36]' : 'text-slate-700'}`}>{opt.label}</span>
+                                                            <span className="block text-xs text-slate-500 truncate">{opt.desc}</span>
+                                                        </span>
+                                                        {active && (
+                                                            <span className="ml-auto w-5 h-5 shrink-0 rounded-full bg-emerald-600 text-white flex items-center justify-center" aria-hidden="true">
+                                                                <IconCheck className="w-3 h-3" />
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
 
                                         {locationType === 'tenant' && (
@@ -792,7 +1038,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <SearchableSelect
                                                     value={data.tenant_id}
                                                     onChange={(e) => setData('tenant_id', e.target.value)}
-                                                    options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                                                    options={tenantOptions}
                                                     placeholder="Ketik untuk cari tenant..."
                                                     error={clientErrors.tenant_id}
                                                 />
@@ -817,8 +1063,10 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         )}
                                     </FormSection>
                                     <FormSection title="Detail Permohonan">
-                                        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5 mb-4">
-                                            Nomor surat dibuat otomatis saat diajukan ({nomorHint}).
+                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 mb-4">
+                                            <span>
+                                                Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>).
+                                            </span>
                                         </p>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <FormField label="Nama Penanggung Jawab" error={errors.pic_name}>
@@ -832,7 +1080,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                     </>
                                 )}
 
-                                {isMarketingLocked && step === 2 && (
+                                {isPameran && step === 2 && (
                                     <FormSection title="Jadwal Pameran" description="Periode pelaksanaan + jam bongkar muat">
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <FormField label="Periode Mulai" error={clientErrors.work_start_date || errors.work_start_date} required>
@@ -856,7 +1104,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                     </FormSection>
                                 )}
                                 {/* STEP 2 — Jadwal & Kegiatan */}
-                                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && step === 2 && (
+                                {!isPameran && !isKegiatan && !isParkir && !isCustomer && step === 2 && (
                                     <FormSection title="Jadwal & Kegiatan">
                                         <FormField label="Jenis Kegiatan" error={clientErrors.activity_types} required>
                                             <div className="space-y-4 mt-1">
@@ -865,9 +1113,9 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                     return (
                                                         <div key={group.label}>
                                                             <div className="flex items-center gap-2 mb-2">
-                                                                <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{group.label}</p>
+                                                                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{group.label}</p>
                                                                 {picked > 0 && (
-                                                                    <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#0F1E36]/5 text-[#0F1E36] tabular-nums">
+                                                                    <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#0F1E36]/10 text-[#0F1E36] tabular-nums">
                                                                         {picked} dipilih
                                                                     </span>
                                                                 )}
@@ -883,7 +1131,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                                 ))}
                                                             </div>
                                                             {group.label === 'Proyek' && (
-                                                                <p className="text-[11px] text-gray-400 mt-2">Fit Out dan Pull Out hanya bisa dipilih salah satu.</p>
+                                                                <p className="text-[11px] text-slate-400 mt-2">Fit Out dan Pull Out hanya bisa dipilih salah satu.</p>
                                                             )}
                                                         </div>
                                                     );
@@ -924,16 +1172,16 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                     </FormSection>
                                 )}
 
-                                {isMarketingLocked && step === 3 && (
+                                {isPameran && step === 3 && (
                                     <FormSection title="Barang Pameran" description="Pisah berat untuk cek loading dock security">
                                         {[
                                             { key: 'goods_light', title: 'Barang di bawah 100 kg' },
                                             { key: 'goods_heavy', title: 'Barang di atas 100 kg' },
                                         ].map(({ key, title }) => (
                                             <div key={key} className="mb-5 last:mb-0">
-                                                <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">{title}</h3>
+                                                <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-3">{title}</h3>
                                                 {data[key].map((good, idx) => (
-                                                    <div key={idx} className="flex flex-col sm:flex-row gap-2 mb-2">
+                                                    <div key={idx} className="flex flex-col sm:flex-row gap-2 mb-2.5">
                                                         <TextInput
                                                             value={good.description}
                                                             onChange={(e) => updateExhibitionGood(key, idx, 'description', e.target.value)}
@@ -945,49 +1193,49 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                                 value={good.quantity_note}
                                                                 onChange={(e) => updateExhibitionGood(key, idx, 'quantity_note', e.target.value)}
                                                                 placeholder="Jumlah"
-                                                                className="w-20 flex-1 sm:flex-none"
+                                                                className="w-24 flex-1 sm:w-28 sm:flex-none"
                                                             />
                                                             <TextInput
                                                                 value={good.unit}
                                                                 onChange={(e) => updateExhibitionGood(key, idx, 'unit', e.target.value)}
                                                                 placeholder="Satuan"
-                                                                className="w-20 flex-1 sm:flex-none"
+                                                                className="w-24 flex-1 sm:w-28 sm:flex-none"
                                                             />
                                                             {data[key].length > 1 && (
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => removeExhibitionGood(key, idx)}
                                                                     aria-label={`Hapus barang ${idx + 1}`}
-                                                                    className="w-11 shrink-0 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-400 min-h-[44px] flex items-center justify-center"
+                                                                    className="w-11 shrink-0 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-400 min-h-[44px] flex items-center justify-center transition-colors"
                                                                 >
-                                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-2-1.86L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16" />
-                                                                    </svg>
+                                                                    <IconTrash className="w-4 h-4" aria-hidden="true" />
                                                                 </button>
                                                             )}
                                                         </div>
                                                     </div>
                                                 ))}
-                                                <Button type="button" variant="secondary" onClick={() => addExhibitionGood(key)} className="text-xs mt-1">+ Tambah Barang</Button>
+                                                <Button type="button" variant="secondary" onClick={() => addExhibitionGood(key)} className="text-xs mt-1 inline-flex items-center gap-1.5">
+                                                    <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                                    Tambah Barang
+                                                </Button>
                                             </div>
                                         ))}
                                     </FormSection>
                                 )}
                                 {/* STEP 3 — Pekerja & Barang */}
-                                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && step === 3 && (
-                                    <FormSection title="Pekerja & Barang">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                                            <div>
-                                                <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Pekerja</h3>
-                                                <FormField label="Jumlah Orang" error={clientErrors.worker_count} required hint="Cukup jumlahnya — daftar nama tidak perlu. Foto KTP diisi Security saat cek fisik.">
+                                {!isPameran && !isKegiatan && !isParkir && !isCustomer && step === 3 && (
+                                    <>
+                                        <FormSection title="Jumlah Pekerja" description="Daftar nama & foto KTP dilengkapi Security saat pengecekan fisik di lapangan.">
+                                            <div className="max-w-[240px]">
+                                                <FormField label="Jumlah Orang" error={clientErrors.worker_count} required>
                                                     <div className="flex items-stretch gap-2">
                                                         <button
                                                             type="button"
                                                             onClick={() => setData('worker_count', String(Math.max(0, (parseInt(data.worker_count, 10) || 0) - 1) || ''))}
                                                             aria-label="Kurangi jumlah pekerja"
-                                                            className="w-11 shrink-0 rounded-lg border border-gray-300 bg-white text-lg font-semibold text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px]"
+                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px] flex items-center justify-center transition-colors"
                                                         >
-                                                            −
+                                                            <IconMinus className="w-4 h-4" aria-hidden="true" />
                                                         </button>
                                                         <TextInput
                                                             type="number"
@@ -995,69 +1243,71 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                             value={data.worker_count}
                                                             onChange={(e) => setData('worker_count', e.target.value)}
                                                             placeholder="cth. 5"
-                                                            className="text-center tabular-nums"
+                                                            className="text-center font-mono tabular-nums"
                                                         />
                                                         <button
                                                             type="button"
                                                             onClick={() => setData('worker_count', String((parseInt(data.worker_count, 10) || 0) + 1))}
                                                             aria-label="Tambah jumlah pekerja"
-                                                            className="w-11 shrink-0 rounded-lg border border-gray-300 bg-white text-lg font-semibold text-gray-600 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px]"
+                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px] flex items-center justify-center transition-colors"
                                                         >
-                                                            +
+                                                            <IconPlus className="w-4 h-4" aria-hidden="true" />
                                                         </button>
                                                     </div>
                                                 </FormField>
                                             </div>
+                                        </FormSection>
 
-                                            <div>
-                                                <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Daftar Barang / Peralatan</h3>
-                                                {data.goods.map((good, idx) => (
-                                                    <div key={idx} className="flex flex-col sm:flex-row gap-2 mb-2">
+                                        <FormSection title="Daftar Barang / Peralatan" description="Opsional — cantumkan material atau alat kerja yang dibawa masuk/keluar.">
+                                            {data.goods.map((good, idx) => (
+                                                <div key={idx} className="flex flex-col sm:flex-row gap-2 mb-2.5">
+                                                    <TextInput
+                                                        value={good.description}
+                                                        onChange={(e) => updateGood(idx, 'description', e.target.value)}
+                                                        placeholder="Nama barang / peralatan"
+                                                        className="flex-1"
+                                                    />
+                                                    <div className="flex gap-2">
                                                         <TextInput
-                                                            value={good.description}
-                                                            onChange={(e) => updateGood(idx, 'description', e.target.value)}
-                                                            placeholder="Nama barang"
-                                                            className="flex-1"
+                                                            value={good.quantity_note}
+                                                            onChange={(e) => updateGood(idx, 'quantity_note', e.target.value)}
+                                                            placeholder="Jumlah"
+                                                            className="w-24 flex-1 sm:w-28 sm:flex-none"
                                                         />
-                                                        <div className="flex gap-2">
-                                                            <TextInput
-                                                                value={good.quantity_note}
-                                                                onChange={(e) => updateGood(idx, 'quantity_note', e.target.value)}
-                                                                placeholder="Jumlah"
-                                                                className="w-20 flex-1 sm:flex-none"
-                                                            />
-                                                            <TextInput
-                                                                value={good.unit}
-                                                                onChange={(e) => updateGood(idx, 'unit', e.target.value)}
-                                                                placeholder="Satuan"
-                                                                className="w-20 flex-1 sm:flex-none"
-                                                            />
-                                                            {data.goods.length > 1 && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => removeGood(idx)}
-                                                                    aria-label={`Hapus barang ${idx + 1}`}
-                                                                    className="w-11 shrink-0 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-400 min-h-[44px] flex items-center justify-center"
-                                                                >
-                                                                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.87 12.14A2 2 0 0116.14 21H7.86a2 2 0 01-2-1.86L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16" />
-                                                                    </svg>
-                                                                </button>
-                                                            )}
-                                                        </div>
+                                                        <TextInput
+                                                            value={good.unit}
+                                                            onChange={(e) => updateGood(idx, 'unit', e.target.value)}
+                                                            placeholder="Satuan"
+                                                            className="w-24 flex-1 sm:w-28 sm:flex-none"
+                                                        />
+                                                        {data.goods.length > 1 && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => removeGood(idx)}
+                                                                aria-label={`Hapus barang ${idx + 1}`}
+                                                                className="w-11 shrink-0 rounded-lg border border-red-200 text-red-500 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-400 min-h-[44px] flex items-center justify-center transition-colors"
+                                                            >
+                                                                <IconTrash className="w-4 h-4" aria-hidden="true" />
+                                                            </button>
+                                                        )}
                                                     </div>
-                                                ))}
-                                                <Button type="button" variant="secondary" onClick={addGood} className="text-xs mt-1">+ Tambah Barang</Button>
-                                            </div>
-                                        </div>
-                                    </FormSection>
+                                                </div>
+                                            ))}
+                                            <Button type="button" variant="secondary" onClick={addGood} className="text-xs mt-1 inline-flex items-center gap-1.5">
+                                                <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                                Tambah Barang
+                                            </Button>
+                                        </FormSection>
+                                    </>
                                 )}
 
-                                {isMarketingLocked && step === 4 && (
+                                {isPameran && step === 4 && (
                                     <>
                                         <FormSection title="Penanggung Jawab" description="PIC penyewa pameran">
-                                            <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2.5 mb-4">
-                                                Nomor surat dibuat otomatis saat diajukan (kode E&P).
+                                            <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 mb-4">
+                                                <span>
+                                                    Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">kode E&P</span>).
+                                                </span>
                                             </p>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <FormField label="Nama Penanggung Jawab" error={clientErrors.pic_name || errors.pic_name} required>
@@ -1075,7 +1325,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         </FormSection>
                                     </>
                                 )}
-                                {isMarketingLocked && step === 5 && (
+                                {isPameran && step === 5 && (
                                     <>
                                         <FormSection title="Tenant & Stand" description="Kategori: Pameran / Open Counter" action={<UbahButton step={1} onJump={goToStep} />}>
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
@@ -1087,7 +1337,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         </FormSection>
                                         <FormSection title="Jadwal Pameran" action={<UbahButton step={2} onJump={goToStep} />}>
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                                            <ReviewRow label="Periode Pelaksanaan" value={formatDateRange(data.work_start_date, data.work_end_date)} />
+                                                <ReviewRow label="Periode Pelaksanaan" value={formatDateRange(data.work_start_date, data.work_end_date)} />
                                                 <ReviewRow label="Jam Masuk — Keluar Barang" value={formatTimeRange(data.work_start_time, data.work_end_time)} />
                                                 <ReviewRow label="Akses Masuk / Keluar" value={data.access_route || '—'} className="sm:col-span-2" />
                                             </dl>
@@ -1095,20 +1345,20 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         <FormSection title={`Barang (${goodNames.length})`} action={<UbahButton step={3} onJump={goToStep} />}>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                                                 <div>
-                                                    <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Di bawah 100 kg ({lightNames.length})</h3>
+                                                    <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Di bawah 100 kg ({lightNames.length})</h3>
                                                     {lightNames.length > 0 ? (
-                                                        <ul className="list-disc list-inside space-y-1 text-gray-900 font-medium">
+                                                        <ul className="list-disc list-inside space-y-1 text-slate-900 font-medium">
                                                             {lightNames.map((n, i) => <li key={`${n}-${i}`} className="truncate">{n}</li>)}
                                                         </ul>
-                                                    ) : <p className="text-gray-400">Tidak ada.</p>}
+                                                    ) : <p className="text-slate-400">Tidak ada.</p>}
                                                 </div>
                                                 <div>
-                                                    <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Di atas 100 kg ({heavyNames.length})</h3>
+                                                    <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Di atas 100 kg ({heavyNames.length})</h3>
                                                     {heavyNames.length > 0 ? (
-                                                        <ul className="list-disc list-inside space-y-1 text-gray-900 font-medium">
+                                                        <ul className="list-disc list-inside space-y-1 text-slate-900 font-medium">
                                                             {heavyNames.map((n, i) => <li key={`${n}-${i}`} className="truncate">{n}</li>)}
                                                         </ul>
-                                                    ) : <p className="text-gray-400">Tidak ada.</p>}
+                                                    ) : <p className="text-slate-400">Tidak ada.</p>}
                                                 </div>
                                             </div>
                                         </FormSection>
@@ -1118,14 +1368,14 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 <ReviewRow label="Penanggung Jawab" value={[data.pic_name, data.pic_phone].filter(Boolean).join(' — ') || '—'} />
                                                 <ReviewRow label="Keterangan" value={data.notes || '—'} className="sm:col-span-2" />
                                             </dl>
-                                            <p className="text-xs text-gray-400 mt-5 pt-4 border-t border-gray-100 leading-relaxed">
-                                                Periksa kembali data di atas. Setelah diajukan, izin pameran diproses Marketing › Keuangan › Building Service › cek fisik Security.
+                                            <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100 leading-relaxed">
+                                                Periksa kembali data di atas. Setelah diajukan, izin pameran diproses melalui {approvalPath} (dengan pengecekan fisik Security).
                                             </p>
                                         </FormSection>
                                     </>
                                 )}
                                 {/* STEP 4 — Pelengkap */}
-                                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && step === 4 && (
+                                {!isPameran && !isKegiatan && !isParkir && !isCustomer && step === 4 && (
                                     <>
                                     {locationType !== 'vendor' && (
                                         <FormSection title="Vendor / Kontraktor Eksternal">
@@ -1170,27 +1420,25 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                             aria-pressed={!!data.needs_manager_approval}
                                             className={`w-full flex items-start gap-3 rounded-xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
                                                 data.needs_manager_approval
-                                                    ? 'border-[#0F1E36] bg-[#0F1E36]/5 shadow-sm'
-                                                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                    ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                    : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                             }`}
                                         >
                                             <span
                                                 aria-hidden="true"
                                                 className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-colors
-                                                    ${data.needs_manager_approval ? 'bg-[#0F1E36] border-[#0F1E36] text-white' : 'bg-white border-gray-300'}`}
+                                                    ${data.needs_manager_approval ? 'bg-[#0F1E36] border-[#0F1E36] text-white' : 'bg-white border-slate-300'}`}
                                             >
                                                 {data.needs_manager_approval && (
-                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                                    </svg>
+                                                    <IconCheck className="w-3.5 h-3.5" />
                                                 )}
                                             </span>
                                             <span className="min-w-0">
-                                                <span className="block text-sm font-semibold text-gray-900">Butuh persetujuan Manager Tenant</span>
-                                                <span className="block text-xs text-gray-500 mt-1 leading-relaxed">
+                                                <span className="block text-sm font-semibold text-slate-900">Butuh persetujuan Manager Tenant</span>
+                                                <span className="block text-xs text-slate-500 mt-1 leading-relaxed">
                                                     {data.needs_manager_approval
-                                                        ? 'Aktif — alur menjadi Tenancy → Manager Tenant → Building Service → Security.'
-                                                        : 'Alur standar: Tenancy → Building Service → Security. Ketuk untuk mengaktifkan.'}
+                                                        ? 'Aktif — alur menjadi Tenancy › Manager Tenant › Building Service › Security.'
+                                                        : 'Alur standar: Tenancy › Building Service › Security. Ketuk untuk mengaktifkan.'}
                                                 </span>
                                             </span>
                                         </button>
@@ -1205,7 +1453,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                 )}
 
                                 {/* STEP 5 — Review */}
-                                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && step === 5 && (
+                                {!isPameran && !isKegiatan && !isParkir && !isCustomer && step === 5 && (
                                     <>
                                         <FormSection title="Lokasi" description={`Kategori: ${categoryLabel}`} action={<UbahButton step={1} onJump={goToStep} />}>
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
@@ -1223,9 +1471,9 @@ export default function Create({ tenants, departments, isMarketingLocked = false
 
                                         <FormSection title="Jadwal & Kegiatan" action={<UbahButton step={2} onJump={goToStep} />}>
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                                            <ReviewRow
-                                                label="Jenis Kegiatan"
-                                                        value={activityLabels.length > 0
+                                                <ReviewRow
+                                                    label="Jenis Kegiatan"
+                                                    value={activityLabels.length > 0
                                                         ? <span className="flex flex-wrap gap-1.5">{activityLabels.map((l) => <Badge key={l} color="blue">{l}</Badge>)}</span>
                                                         : '—'}
                                                     className="sm:col-span-2"
@@ -1240,18 +1488,18 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                         <FormSection title={`Pekerja & Barang (${goodNames.length})`} action={<UbahButton step={3} onJump={goToStep} />}>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                                                 <div>
-                                                    <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Pekerja</h3>
+                                                    <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Pekerja</h3>
                                                     {workerCount > 0 ? (
-                                                        <p className="text-gray-900 font-medium tabular-nums">{workerCount} orang</p>
-                                                    ) : <p className="text-gray-400">Belum diisi.</p>}
+                                                        <p className="text-slate-900 font-medium font-mono tabular-nums">{workerCount} orang</p>
+                                                    ) : <p className="text-slate-400">Belum diisi.</p>}
                                                 </div>
                                                 <div>
-                                                    <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Barang</h3>
+                                                    <h3 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Barang</h3>
                                                     {goodNames.length > 0 ? (
-                                                        <ul className="list-disc list-inside space-y-1 text-gray-900 font-medium">
+                                                        <ul className="list-disc list-inside space-y-1 text-slate-900 font-medium">
                                                             {goodNames.map((n, i) => <li key={`${n}-${i}`} className="truncate">{n}</li>)}
                                                         </ul>
-                                                    ) : <p className="text-gray-400">Tidak ada barang.</p>}
+                                                    ) : <p className="text-slate-400">Tidak ada barang.</p>}
                                                 </div>
                                             </div>
                                         </FormSection>
@@ -1260,7 +1508,7 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
                                                 <ReviewRow label="Nomor Surat" value={`Otomatis saat diajukan (${nomorHint})`} />
                                                 <ReviewRow label="Penanggung Jawab" value={[data.pic_name, data.pic_phone].filter(Boolean).join(' — ') || '—'} />
-                                                <ReviewRow label="Persetujuan Manager" value={data.needs_manager_approval ? 'Ya — Tenancy → Manager Tenant → BS → Security' : 'Tidak'} />
+                                                <ReviewRow label="Persetujuan Manager" value={data.needs_manager_approval ? `Ya — ${approvalPath}` : 'Tidak'} />
                                                 {locationType !== 'vendor' && data.is_external && (
                                                     <>
                                                         <ReviewRow label="Vendor Eksternal" value={data.contractor_company || 'Ya'} className="sm:col-span-2" />
@@ -1277,8 +1525,8 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                                                 />
                                                 <ReviewRow label="Catatan" value={data.notes || '—'} className="sm:col-span-2" />
                                             </dl>
-                                            <p className="text-xs text-gray-400 mt-5 pt-4 border-t border-gray-100 leading-relaxed">
-                                                Periksa kembali data di atas. Setelah diajukan, surat izin akan diproses melalui persetujuan Tenancy, Building Service, dan pengecekan fisik Security.
+                                            <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100 leading-relaxed">
+                                                Periksa kembali data di atas. Setelah diajukan, surat izin diproses melalui {approvalPath}.
                                             </p>
                                         </FormSection>
                                     </>
@@ -1286,33 +1534,30 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                             </StepPanel>
 
                             {/* Navigasi step */}
-                            <div className="sticky bottom-4 z-10 mt-4 rounded-full border border-[#E2E5EA] bg-white/95 py-2 pl-4 pr-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-lg shadow-gray-900/5 backdrop-blur sm:pl-5 lg:static lg:rounded-xl lg:px-4 lg:shadow-none">
+                            <div className="sticky bottom-4 z-10 mt-4 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-lg shadow-slate-900/10 backdrop-blur lg:static lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-3 lg:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_-1px_rgba(15,23,42,0.03)]">
                                 <div className="flex items-center gap-2 sm:gap-3">
-                                    <p className="text-xs tabular-nums text-gray-500">
-                                        <span className="font-semibold text-gray-900">{step}</span>
+                                    <p className="font-mono text-xs tabular-nums text-slate-500">
+                                        <span className="hidden sm:inline">Langkah </span>
+                                        <span className="font-semibold text-slate-900">{step}</span>
                                         <span aria-hidden="true"> / </span>
                                         <span className="sr-only">dari</span>
                                         {steps.length}
                                     </p>
-                                    <span aria-hidden="true" className="h-4 w-px bg-gray-200" />
+                                    <span aria-hidden="true" className="h-4 w-px bg-slate-200" />
                                     {step > 1 && (
-                                        <Button type="button" variant="ghost" onClick={goBack} className="min-h-[44px] px-4">
-                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                                            </svg>
+                                        <Button type="button" variant="ghost" onClick={goBack} className="min-h-[40px] px-3.5">
+                                            <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
                                             <span className="hidden sm:inline">Kembali</span>
                                         </Button>
                                     )}
                                     <div className="flex-1" />
                                     {step < steps.length ? (
-                                        <Button type="button" onClick={goNext} className="min-h-[44px] rounded-full lg:rounded-lg">
+                                        <Button type="button" onClick={goNext} className="min-h-[40px] rounded-lg">
                                             Lanjut
-                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                                            </svg>
+                                            <IconChevronRight className="w-4 h-4" aria-hidden="true" />
                                         </Button>
                                     ) : (
-                                        <Button type="button" disabled={processing} onClick={handleAjukan} className="min-h-[44px] rounded-full lg:rounded-lg">
+                                        <Button type="button" disabled={processing} onClick={handleAjukan} className="min-h-[40px] rounded-lg">
                                             {processing ? 'Mengirim...' : 'Ajukan Surat Izin'}
                                         </Button>
                                     )}
@@ -1325,14 +1570,16 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                             <LiveSummary
                                 data={data}
                                 locationType={locationType}
-                                tenants={tenants}
+                                tenants={currentTenants}
                                 currentStep={step}
-                                isMarketingLocked={isMarketingLocked}
+                                totalSteps={steps.length}
+                                isPameran={isPameran}
                                 isKegiatan={isKegiatan}
                                 isParkir={isParkir}
                                 isCustomer={isCustomer}
                                 nomorHint={nomorHint}
                                 kegiatanMeta={kegiatanMeta}
+                                approvalPath={approvalPath}
                             />
                         </div>
                     </div>
@@ -1347,13 +1594,13 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                     <ConfirmRow label="Kategori" value={categoryLabel} />
                     <ConfirmRow label="Lokasi" value={locationDetail} />
                     {isKegiatan && <ConfirmRow label="Kegiatan" value={kegiatanMeta ? `${kegiatanMeta.label} — ${data.event_name}` : null} />}
-                     <ConfirmRow label="Nomor" value={isMarketingLocked ? 'Otomatis (E&P)' : (isKegiatan || isParkir || isCustomer) ? `Otomatis (${nomorHint})` : 'Otomatis saat diajukan'} />
+                    <ConfirmRow label="Nomor" value={isPameran ? 'Otomatis (E&P)' : (isKegiatan || isParkir || isCustomer) ? `Otomatis (${nomorHint})` : 'Otomatis saat diajukan'} />
                     {isCustomer ? (
                         <>
                             <ConfirmRow label="Perusahaan" value={data.customer_company_name} />
                             <ConfirmRow label="PIC" value={data.customer_pic_name} />
                             <ConfirmRow label="Keterangan Tagihan" value={data.customer_billing_description} />
-                            <ConfirmRow label="Nominal di luar PPN" value={data.customer_amount} />
+                            <ConfirmRow label="Nominal di luar PPN" value={formatCurrencyIDR(data.customer_amount)} />
                         </>
                     ) : isParkir ? (
                         <>
@@ -1368,39 +1615,27 @@ export default function Create({ tenants, departments, isMarketingLocked = false
                         <>
                             <ConfirmRow label="Jadwal" value={formatDateRange(data.work_start_date, data.work_end_date)} />
                             <ConfirmRow label="Jam" value={formatTimeRange(data.work_start_time, data.work_end_time)} />
-                            {!isMarketingLocked && !isKegiatan && <ConfirmRow label="Pekerja" value={workerCount > 0 ? `${workerCount} orang` : null} />}
+                            {!isPameran && !isKegiatan && <ConfirmRow label="Pekerja" value={workerCount > 0 ? `${workerCount} orang` : null} />}
                             {!isKegiatan && <ConfirmRow label="Barang" value={goodNames.length > 0 ? `${goodNames.length} item` : null} />}
-                            {!isMarketingLocked && !isKegiatan && data.needs_manager_approval && <ConfirmRow label="Manager Tenant" value="Butuh persetujuan" />}
+                            {!isPameran && !isKegiatan && data.needs_manager_approval && <ConfirmRow label="Manager Tenant" value="Butuh persetujuan" />}
                             {isKegiatan && <ConfirmRow label="Area" value={data.event_area || null} />}
                             {isKegiatan && <ConfirmRow label="Penanggung Jawab" value={data.pic_name || null} />}
                         </>
                     )}
-                    <ConfirmRow
-                        label="Alur Persetujuan"
-                        value={(isMarketingLocked
-                            ? ['Marketing', 'Keuangan', 'Building Service', 'Security']
-                            : isCustomer
-                            ? ['Tenancy']
-                            : isParkir
-                            ? ['Supervisor Tenant', 'Manager Cabang']
-                            : isKegiatan
-                            ? ['Tenancy', 'Manager Tenant']
-                            : ['Tenancy', ...(data.needs_manager_approval ? ['Manager Tenant'] : []), 'Building Service', 'Security']
-                        ).join(' → ')}
-                    />
+                    <ConfirmRow label="Alur Persetujuan" value={approvalPath} />
                 </ConfirmModal>
             </div>
         </>
     );
 }
 
-function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLocked = false, isKegiatan = false, isParkir = false, isCustomer = false, nomorHint = 'Otomatis', kegiatanMeta = null }) {
+function LiveSummary({ data, locationType, tenants, currentStep, totalSteps = 5, isPameran = false, isKegiatan = false, isParkir = false, isCustomer = false, nomorHint = 'Otomatis', kegiatanMeta = null, approvalPath = '' }) {
     const selected = tenants.find((t) => t.id == data.tenant_id) ?? null;
     const tenantName = selected?.name ?? null;
     const tenantUnit = selected
         ? [selected.floor, selected.block, selected.unit_number].filter(Boolean).join(' / ') || null
         : null;
-    const locationLabel = isMarketingLocked
+    const locationLabel = isPameran
         ? [tenantName, data.stand_name].filter(Boolean).join(' — ') || null
         : (isKegiatan || isParkir || isCustomer)
         ? [tenantName, tenantUnit].filter(Boolean).join(' — ') || null
@@ -1410,25 +1645,28 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
 
     const activityCount = data.activity_types.length;
     const workerCount = parseInt(data.worker_count, 10) || 0;
-    const goodsCount = isMarketingLocked
+    const goodsCount = isPameran
         ? [...data.goods_light, ...data.goods_heavy].filter((g) => g.description).length
         : data.goods.filter((g) => g.description).length;
     const deptCount = data.accompanying_department_ids.length;
+    const customerAmountFormatted = formatCurrencyIDR(data.customer_amount);
 
     return (
-        <div className="rounded-xl border border-[#E2E5EA] bg-white p-4">
-            <div className="mb-4 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-gray-900">Ringkasan Pengajuan</h2>
-                <Badge color="blue" size="sm">Langkah {currentStep}</Badge>
+        <div className="surface-card rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
+                <h2 className="text-sm font-semibold text-slate-900">Ringkasan Pengajuan</h2>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                    Langkah {currentStep}/{totalSteps}
+                </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 px-4 py-3.5">
                 <SummaryItem
                     label="Kategori"
-                    value={isMarketingLocked ? 'Pameran / Open Counter' : isKegiatan ? 'Kegiatan' : isParkir ? 'Parkir' : isCustomer ? 'Customer Isi Form' : locationType === 'tenant' ? 'Tenant' : 'Vendor'}
+                    value={isPameran ? 'Pameran / Open Counter' : isKegiatan ? 'Kegiatan' : isParkir ? 'Parkir' : isCustomer ? 'Customer Isi Form' : locationType === 'tenant' ? 'Tenant' : 'Vendor'}
                     filled
                 />
-                <SummaryItem label={isMarketingLocked ? 'Tenant / Stand' : (isKegiatan || isParkir || isCustomer) ? 'Tenant / Unit' : 'Lokasi/Nama'} value={locationLabel} filled={!!locationLabel} />
+                <SummaryItem label={isPameran ? 'Tenant / Stand' : (isKegiatan || isParkir || isCustomer) ? 'Tenant / Unit' : 'Lokasi / Nama'} value={locationLabel} filled={!!locationLabel} />
                 {isKegiatan && (
                     <SummaryItem
                         label="Jenis"
@@ -1438,12 +1676,12 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
                 )}
                 <SummaryItem
                     label="Nomor Surat"
-                    value={isMarketingLocked ? 'Otomatis (E&P)' : (isKegiatan || isParkir || isCustomer) ? `Otomatis (${nomorHint})` : 'Otomatis'}
+                    value={isPameran ? 'Otomatis (E&P)' : (isKegiatan || isParkir || isCustomer) ? `Otomatis (${nomorHint})` : 'Otomatis'}
                     filled
                 />
                 {isParkir && (
                     <>
-                        <SummaryItem label="NOPOL" value={data.vehicle_plate?.trim() || null} filled={!!data.vehicle_plate?.trim()} />
+                        <SummaryItem label="NOPOL" value={data.vehicle_plate?.trim() || null} filled={!!data.vehicle_plate?.trim()} mono />
                         <SummaryItem
                             label="Kendaraan"
                             value={data.vehicle_type === 'motor' ? 'Motor (R2)' : data.vehicle_type === 'mobil' ? 'Mobil (R4)' : null}
@@ -1452,18 +1690,17 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
                         />
                         <SummaryItem label="Pemohon" value={data.applicant_name?.trim() || null} filled={!!data.applicant_name?.trim()} dim={currentStep < 2} />
                         <SummaryItem label="Jabatan" value={data.applicant_position?.trim() || null} filled={!!data.applicant_position?.trim()} dim={currentStep < 2} />
-                        <SummaryItem label="Approval" value="Supervisor Tenant › Manager Cabang" filled />
                     </>
                 )}
                 {isCustomer && (
                     <>
                         <SummaryItem label="Perusahaan" value={data.customer_company_name} filled={!!data.customer_company_name} dim={currentStep < 1} />
                         <SummaryItem label="PIC" value={data.customer_pic_name} filled={!!data.customer_pic_name} dim={currentStep < 2} />
+                        <SummaryItem label="Nominal" value={customerAmountFormatted} filled={!!customerAmountFormatted} dim={currentStep < 2} mono />
                         <SummaryItem label="Tanggal" value={data.customer_request_date} filled={!!data.customer_request_date} dim={currentStep < 2} />
-                        <SummaryItem label="Approval" value="Tenancy" filled />
                     </>
                 )}
-                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && (
+                {!isPameran && !isKegiatan && !isParkir && !isCustomer && (
                     <SummaryItem
                         label="Jenis Kegiatan"
                         value={activityCount > 0 ? `${activityCount} dipilih` : null}
@@ -1473,13 +1710,13 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
                 )}
                 {!isParkir && !isCustomer && (
                     <SummaryItem
-                        label={isMarketingLocked ? 'Periode' : 'Jadwal'}
+                        label={isPameran ? 'Periode' : 'Jadwal'}
                         value={data.work_start_date ? formatDateRange(data.work_start_date, data.work_end_date || '') : null}
                         filled={!!data.work_start_date}
                         dim={currentStep < 2}
                     />
                 )}
-                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && (
+                {!isPameran && !isKegiatan && !isParkir && !isCustomer && (
                     <SummaryItem
                         label="Pekerja"
                         value={workerCount > 0 ? `${workerCount} orang` : null}
@@ -1488,12 +1725,12 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
                     />
                 )}
                 {!isKegiatan && !isParkir && !isCustomer && (
-                <SummaryItem
-                    label="Barang"
-                    value={goodsCount > 0 ? `${goodsCount} item` : null}
-                    filled={goodsCount > 0}
-                    dim={currentStep < 3}
-                />
+                    <SummaryItem
+                        label="Barang"
+                        value={goodsCount > 0 ? `${goodsCount} item` : null}
+                        filled={goodsCount > 0}
+                        dim={currentStep < 3}
+                    />
                 )}
                 {isKegiatan && (
                     <SummaryItem
@@ -1503,55 +1740,47 @@ function LiveSummary({ data, locationType, tenants, currentStep, isMarketingLock
                         dim={currentStep < 2}
                     />
                 )}
-                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && (
-                    <SummaryItem
-                        label="Pendampingan"
-                        value={deptCount > 0 ? `${deptCount} departemen` : 'Tidak ada'}
-                        filled
-                        dim={currentStep < 4}
-                    />
+                {!isPameran && !isKegiatan && !isParkir && !isCustomer && (
+                    <>
+                        <SummaryItem
+                            label="Pendampingan"
+                            value={deptCount > 0 ? `${deptCount} departemen` : 'Tidak ada'}
+                            filled
+                            dim={currentStep < 4}
+                        />
+                        <SummaryItem
+                            label="Manager Tenant"
+                            value={data.needs_manager_approval ? 'Ya, butuh persetujuan' : 'Tidak perlu'}
+                            filled={!!data.needs_manager_approval}
+                            dim={currentStep < 4}
+                        />
+                    </>
                 )}
-                {!isMarketingLocked && !isKegiatan && !isParkir && !isCustomer && (
-                    <SummaryItem
-                        label="Manager Tenant"
-                        value={data.needs_manager_approval ? 'Ya, butuh persetujuan' : 'Tidak perlu'}
-                        filled={!!data.needs_manager_approval}
-                        dim={currentStep < 4}
-                    />
-                )}
-                {isKegiatan && (
-                    <SummaryItem
-                        label="Approval"
-                        value="Tenancy › Manager Tenant"
-                        filled
-                    />
-                )}
+                <SummaryItem label="Approval" value={approvalPath} filled />
             </div>
 
-            <div className="mt-4 border-t border-[#E2E5EA] pt-3">
-                <p className="text-[11px] leading-relaxed text-gray-500">
-                    Panel ini otomatis terisi sesuai data yang kamu masukkan di tiap langkah.
+            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">
+                <p className="text-[11px] leading-relaxed text-slate-500">
+                    Panel ini diperbarui otomatis mengikuti data yang Anda masukkan di setiap langkah.
                 </p>
             </div>
         </div>
     );
 }
 
-function SummaryItem({ label, value, filled, dim = false }) {
+function SummaryItem({ label, value, filled, dim = false, mono = false }) {
     return (
-        <div className="flex items-start justify-between gap-3">
-            <span className="flex shrink-0 items-center gap-1.5 text-xs text-gray-500">
+        <div className={`flex items-start justify-between gap-3 transition-opacity ${!filled && dim ? 'opacity-55' : ''}`}>
+            <span className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
                 <span
                     aria-hidden="true"
-                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full transition-colors ${filled ? 'bg-[#0F1E36]/10 text-[#0F1E36]' : 'bg-gray-100 text-transparent'}`}
+                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full transition-colors ${filled ? 'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200' : 'bg-slate-100 text-transparent'}`}
                 >
-                    <svg className="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
+                    <IconCheck className="h-2.5 w-2.5" />
                 </span>
                 {label}
             </span>
-            <span className={`text-right text-xs ${filled ? 'font-medium text-gray-900' : 'text-gray-400 italic'}`}>
+            <span className={`text-right text-xs ${mono ? 'font-mono tabular-nums' : ''} ${filled ? 'font-medium text-slate-900' : 'text-slate-400 italic'}`}>
                 {value || 'Belum diisi'}
             </span>
         </div>
@@ -1585,6 +1814,15 @@ const ERROR_STEP_PARKIR = {
     request_date: 2, pic_name: 2, applicant_name: 2, applicant_position: 2,
 };
 
+const ERROR_STEP_CUSTOMER = {
+    tenant_id: 1, customer_company_name: 1, customer_invoice_address: 1,
+    customer_company_phone: 1, customer_tenant_relation: 1,
+    customer_npwp_number: 1, customer_npwp_name: 1, customer_npwp_address: 1,
+    customer_pic_name: 2, customer_pic_position: 2, customer_pic_ktp: 2,
+    customer_pic_phone: 2, customer_pic_email: 2, customer_billing_description: 2,
+    customer_amount: 2, customer_city: 2, customer_request_date: 2, customer_notes: 2,
+};
+
 const ERROR_LABEL = {
     tenant_id: 'Tenant', store_name_snapshot: 'Nama lokasi', contractor_company: 'Perusahaan vendor',
     contractor_pic: 'PJ vendor', contractor_address: 'Alamat vendor', contractor_phone: 'Telp vendor',
@@ -1599,9 +1837,16 @@ const ERROR_LABEL = {
     kegiatan_type: 'Jenis kegiatan', event_name: 'Nama kegiatan', event_area: 'Area event',
     vehicle_plate: 'NOPOL', vehicle_type: 'Jenis kendaraan', request_date: 'Tanggal pengajuan',
     applicant_name: 'Nama pemohon', applicant_position: 'Jabatan pemohon',
+    customer_company_name: 'Nama perusahaan', customer_invoice_address: 'Alamat invoice',
+    customer_company_phone: 'Telepon perusahaan', customer_tenant_relation: 'Hubungan tenant',
+    customer_npwp_number: 'No. NPWP', customer_npwp_name: 'Nama di NPWP', customer_npwp_address: 'Alamat NPWP',
+    customer_pic_name: 'Nama PIC', customer_pic_position: 'Jabatan PIC', customer_pic_ktp: 'No. KTP PIC',
+    customer_pic_phone: 'Telepon PIC', customer_pic_email: 'E-mail PIC',
+    customer_billing_description: 'Keterangan tagihan', customer_amount: 'Nominal tagihan',
+    customer_city: 'Kota', customer_request_date: 'Tanggal pengajuan', customer_notes: 'Catatan customer',
 };
 
-function ErrorSummary({ errors, onJump, isMarketingLocked, isKegiatan = false, isParkir = false }) {
+function ErrorSummary({ errors, onJump, isMarketingLocked, isKegiatan = false, isParkir = false, isCustomer = false }) {
     const boxRef = useRef(null);
 
     useEffect(() => {
@@ -1609,7 +1854,15 @@ function ErrorSummary({ errors, onJump, isMarketingLocked, isKegiatan = false, i
         boxRef.current?.scrollIntoView({ block: 'nearest' });
     }, []);
 
-    const map = isMarketingLocked ? ERROR_STEP_PAMERAN : isKegiatan ? ERROR_STEP_KEGIATAN : isParkir ? ERROR_STEP_PARKIR : ERROR_STEP_UMUM;
+    const map = isMarketingLocked
+        ? ERROR_STEP_PAMERAN
+        : isKegiatan
+        ? ERROR_STEP_KEGIATAN
+        : isParkir
+        ? ERROR_STEP_PARKIR
+        : isCustomer
+        ? ERROR_STEP_CUSTOMER
+        : ERROR_STEP_UMUM;
     const entries = Object.entries(errors);
 
     return (
@@ -1618,40 +1871,43 @@ function ErrorSummary({ errors, onJump, isMarketingLocked, isKegiatan = false, i
             tabIndex={-1}
             role="alert"
             aria-label="Ringkasan kesalahan input"
-            className="bg-red-50 border border-red-200 text-red-700 text-sm p-3.5 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-red-200"
+            className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200"
         >
-            <p className="font-medium mb-1">Ada {entries.length} kesalahan input — ketuk untuk melompat:</p>
-            <ul className="list-disc list-inside space-y-0.5">
-                {entries.map(([key, message]) => {
-                    const base = key.split('.')[0];
-                    const step = map[base] ?? null;
-                    const label = ERROR_LABEL[base] ?? base;
-                    return (
-                        <li key={key}>
-                            {step ? (
-                                <button
-                                    type="button"
-                                    onClick={() => onJump(step)}
-                                    className="underline underline-offset-2 hover:text-red-900 focus-visible:outline-2 focus-visible:outline-red-400 rounded"
-                                >
-                                    {label} (langkah {step}): {message}
-                                </button>
-                            ) : (
-                                <span>{label}: {message}</span>
-                            )}
-                        </li>
-                    );
-                })}
-            </ul>
+            <IconAlert className="h-5 w-5 shrink-0 text-red-600 mt-0.5" aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+                <p className="font-semibold text-red-900 mb-1">Ada {entries.length} kesalahan input — ketuk untuk melompat:</p>
+                <ul className="list-disc list-inside space-y-0.5">
+                    {entries.map(([key, message]) => {
+                        const base = key.split('.')[0];
+                        const step = map[base] ?? null;
+                        const label = ERROR_LABEL[base] ?? base;
+                        return (
+                            <li key={key}>
+                                {step ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => onJump(step)}
+                                        className="underline underline-offset-2 hover:text-red-950 focus-visible:outline-2 focus-visible:outline-red-400 rounded text-left"
+                                    >
+                                        {label} (langkah {step}): {message}
+                                    </button>
+                                ) : (
+                                    <span>{label}: {message}</span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
         </div>
     );
 }
 
 function ReviewRow({ label, value, className = '' }) {
     return (
-        <div className={`flex flex-col gap-1 border-b border-gray-50 pb-3 ${className}`}>
-            <dt className="text-xs text-gray-500">{label}</dt>
-            <dd className="text-gray-900 font-medium break-words">{value || '—'}</dd>
+        <div className={`flex flex-col gap-1 border-b border-slate-100 pb-3 ${className}`}>
+            <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</dt>
+            <dd className="text-sm font-medium text-slate-900 break-words">{value || '—'}</dd>
         </div>
     );
 }
@@ -1661,11 +1917,9 @@ function UbahButton({ step, onJump }) {
         <button
             type="button"
             onClick={() => onJump(step)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#0F1E36] bg-[#0F1E36]/5 hover:bg-[#0F1E36]/10 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
         >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-            </svg>
+            <IconEdit className="w-3.5 h-3.5" aria-hidden="true" />
             Ubah
         </button>
     );

@@ -14,9 +14,11 @@ class TenantScopeService
 {
     private array $memo = [];
 
+    private ?bool $tableReady = null;
+
     public function ready(): bool
     {
-        return Schema::hasTable('master_scopes');
+        return $this->tableReady ??= Schema::hasTable('master_scopes');
     }
 
     public function scopesFor(User $user): Collection

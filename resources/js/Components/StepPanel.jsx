@@ -5,12 +5,12 @@ export default function StepPanel({ children, stepKey }) {
 
     useEffect(() => {
         setShow(false);
-        const t = setTimeout(() => setShow(true), 20);
+        const t = setTimeout(() => setShow(true), 16);
         return () => clearTimeout(t);
     }, [stepKey]);
 
     return (
-        <div className={`transition-all duration-300 ease-out motion-reduce:transition-none ${show ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0 motion-reduce:translate-y-0'}`}>
+        <div className={`transition-all duration-200 ease-out motion-reduce:transition-none ${show ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0 motion-reduce:translate-y-0'}`}>
             {children}
         </div>
     );

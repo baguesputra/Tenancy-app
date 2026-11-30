@@ -9,6 +9,7 @@ use App\Models\PermitRequest;
 use App\Models\ScannableCode;
 use App\Models\StaticDocument;
 use App\Models\Tenant;
+use App\Models\TenantCategory;
 use App\Models\User;
 use App\Services\DepartmentResolver;
 use App\Services\PermitRequestService;
@@ -108,24 +109,35 @@ class PermitRequestController extends Controller
 
     private const KEGIATAN_TYPES = ['event', 'meeting_internal', 'stock_opname'];
 
-    public function index(Request $request)
+    /**
+     * Flag otoritas approval berdasarkan departemen, jabatan, dan role user login.
+     * Dipakai bersama di index (`my_turn` & filter `?my_turn=1`) dan detail `show()`.
+     */
+    private function userApprovalFlags(User $user): array
     {
-        $user = $request->user();
-        $isMarketing = $this->visibility->isMarketingLocked($user);
-        $hiddenCategories = $this->visibility->hiddenCategories($user);
-        $base = $this->filteredBaseQuery($request, $user);
-
-        $filtered = (clone $base)->when($request->status, fn ($q) => $q->where('status', $request->status));
-        $summaryQuery = $this->applyCategory(clone $base, $isMarketing ? 'pameran' : $request->category);
-        $total = (clone $base)->count();
-        $filteredTotal = (clone $summaryQuery)->count();
-        $statusCounts = (clone $summaryQuery)->reorder()->toBase()
-            ->selectRaw('status, count(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
-
+        $user->loadMissing(['department:id,name', 'position:id,name']);
+        $deptName = strtolower($user->department?->name ?? '');
+        $posName = strtolower($user->position?->name ?? '');
         $isManager = $user->hasRole('manager');
-        $currentApproval = fn ($query) => $query
+
+        return [
+            'is_manager' => $isManager,
+            'can_approve_marketing' => $deptName === 'marketing' && $posName === 'manager' && $isManager,
+            'can_approve_tenant_manager' => $deptName === 'tenancy' && $isManager,
+        ];
+    }
+
+    /**
+     * Saring query permohonan yang langkah pending aktifnya (order terkecil)
+     * memang menjadi giliran user yang sedang login.
+     */
+    private function applyMyTurnFilter(Builder $query, User $user, array $flags): Builder
+    {
+        if (! $flags['is_manager'] && ! $user->department_id) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $currentApproval = fn ($q) => $q
             ->where('approvals.status', 'pending')
             ->whereNotExists(fn ($previous) => $previous
                 ->selectRaw('1')
@@ -135,20 +147,77 @@ class PermitRequestController extends Controller
                 ->where('previous_approvals.status', 'pending')
                 ->whereColumn('previous_approvals.order', '<', 'approvals.order'));
 
-        $myTurnQuery = (clone $summaryQuery)->where('status', 'pending')->where(function ($query) use ($currentApproval, $user, $isManager) {
-            if ($isManager) {
-                $query->where(function ($branch) use ($currentApproval, $user) {
+        return $query->where('status', 'pending')->where(function ($outer) use ($currentApproval, $user, $flags) {
+            if ($flags['is_manager']) {
+                $outer->where(function ($branch) use ($currentApproval, $user) {
                     $branch->where('permit_requests.branch_id', $user->branch_id)
                         ->whereHas('approvals', fn ($approval) => $currentApproval($approval)->where('step_key', 'branch_manager'));
                 });
             }
 
-            $query->orWhere(fn ($department) => $department->whereHas('approvals', fn ($approval) => $currentApproval($approval)
-                ->where('step_key', '!=', 'branch_manager')
-                ->where('department_id', $user->department_id)));
-        });
+            if ($user->department_id) {
+                $outer->orWhere(fn ($department) => $department->whereHas('approvals', function ($approval) use ($currentApproval, $user, $flags) {
+                    $currentApproval($approval)->where('department_id', $user->department_id);
 
-        $myTurnCount = $myTurnQuery->count();
+                    $excluded = ['branch_manager'];
+                    if (! $flags['can_approve_marketing']) {
+                        $excluded[] = 'marketing';
+                    }
+                    if (! $flags['can_approve_tenant_manager']) {
+                        $excluded[] = 'tenant_manager';
+                    }
+
+                    $approval->whereNotIn('step_key', $excluded);
+                }));
+            }
+        });
+    }
+
+    private function isStepMyTurn($currentStep, PermitRequest $permit, User $user, array $flags): bool
+    {
+        if (! $currentStep) {
+            return false;
+        }
+
+        if ($currentStep->step_key === 'branch_manager') {
+            return $flags['is_manager'] && (int) $permit->branch_id === (int) $user->branch_id;
+        }
+
+        if (! $user->department_id || (int) $currentStep->department_id !== (int) $user->department_id) {
+            return false;
+        }
+
+        if ($currentStep->step_key === 'marketing') {
+            return $flags['can_approve_marketing'];
+        }
+
+        if ($currentStep->step_key === 'tenant_manager') {
+            return $flags['can_approve_tenant_manager'];
+        }
+
+        return true;
+    }
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $flags = $this->userApprovalFlags($user);
+        $isMarketing = $this->visibility->isMarketingLocked($user);
+        $hiddenCategories = $this->visibility->hiddenCategories($user);
+        $base = $this->filteredBaseQuery($request, $user);
+
+        $filtered = (clone $base)
+            ->when($request->status, fn ($q) => $q->where('status', $request->status))
+            ->when($request->boolean('my_turn'), fn ($q) => $this->applyMyTurnFilter($q, $user, $flags));
+        $summaryQuery = $this->applyCategory(clone $base, $isMarketing ? 'pameran' : $request->category);
+        $total = (clone $base)->count();
+        $filteredTotal = (clone $summaryQuery)->count();
+        $statusCounts = (clone $summaryQuery)->reorder()->toBase()
+            ->selectRaw('status, count(*) as aggregate')
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $myTurnCount = $this->applyMyTurnFilter(clone $summaryQuery, $user, $flags)->count();
 
         if ($isMarketing) {
             $summary = [
@@ -191,18 +260,13 @@ class PermitRequestController extends Controller
 
         $permits = $this->applyCategory($filtered, $isMarketing ? 'pameran' : $request->category)->paginate(15)->withQueryString();
 
-        $userDepartmentId = $user->department_id;
         $marketingIds = Role::where('name', 'marketing')->first()?->users()->pluck('users.id')->all() ?? [];
 
-        $permits->getCollection()->transform(function (PermitRequest $permit) use ($user, $userDepartmentId, $isManager, $marketingIds) {
+        $permits->getCollection()->transform(function (PermitRequest $permit) use ($user, $flags, $marketingIds) {
             $currentStep = $permit->approvals->firstWhere('status', 'pending');
-            $isBranchManagerTurn = $currentStep?->step_key === 'branch_manager'
-                && $isManager
-                && $permit->branch_id === $user->branch_id;
 
             $permit->current_step_label = $currentStep?->label;
-            $permit->is_my_turn = $currentStep && ($isBranchManagerTurn
-                || ($currentStep->step_key !== 'branch_manager' && $currentStep->department_id === $userDepartmentId));
+            $permit->is_my_turn = $this->isStepMyTurn($currentStep, $permit, $user, $flags);
             $permit->step_progress = $permit->approvals->map(fn ($a) => [
                 'status' => $a->status,
                 'label' => $a->label,
@@ -219,7 +283,7 @@ class PermitRequestController extends Controller
         return Inertia::render('PermitRequests/Index', [
             'permits' => $permits,
             'filters' => array_merge(
-                $request->only(['status', 'category', 'activity_type', 'search', 'date_from', 'date_to']),
+                $request->only(['status', 'category', 'activity_type', 'search', 'date_from', 'date_to', 'my_turn']),
                 $isMarketing ? ['category' => 'pameran'] : []
             ),
             'activityTypes' => collect(self::ACTIVITY_TYPES)
@@ -364,30 +428,107 @@ class PermitRequestController extends Controller
         }
         $mode = $isMarketing ? 'pameran' : (in_array($rawMode, $allowedModes, true) ? $rawMode : 'kerja');
         $isExhibition = $mode === 'pameran';
-        $isKegiatan = $mode === 'kegiatan';
-        $isParkir = $mode === 'parkir';
-        $isCustomerForm = $mode === 'customer';
 
-        $viewable = $this->tenantScope->viewableCategoryIds($user);
+        $branchScoped = $user->branch_id && ! $user->canViewAllBranches();
+        $mapTenant = fn (Tenant $t) => [
+            'id' => $t->id,
+            'name' => $t->name,
+            'floor' => $t->activeTenancy?->unit?->floor,
+            'block' => $t->activeTenancy?->unit?->block,
+            'unit_number' => $t->activeTenancy?->unit?->unit_number,
+        ];
 
-        $tenants = Tenant::where('is_active', true)
-            ->when($user->branch_id && ! $user->canViewAllBranches(), fn ($q) => $q->where('branch_id', $user->branch_id))
-            ->when(! $isCustomerForm, fn ($q) => $q->whereHas('activeTenancy'))
-            ->when($isExhibition, fn ($q) => $q->whereHas('tenantCategory', fn ($c) => $c->where('name', 'Open Counter')))
-            ->when(! $isExhibition && $viewable !== null, fn ($q) => $q->whereIn('tenant_category_id', $viewable))
-            ->with(['activeTenancy.unit'])
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn ($t) => [
-                'id' => $t->id,
-                'name' => $t->name,
-                'floor' => $t->activeTenancy?->unit?->floor,
-                'block' => $t->activeTenancy?->unit?->block,
-                'unit_number' => $t->activeTenancy?->unit?->unit_number,
-            ])->values();
+        if ($isMarketing) {
+            $tenants = Tenant::where('is_active', true)
+                ->when($branchScoped, fn ($q) => $q->where('branch_id', $user->branch_id))
+                ->whereHas('activeTenancy')
+                ->whereHas('tenantCategory', fn ($c) => $c->where('name', 'Open Counter'))
+                ->with([
+                    'activeTenancy:id,tenant_id,unit_id',
+                    'activeTenancy.unit:id,floor,block,unit_number',
+                ])
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map($mapTenant)
+                ->values();
+
+            $tenantPools = null;
+        } else {
+            $viewable = $this->tenantScope->viewableCategoryIds($user);
+            $openCounterCategoryId = $canCreatePameran
+                ? TenantCategory::where('name', 'Open Counter')->value('id')
+                : null;
+
+            $allowedCategoryIds = $viewable;
+            if ($viewable !== null && $openCounterCategoryId) {
+                $allowedCategoryIds = $viewable->concat([$openCounterCategoryId])->unique()->values();
+            }
+
+            $allTenants = Tenant::where('is_active', true)
+                ->when($branchScoped, fn ($q) => $q->where('branch_id', $user->branch_id))
+                ->when($allowedCategoryIds !== null, fn ($q) => $q->whereIn('tenant_category_id', $allowedCategoryIds))
+                ->with([
+                    'activeTenancy:id,tenant_id,unit_id',
+                    'activeTenancy.unit:id,floor,block,unit_number',
+                ])
+                ->orderBy('name')
+                ->get(['id', 'name', 'tenant_category_id']);
+
+            $inViewable = fn (Tenant $t) => $viewable === null || $viewable->contains($t->tenant_category_id);
+
+            $activeTenants = $allTenants
+                ->filter(fn (Tenant $t) => $t->activeTenancy !== null && $inViewable($t))
+                ->map($mapTenant)
+                ->values();
+
+            $extraCustomerTenants = $allTenants
+                ->filter(fn (Tenant $t) => $t->activeTenancy === null && $inViewable($t))
+                ->map($mapTenant)
+                ->values();
+
+            $customerTenants = $allTenants
+                ->filter($inViewable)
+                ->map($mapTenant)
+                ->values();
+
+            $pameranTenants = ($canCreatePameran && $openCounterCategoryId)
+                ? $allTenants
+                    ->filter(fn (Tenant $t) => $t->activeTenancy !== null && (int) $t->tenant_category_id === (int) $openCounterCategoryId)
+                    ->map($mapTenant)
+                    ->values()
+                : collect();
+
+            $tenants = match ($mode) {
+                'pameran' => $pameranTenants,
+                'customer' => $customerTenants,
+                default => $activeTenants,
+            };
+
+            $tenantPools = match ($mode) {
+                'pameran' => [
+                    'active' => $activeTenants,
+                    'extraCustomer' => $extraCustomerTenants,
+                    'inactiveCustomerIds' => [],
+                    'pameran' => null,
+                ],
+                'customer' => [
+                    'active' => null,
+                    'extraCustomer' => [],
+                    'inactiveCustomerIds' => $extraCustomerTenants->pluck('id')->all(),
+                    'pameran' => $canCreatePameran ? $pameranTenants : [],
+                ],
+                default => [
+                    'active' => null,
+                    'extraCustomer' => $extraCustomerTenants,
+                    'inactiveCustomerIds' => [],
+                    'pameran' => $canCreatePameran ? $pameranTenants : [],
+                ],
+            };
+        }
 
         return Inertia::render('PermitRequests/Create', [
             'tenants' => $tenants,
+            'tenantPools' => $tenantPools,
             'departments' => $this->departments->optionsForUser($user),
             'isMarketingLocked' => $isExhibition,
             'formMode' => $mode,
@@ -474,14 +615,11 @@ class PermitRequestController extends Controller
 
         $permitRequest->load(['tenant', 'requestedBy', 'workers', 'goods', 'ktpPhotos', 'accompanyingDepartments', 'approvals.department', 'approvals.approvedBy', 'revisions.revisedBy']);
         $permitRequest->revisions->each(fn ($revision) => $revision->revised_by_name = $revision->revisedBy?->name ?? '—');
-        $user->loadMissing(['department:id,name', 'position:id,name']);
+        $flags = $this->userApprovalFlags($user);
         $permitRequest->currentUserDepartmentId = $user->department_id;
-        $permitRequest->can_approve_marketing = strtolower($user->department?->name ?? '') === 'marketing'
-            && strtolower($user->position?->name ?? '') === 'manager'
-            && $user->hasRole('manager');
-        $permitRequest->can_approve_tenant_manager = strtolower($user->department?->name ?? '') === 'tenancy'
-            && $user->hasRole('manager');
-        $permitRequest->can_approve_branch_manager = $user->hasRole('manager')
+        $permitRequest->can_approve_marketing = $flags['can_approve_marketing'];
+        $permitRequest->can_approve_tenant_manager = $flags['can_approve_tenant_manager'];
+        $permitRequest->can_approve_branch_manager = $flags['is_manager']
             && $permitRequest->branch_id === $user->branch_id;
 
         $requestedBy = $permitRequest->requestedBy;

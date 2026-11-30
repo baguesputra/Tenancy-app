@@ -1,11 +1,22 @@
-export default function StepIndicator({ steps, currentStep, onSelect = null }) {
+import { IconCheck } from '@/Components/Icons';
+
+export default function StepIndicator({ steps, currentStep, onSelect = null, hint = null }) {
     return (
-        <div className="mb-6">
+        <div className="surface-card rounded-xl px-4 py-3.5 sm:px-5 sm:py-4 mb-5">
             <p className="sr-only" aria-live="polite">
                 Langkah {currentStep} dari {steps.length}: {steps[currentStep - 1]}
             </p>
 
-            <ol aria-label="Langkah pengisian" className="flex items-center">
+            <div className="mb-2.5 flex items-center justify-between gap-2 sm:hidden">
+                <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-500">
+                    Langkah {currentStep}/{steps.length}
+                </span>
+                <span className="truncate text-xs font-semibold text-slate-900">
+                    {steps[currentStep - 1]}
+                </span>
+            </div>
+
+            <ol aria-label="Langkah pengisian" className="flex items-start">
                 {steps.map((label, idx) => {
                     const stepNum = idx + 1;
                     const isCompleted = stepNum < currentStep;
@@ -14,18 +25,16 @@ export default function StepIndicator({ steps, currentStep, onSelect = null }) {
 
                     const badge = (
                         <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-200 motion-reduce:transition-none ${
+                            className={`flex h-8 w-8 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-colors duration-200 motion-reduce:transition-none ${
                                 isActive
                                     ? 'bg-[#0F1E36] text-white ring-4 ring-[#0F1E36]/10'
                                     : isCompleted
-                                    ? 'bg-white text-[#0F1E36] ring-1 ring-inset ring-[#0F1E36]/40'
-                                    : 'bg-gray-100 text-gray-400'
+                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                                    : 'bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-200'
                             }`}
                         >
                             {isCompleted ? (
-                                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3} aria-hidden="true">
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                </svg>
+                                <IconCheck className="h-3.5 w-3.5" aria-hidden="true" />
                             ) : (
                                 stepNum
                             )}
@@ -33,13 +42,21 @@ export default function StepIndicator({ steps, currentStep, onSelect = null }) {
                     );
 
                     const caption = (
-                        <span className={`mt-1.5 hidden whitespace-nowrap text-[11px] sm:block ${isActive ? 'font-semibold text-gray-900' : 'text-gray-400'}`}>
+                        <span
+                            className={`mt-1.5 hidden whitespace-nowrap text-[11px] sm:block ${
+                                isActive
+                                    ? 'font-semibold text-slate-900'
+                                    : isCompleted
+                                    ? 'font-medium text-slate-700'
+                                    : 'text-slate-400'
+                            }`}
+                        >
                             {label}
                         </span>
                     );
 
                     return (
-                        <li key={label} className={`flex items-center ${idx < steps.length - 1 ? 'flex-1' : ''}`}>
+                        <li key={label} className={`flex items-start ${idx < steps.length - 1 ? 'flex-1' : ''}`}>
                             {clickable ? (
                                 <button
                                     type="button"
@@ -59,8 +76,8 @@ export default function StepIndicator({ steps, currentStep, onSelect = null }) {
                             {idx < steps.length - 1 && (
                                 <div
                                     aria-hidden="true"
-                                    className={`mx-2 h-0.5 flex-1 transition-colors duration-300 motion-reduce:transition-none ${
-                                        isCompleted ? 'bg-[#0F1E36]/40' : 'bg-gray-200'
+                                    className={`mt-4 mx-2 h-0.5 flex-1 transition-colors duration-300 motion-reduce:transition-none ${
+                                        isCompleted ? 'bg-emerald-400/70' : 'bg-slate-200'
                                     }`}
                                 />
                             )}
@@ -68,6 +85,12 @@ export default function StepIndicator({ steps, currentStep, onSelect = null }) {
                     );
                 })}
             </ol>
+
+            {hint && (
+                <p className="mt-3 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+                    {hint}
+                </p>
+            )}
         </div>
     );
 }
