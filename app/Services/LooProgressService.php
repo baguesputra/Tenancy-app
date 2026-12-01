@@ -104,6 +104,18 @@ class LooProgressService
             }
         }
 
+        if ($loo->price_adjustment_confirmed_at === null) {
+            if ($loo->price_adjustment_initial_area !== null) {
+                $initial = round((float) $loo->price_adjustment_initial_area, 2);
+
+                return abs($initial - $measured) >= 0.005;
+            }
+
+            if ($loo->status === 'penyesuaian_harga') {
+                return true;
+            }
+        }
+
         $initial = $this->initialAreaSqm($loo);
         if ($initial === null) {
             return true;
@@ -119,6 +131,10 @@ class LooProgressService
     {
         $loo->loadMissing('priceAdjustmentConfirmer:id,name');
 
+        $sections = $this->sections($loo);
+        $preSection = $sections->get('pre_handover');
+        $preSection?->loadMissing('filler:id,name');
+
         $currentAccountingArea = $this->initialAreaSqm($loo);
         $initialSnapshot = $loo->price_adjustment_initial_area !== null
             ? round((float) $loo->price_adjustment_initial_area, 2)
@@ -126,9 +142,17 @@ class LooProgressService
         $measured = $this->measuredAreaSqm($loo);
         $required = $this->needsPriceAdjustment($loo);
         $confirmed = $loo->price_adjustment_confirmed_at !== null && ! $required;
-        $baseline = $confirmed ? ($initialSnapshot ?? $currentAccountingArea) : $currentAccountingArea;
+        $baseline = $confirmed
+            ? ($initialSnapshot ?? $currentAccountingArea)
+            : ($initialSnapshot
+                ?? (($currentAccountingArea !== null && $measured !== null && abs($currentAccountingArea - $measured) >= 0.005)
+                    ? $currentAccountingArea
+                    : ($required ? null : $currentAccountingArea)));
         $diff = ($baseline !== null && $measured !== null)
             ? round($measured - $baseline, 2)
+            : null;
+        $diffPct = ($baseline !== null && $baseline > 0 && $measured !== null)
+            ? round((($measured - $baseline) / $baseline) * 100, 2)
             : null;
 
         return [
@@ -138,6 +162,11 @@ class LooProgressService
             'current_accounting_area' => $currentAccountingArea,
             'measured_area' => $measured,
             'diff' => $diff,
+            'diff_pct' => $diffPct,
+            'measurement_date' => $preSection?->data['measurement_date'] ?? null,
+            'unit_location' => $preSection?->data['unit_location'] ?? null,
+            'measured_by' => $preSection?->filler?->name,
+            'measured_at' => ($preSection?->submitted_at ?? $preSection?->filled_at)?->toISOString(),
             'confirmed_area' => $loo->price_adjustment_confirmed_area !== null
                 ? round((float) $loo->price_adjustment_confirmed_area, 2)
                 : null,
@@ -202,23 +231,30 @@ class LooProgressService
         return false;
     }
 
-    /** Section yang belum terkunci (fase aktif + semua fase sebelumnya). */
+    /**
+     * Section yang belum terkunci: setelah Pengukuran Ulang disubmit, checklist
+     * Sebelum & Setelah Fitout tetap dapat diisi secara parsial meskipun
+     * Penyesuaian Harga Accounting masih berjalan. Pengesahan akhir Deputy GM
+     * dan status `completed` tetap tertahan sampai Accounting mengonfirmasi.
+     */
     public function unlockedSectionKeys(Loo $loo): array
     {
         if (in_array($loo->status, self::TERMINAL, true)) {
             return [];
         }
 
-        $keys = $this->phaseKeys();
-        $active = $this->activePhase($loo);
-        $activeIndex = $active === null ? count($keys) : array_search($active, $keys, true);
+        $unlocked = $this->pipeline()['pengisian_divisi']['sections'] ?? [];
 
-        $unlocked = [];
-        foreach ($keys as $i => $phase) {
-            if ($i > $activeIndex) {
-                break;
+        if ($this->phaseDone($loo, 'pengisian_divisi')) {
+            $unlocked = array_merge($unlocked, $this->pipeline()['pengukuran_ulang']['sections'] ?? []);
+        }
+
+        if ($this->phaseDone($loo, 'pengukuran_ulang')) {
+            $unlocked = array_merge($unlocked, $this->pipeline()['sebelum_fitout']['sections'] ?? []);
+
+            if ($this->phaseDone($loo, 'sebelum_fitout')) {
+                $unlocked = array_merge($unlocked, $this->pipeline()['setelah_fitout']['sections'] ?? []);
             }
-            $unlocked = array_merge($unlocked, $this->pipeline()[$phase]['sections']);
         }
 
         return array_values(array_unique($unlocked));
@@ -238,13 +274,13 @@ class LooProgressService
         $sections = $this->sections($loo);
         $keys = $this->phaseKeys();
         $active = $this->activePhase($loo);
-        $activeIndex = $active === null ? count($keys) : array_search($active, $keys, true);
         $status = $this->derivedStatus($loo);
+        $unlockedKeys = $this->unlockedSectionKeys($loo);
 
         $includeAdjustment = $this->needsPriceAdjustment($loo) || $loo->price_adjustment_confirmed_at !== null;
 
         $phases = [];
-        foreach ($keys as $i => $phase) {
+        foreach ($keys as $phase) {
             if ($phase === 'penyesuaian_harga' && ! $includeAdjustment) {
                 continue;
             }
@@ -256,10 +292,20 @@ class LooProgressService
                 $phaseSections[] = $this->sectionProgress($key, $sections->get($key));
             }
 
+            if ($phase === 'penyesuaian_harga') {
+                $phaseState = $this->needsPriceAdjustment($loo) ? 'active' : 'done';
+            } elseif ($this->phaseDone($loo, $phase)) {
+                $phaseState = 'done';
+            } elseif ($config['sections'] !== [] && array_intersect($config['sections'], $unlockedKeys) !== []) {
+                $phaseState = 'active';
+            } else {
+                $phaseState = 'locked';
+            }
+
             $entry = [
                 'key' => $phase,
                 'label' => $config['label'],
-                'state' => $i < $activeIndex ? 'done' : ($i === $activeIndex ? 'active' : 'locked'),
+                'state' => $phaseState,
                 'sections' => $phaseSections,
             ];
 
@@ -299,7 +345,7 @@ class LooProgressService
         }
 
         if ($status === 'penyesuaian_harga') {
-            return 'Menunggu: Penyesuaian harga oleh Accounting';
+            return 'Menunggu: Penyesuaian harga oleh Accounting (Fitout dapat diisi parsial)';
         }
 
         $phases ??= $this->progress($loo)['phases'];

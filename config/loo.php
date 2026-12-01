@@ -46,7 +46,7 @@ return [
         'roles' => ['tenancy_staff', 'tenant_mgmt'],
         'hidden_sections' => ['biaya_termin'],
         'readonly_sections' => [
-            'legalitas' => ['entity_name', 'entity_type', 'npwp', 'nib'],
+            'legalitas' => ['entity_name', 'entity_type', 'npwp', 'nib', 'pic_legal_name', 'pic_legal_phone', 'pic_legal_email'],
         ],
     ],
 

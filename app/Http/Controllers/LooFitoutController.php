@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Loo;
 use App\Models\Unit;
 use App\Services\BranchScopeService;
+use App\Services\LooPreHandoverService;
 use App\Services\LooProgressService;
 use App\Services\LooSectionService;
 use App\Services\LooStateService;
@@ -21,6 +22,7 @@ class LooFitoutController extends Controller
         private LooStateService $state,
         private LooSectionService $sections,
         private LooProgressService $progress,
+        private LooPreHandoverService $preHandover,
         private PreHandoverWordService $wordService,
     ) {}
 
@@ -126,6 +128,7 @@ class LooFitoutController extends Controller
         $preUnlocked = $this->progress->isSectionUnlocked($loo, 'fitout_checklist_pre');
         $postUnlocked = $this->progress->isSectionUnlocked($loo, 'fitout_checklist_post');
         $preHandoverUnlocked = $this->progress->isSectionUnlocked($loo, 'pre_handover');
+        $gmBlockedByPriceAdjustment = $this->progress->needsPriceAdjustment($loo);
 
         return Inertia::render('Loos/FitoutChecklist', [
             'loo' => $loo,
@@ -137,13 +140,18 @@ class LooFitoutController extends Controller
             'preHandoverConfig' => $preHandoverConfig,
             'progress' => $this->progress->progress($loo),
             'priceAdjustment' => $this->progress->priceAdjustmentSummary($loo, $request->user()),
-            'preHandoverDefaults' => $this->buildPreHandoverDefaults($loo),
+            'preHandoverDefaults' => $this->preHandover->buildDefaults($loo),
+            'preHandoverContext' => $this->preHandover->buildContext($loo),
             'unitCodes' => $this->unitCodes($loo),
+            'preUnlocked' => $preUnlocked,
+            'postUnlocked' => $postUnlocked,
+            'preHandoverUnlocked' => $preHandoverUnlocked,
             'canEditPre' => $canEditDepartments && $preUnlocked,
             'canEditPost' => $canEditDepartments && $postUnlocked,
             'canEditPreHandover' => ! $terminal && $preHandoverUnlocked && $request->user()->can('loos.tenant_mgmt_edit'),
             'editableDepartments' => $editableDepartments,
             'canGmAcknowledge' => ! $terminal && $postUnlocked && $request->user()->can('loos.fitout_approve'),
+            'gmBlockedByPriceAdjustment' => $gmBlockedByPriceAdjustment,
         ]);
     }
 
@@ -165,7 +173,7 @@ class LooFitoutController extends Controller
         abort_unless($section?->is_submitted, 422, 'Submit form Pengukuran Ulang terlebih dahulu sebelum mengunduh dokumen.');
 
         $loo->loadMissing(['branch', 'tenant', 'unit', 'sections']);
-        $defaults = $this->buildPreHandoverDefaults($loo);
+        $defaults = $this->preHandover->buildDefaults($loo);
         $saved = $section->data ?? [];
 
         $merged = $defaults;
@@ -188,81 +196,16 @@ class LooFitoutController extends Controller
         ])->deleteFileAfterSend(true);
     }
 
-    private function buildPreHandoverDefaults(Loo $loo): array
-    {
-        $loo->loadMissing(['branch', 'tenant', 'unit', 'sections']);
-
-        $branchCode = strtoupper((string) ($loo->branch?->code ?? ''));
-        $branchDefaults = config("loo.ba_defaults.{$branchCode}", []);
-        $mgmt = $loo->sections->firstWhere('section_key', 'manajemen_tenant')?->data ?? [];
-
-        $unitIds = $this->extractUnitIds($loo);
-        $units = $unitIds === []
-            ? collect()
-            : Unit::whereIn('id', $unitIds)->orderBy('unit_number')->get(['id', 'unit_code', 'floor', 'block', 'unit_number']);
-
-        if ($units->isEmpty() && $loo->unit) {
-            $units = collect([$loo->unit]);
-        }
-
-        $firstUnit = $units->first();
-        $unitFloor = (string) ($firstUnit?->floor ?? '');
-        $unitBlock = $units->pluck('block')->filter()->unique()->implode(', ');
-        $unitNumber = $units->pluck('unit_number')->filter()->unique()->implode(', ');
-
-        if ($units->count() === 1 && $firstUnit) {
-            $floorLabel = is_numeric($unitFloor) ? "Lantai {$unitFloor}" : $unitFloor;
-            $blockLabel = $unitBlock !== '' ? (Str::startsWith(strtolower($unitBlock), 'blok') ? $unitBlock : "Blok {$unitBlock}") : '';
-            $numberLabel = $unitNumber !== '' ? "No. {$unitNumber}" : '';
-            $unitLocation = collect([$floorLabel, $blockLabel, $numberLabel])->filter()->implode(' ');
-        } else {
-            $unitLocation = $units->pluck('unit_code')->filter()->implode(', ');
-        }
-
-        $initialArea = $this->progress->initialAreaSqm($loo);
-        $today = now()->timezone('Asia/Makassar')->toDateString();
-
-        return [
-            'ba_measurement_number' => '',
-            'measurement_date' => $today,
-            'first_party_name' => $branchDefaults['first_party_name'] ?? '',
-            'first_party_position' => $branchDefaults['first_party_position'] ?? 'Deputy General Manager',
-            'first_party_address' => $branchDefaults['first_party_address'] ?? '',
-            'first_party_phone' => $branchDefaults['first_party_phone'] ?? '',
-            'second_party_name' => (string) ($mgmt['contact_person_name'] ?? ''),
-            'second_party_store_name' => (string) ($mgmt['brand_name'] ?? $loo->tenant?->name ?? $loo->prospective_tenant_name ?? ''),
-            'second_party_position' => 'Penanggung Jawab',
-            'second_party_phone' => (string) ($mgmt['contact_person_phone'] ?? ''),
-            'unit_location' => $unitLocation,
-            'measured_area_sqm' => $initialArea !== null ? (string) $initialArea : '',
-            'ba_handover_number' => '',
-            'handover_city' => $branchDefaults['handover_city'] ?? ($loo->branch?->name ?? ''),
-            'handover_signed_date' => $today,
-            'unit_floor' => $unitFloor,
-            'unit_block' => $unitBlock,
-            'unit_number' => $unitNumber,
-            'condition_ceiling' => '',
-            'condition_floor' => '',
-            'condition_wall' => '',
-            'condition_door' => '',
-            'electric_meter' => '',
-            'electric_kwh' => '',
-            'electric_switch' => '',
-            'electric_mcb' => '',
-            'mech_ducting' => '',
-            'mech_sprinkler' => '',
-            'mech_smoke_detector' => '',
-            'condition_shopfront' => '',
-            'keys_condition' => '',
-            'documentation_note' => '',
-        ];
-    }
-
     public function acknowledgeGm(Loo $loo, Request $request)
     {
         $this->authorizeAccess($loo, $request);
         abort_unless($request->user()->can('loos.fitout_approve'), 403, 'Hanya Deputy GM yang bisa approve.');
         abort_unless($this->progress->isSectionUnlocked($loo, 'fitout_checklist_post'), 422, 'Checklist Setelah Fitout belum dapat di-approve.');
+        abort_if(
+            $this->progress->needsPriceAdjustment($loo),
+            422,
+            'Penyesuaian harga oleh Accounting harus dikonfirmasi terlebih dahulu sebelum persetujuan akhir Deputy GM.'
+        );
 
         $sectionKey = 'fitout_checklist_post';
         $config = config("loo_sections.{$sectionKey}");
@@ -294,15 +237,7 @@ class LooFitoutController extends Controller
      */
     private function extractUnitIds(Loo $loo): array
     {
-        $section = $loo->sections->firstWhere('section_key', 'manajemen_tenant');
-        $data = $section?->data ?? [];
-        $ids = LooSectionService::decodeList($data['unit_ids'] ?? ($data['unit_id'] ?? []));
-
-        if ($ids === [] && $loo->unit_id) {
-            $ids = [$loo->unit_id];
-        }
-
-        return array_values(array_unique(array_map('intval', $ids)));
+        return $this->preHandover->extractUnitIds($loo);
     }
 
     /**

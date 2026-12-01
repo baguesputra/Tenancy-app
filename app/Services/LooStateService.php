@@ -118,6 +118,36 @@ class LooStateService
             $section->update(['is_submitted' => true, 'submitted_at' => now()]);
         }
 
+        if ($key === 'pre_handover' && $submit) {
+            $loo->unsetRelation('sections');
+            $measured = $this->progress->measuredAreaSqm($loo);
+
+            if ($loo->price_adjustment_confirmed_at !== null
+                && $loo->price_adjustment_confirmed_area !== null
+                && $measured !== null
+                && abs((float) $loo->price_adjustment_confirmed_area - $measured) >= 0.005) {
+                // Revisi pengukuran ulang setelah konfirmasi sebelumnya → mulai siklus penyesuaian baru.
+                $loo->forceFill([
+                    'price_adjustment_initial_area' => round((float) $loo->price_adjustment_confirmed_area, 2),
+                    'price_adjustment_confirmed_area' => null,
+                    'price_adjustment_confirmed_at' => null,
+                    'price_adjustment_confirmed_by' => null,
+                ])->save();
+            } elseif ($loo->price_adjustment_confirmed_at === null) {
+                if ($this->progress->needsPriceAdjustment($loo)) {
+                    if ($loo->price_adjustment_initial_area === null) {
+                        $currentAcctArea = $this->progress->initialAreaSqm($loo);
+                        if ($currentAcctArea !== null) {
+                            $loo->forceFill(['price_adjustment_initial_area' => $currentAcctArea])->save();
+                        }
+                    }
+                } elseif ($loo->price_adjustment_initial_area !== null) {
+                    // Angka pengukuran ulang dikembalikan sama persis dengan luas awal sebelum dikonfirmasi.
+                    $loo->forceFill(['price_adjustment_initial_area' => null])->save();
+                }
+            }
+        }
+
         // Status mengikuti pengisian — baik draft maupun submit.
         $this->log($loo, $actor, 'section_filled', [], [
             'section_key' => $key,

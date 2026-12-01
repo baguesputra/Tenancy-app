@@ -462,6 +462,8 @@ class LooSectionService
 
             if (! $filled) {
                 $errors[$field['name']] = "{$field['label']} wajib diisi sebelum submit.";
+            } elseif (($field['min_positive'] ?? false) && (! is_numeric($value) || (float) $value <= 0)) {
+                $errors[$field['name']] = "{$field['label']} harus lebih besar dari 0 sebelum submit.";
             }
         }
 

@@ -13,6 +13,8 @@ use App\Models\Unit;
 use App\Models\UnitGroup;
 use App\Models\User;
 use App\Services\BranchScopeService;
+use App\Services\LooBaNumberService;
+use App\Services\LooPreHandoverService;
 use App\Services\LooProgressService;
 use App\Services\LooSectionService;
 use App\Services\LooStateService;
@@ -33,6 +35,8 @@ class LooController extends Controller
         private LooStateService $state,
         private LooSectionService $sections,
         private LooProgressService $progress,
+        private LooPreHandoverService $preHandover,
+        private LooBaNumberService $baNumbers,
         private NotificationService $notifications,
         private UnitPackageService $packages,
     ) {}
@@ -470,6 +474,10 @@ class LooController extends Controller
             abort_unless($request->user()->can($config['permission']), 403, 'Tidak berwenang mengisi section ini.');
         }
 
+        if ($key === 'biaya_termin' && $request->boolean('submit') && $this->progress->needsPriceAdjustment($loo)) {
+            abort(422, 'LOO sedang menunggu konfirmasi Penyesuaian Harga. Gunakan tombol Simpan & Konfirmasi Penyesuaian Harga.');
+        }
+
         $this->sections->validateUploads($request, $config);
         $this->sections->assertDependencies($config, $request->all(), $current?->data ?? []);
 
@@ -496,6 +504,10 @@ class LooController extends Controller
             $data = $this->sections->mergeFitoutDepartments($data, $current?->data ?? [], $editableDepts, $config);
         }
 
+        if ($key === 'pre_handover') {
+            $data = $this->baNumbers->ensureNumbers($loo, $data, $current?->data ?? []);
+        }
+
         // Wajib isi hanya digerbang saat submit; draft harus bebas supaya field
         // ber-`depends_on` bisa dilengkapi bertahap.
         if ($request->boolean('submit')) {
@@ -503,6 +515,7 @@ class LooController extends Controller
         }
 
         $beforeStatus = $loo->status;
+        $previousMeasured = $key === 'pre_handover' ? $this->progress->measuredAreaSqm($loo) : null;
 
         $section = $this->state->fillSection(
             $loo,
@@ -514,8 +527,15 @@ class LooController extends Controller
         );
 
         $loo->refresh();
-        if ($key === 'pre_handover' && $loo->status === 'penyesuaian_harga' && $beforeStatus !== 'penyesuaian_harga') {
-            $this->notifyAccountingPriceAdjustment($loo, $request->user());
+        $loo->unsetRelation('sections');
+        $newMeasured = $key === 'pre_handover' ? $this->progress->measuredAreaSqm($loo) : null;
+        $areaRevised = $previousMeasured !== null && $newMeasured !== null && abs($previousMeasured - $newMeasured) >= 0.005;
+
+        if ($key === 'pre_handover'
+            && $request->boolean('submit')
+            && $loo->status === 'penyesuaian_harga'
+            && ($beforeStatus !== 'penyesuaian_harga' || $areaRevised)) {
+            $this->notifyAccountingPriceAdjustment($loo, $request->user(), $beforeStatus === 'penyesuaian_harga');
         }
 
         return back()->with('success', $section->is_submitted
@@ -536,6 +556,13 @@ class LooController extends Controller
         abort_unless($this->progress->needsPriceAdjustment($loo), 422, 'LOO ini tidak memerlukan penyesuaian harga.');
 
         $request->validate([
+            'monthly_rent' => 'nullable|numeric|min:0',
+            'service_charge' => 'nullable|numeric|min:0',
+            'promotion_fund' => 'nullable|numeric|min:0',
+            'security_deposit' => 'nullable|numeric|min:0',
+            'fitout_dp_pct' => 'nullable|numeric|min:0|max:100',
+            'fitout_dp_amount' => 'nullable|numeric|min:0',
+            'rent_per_sqm' => 'nullable|numeric|min:0',
             'price_adjustment_notes' => 'nullable|string|max:1000',
         ]);
 
@@ -547,7 +574,7 @@ class LooController extends Controller
         $updated = $this->state->confirmPriceAdjustment($loo, $acctData, $request->user(), $notes);
         $this->notifyTenantMgmtChecklistUnlocked($updated, $request->user());
 
-        return back()->with('success', 'Penyesuaian harga berhasil dikonfirmasi. Tahap Sebelum Fitout kini terbuka.');
+        return back()->with('success', 'Penyesuaian harga berhasil dikonfirmasi dan luas final telah diperbarui.');
     }
 
     public function transition(Request $request, Loo $loo)
@@ -595,28 +622,53 @@ class LooController extends Controller
         return redirect()->route('loos.index')->with('success', 'LOO berhasil dihapus.');
     }
 
-    private function notifyAccountingPriceAdjustment(Loo $loo, User $actor): void
+    private function notifyAccountingPriceAdjustment(Loo $loo, User $actor, bool $isRevision = false): void
     {
         $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
+        $summary = $this->progress->priceAdjustmentSummary($loo);
+        $ctx = $this->preHandover->buildContext($loo);
+
+        $unitLabel = $summary['unit_location']
+            ?: ($ctx['tenant_division']['formatted_location'] ?: ($loo->unit?->unit_code ?? ''));
+        $unitPart = $unitLabel !== '' ? " ({$unitLabel})" : '';
+
+        if ($summary['initial_area'] !== null && $summary['measured_area'] !== null) {
+            $diff = $summary['diff'];
+            $diffStr = $diff !== null ? ($diff > 0 ? "+{$diff}" : (string) $diff).' m²' : '';
+            $areaInfo = "luas berubah dari {$summary['initial_area']} m² menjadi {$summary['measured_area']} m²"
+                .($diffStr !== '' ? " ({$diffStr})" : '');
+        } elseif ($summary['measured_area'] !== null) {
+            $areaInfo = "luas hasil pengukuran ulang {$summary['measured_area']} m² (luas awal Accounting belum diisi)";
+        } else {
+            $areaInfo = 'mengalami perubahan luas pada Pengukuran Ulang';
+        }
+
+        $title = ($isRevision ? 'Pembaruan Luas LOO: ' : 'Penyesuaian Harga LOO: ').$loo->loo_number;
+        $message = "{$tenantName}{$unitPart} — {$areaInfo}. Mohon lakukan penghitungan ulang biaya.";
+
         $this->notifyUsersWithPermission(
             $loo,
             $actor,
             'loos.accounting_edit',
-            'Penyesuaian Harga LOO: '.$loo->loo_number,
-            "{$tenantName} mengalami perubahan luas pada Pengukuran Ulang — menunggu penyesuaian harga oleh Accounting.",
-            "/loos/{$loo->id}",
+            $title,
+            $message,
+            "/loos/{$loo->id}?tab=biaya_termin",
         );
     }
 
     private function notifyTenantMgmtChecklistUnlocked(Loo $loo, User $actor): void
     {
         $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
+        $areaText = $loo->price_adjustment_confirmed_area !== null
+            ? " (luas final {$loo->price_adjustment_confirmed_area} m²)"
+            : '';
+
         $this->notifyUsersWithPermission(
             $loo,
             $actor,
             'loos.tenant_mgmt_edit',
             'Penyesuaian Harga Selesai: '.$loo->loo_number,
-            "{$tenantName} sudah disesuaikan oleh Accounting — Checklist Sebelum Fitout kini terbuka.",
+            "{$tenantName} sudah disesuaikan oleh Accounting{$areaText} — penyesuaian harga selesai dan siap menuju tahap akhir Fitout.",
             "/loos/{$loo->id}/fitout",
         );
     }
