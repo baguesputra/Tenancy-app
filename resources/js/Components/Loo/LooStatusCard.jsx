@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import Badge from '@/Components/Badge';
 import { IconLock } from '@/Components/Icons';
 import { formatDateTimeShortID } from '@/utils/format';
@@ -95,7 +96,7 @@ function SectionRow({ section, badge }) {
     );
 }
 
-export default function LooStatusCard({ progress, loo = null, sectionBadge = DEFAULT_SECTION_BADGE }) {
+export default function LooStatusCard({ progress, loo = null, sectionBadge = DEFAULT_SECTION_BADGE, onJumpTab = null, showAccountingAction = true }) {
     if (!progress) return null;
 
     const total = progress.phases.length;
@@ -164,6 +165,23 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
                         <p className="mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-700">
                             <span className="font-semibold text-slate-900">Langkah berikutnya: </span>{nextAction}
                         </p>
+                        {progress.status === 'pengukuran_ulang' && loo?.id && (
+                            <Link
+                                href={`/loos/${loo.id}/fitout?step=pre_handover`}
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0F1E36] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] rounded"
+                            >
+                                Buka Pengukuran Ulang →
+                            </Link>
+                        )}
+                        {onJumpTab && progress.status === 'penyesuaian_harga' && showAccountingAction && (
+                            <button
+                                type="button"
+                                onClick={() => onJumpTab('biaya_termin')}
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                            >
+                                Buka Tab Accounting →
+                            </button>
+                        )}
                     </div>
 
                     <ol className="mt-4" aria-label="Urutan tahap LOO">

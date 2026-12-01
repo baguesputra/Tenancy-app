@@ -1,8 +1,9 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import { IconChevronDown, IconCheck, IconFileText } from '@/Components/Icons';
+import LooAccountingForm from '@/Components/Loo/LooAccountingForm';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
 import LooStatusCard from '@/Components/Loo/LooStatusCard';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
@@ -10,8 +11,8 @@ import Modal from '@/Components/Modal';
 import { formatDateTimeShortID } from '@/utils/format';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
 
-// Tab form per divisi. Section fitout (pre/post, pre_handover) tidak tampil
-// di sini — dikerjakan lewat halaman khusus Checklist Fit Out.
+// Tab form per divisi. Section fitout (pre/post, pre_handover) dikerjakan
+// terpusat di halaman Checklist Operasional (/loos/{loo}/fitout).
 const DIVISION_TABS = [
     { key: 'legalitas', label: 'Legal' },
     { key: 'biaya_termin', label: 'Accounting' },
@@ -148,12 +149,27 @@ function KpiStrip({ items = [] }) {
     );
 }
 
-export default function Show({ loo, sectionConfigs = {}, canEditSections = [], visibleSectionKeys = null, readOnlySections = {}, canEditLoo = false, canCancel = false, files = [], attachments = [], progress = null, priceAdjustment = null, options = {}, unitCodes = [], unitGroupName = null }) {
+export default function Show({
+    loo,
+    sectionConfigs = {},
+    canEditSections = [],
+    visibleSectionKeys = null,
+    readOnlySections = {},
+    canEditLoo = false,
+    canCancel = false,
+    files = [],
+    attachments = [],
+    progress = null,
+    priceAdjustment = null,
+    options = {},
+    unitCodes = [],
+    unitGroupName = null,
+}) {
+    const { url } = usePage();
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState(null);
     const [cancelModal, setCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
-    const [adjustmentNotes, setAdjustmentNotes] = useState('');
 
     const terminal = ['completed', 'cancelled'].includes(loo.status);
 
@@ -171,6 +187,10 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
         .filter(Boolean);
 
     const defaultTab = () => {
+        if (typeof window !== 'undefined') {
+            const paramTab = new URLSearchParams(window.location.search).get('tab');
+            if (paramTab && tabRows.some((t) => t.key === paramTab)) return paramTab;
+        }
         const active = tabRows.find((t) => t.cfg.stage === loo.current_stage && t.editable);
         if (active) return active.key;
         const editable = tabRows.find((t) => t.editable);
@@ -179,6 +199,14 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
 
     const [activeTab, setActiveTab] = useState(defaultTab);
     const current = tabRows.find((t) => t.key === activeTab) ?? tabRows[0];
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const paramTab = new URLSearchParams(window.location.search).get('tab');
+        if (paramTab && tabRows.some((t) => t.key === paramTab)) {
+            setActiveTab(paramTab);
+        }
+    }, [url]);
 
     // Shortcut checklist selalu tampil selama LOO belum terminal
     const fitoutVisible = !terminal;
@@ -224,17 +252,16 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
         });
     };
 
-    const confirmPriceAdjustment = (liveAccountingData) => {
+    const confirmPriceAdjustment = (liveAccountingData, notes = '') => {
         setSubmitting(true);
         router.post(
             `/loos/${loo.id}/price-adjustment/confirm`,
             {
                 ...liveAccountingData,
-                price_adjustment_notes: adjustmentNotes,
+                price_adjustment_notes: notes,
             },
             {
                 preserveScroll: true,
-                onSuccess: () => setAdjustmentNotes(''),
                 onFinish: () => setSubmitting(false),
             }
         );
@@ -301,7 +328,7 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                                         Luas hasil pengukuran ulang tercatat <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
                                     </>
                                 )}{' '}
-                                Tahap Sebelum Fitout terkunci sampai Accounting mengonfirmasi penyesuaian harga.
+                                Checklist Fitout tetap dapat diisi secara parsial, namun persetujuan akhir Deputy GM menunggu Accounting mengonfirmasi penyesuaian harga.
                             </p>
                         </div>
                         {priceAdjustment.can_confirm && current?.key !== 'biaya_termin' && (
@@ -325,7 +352,19 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                         aria-label="Sidebar LOO"
                     >
                         {/* Kartu Status LOO (stepper pipeline + progres per fase) */}
-                        {progress && <LooStatusCard progress={progress} loo={loo} sectionBadge={SECTION_BADGE} />}
+                        {progress && (
+                            <LooStatusCard
+                                progress={progress}
+                                loo={loo}
+                                sectionBadge={SECTION_BADGE}
+                                showAccountingAction={tabRows.some((t) => t.key === 'biaya_termin')}
+                                onJumpTab={(tabKey) => {
+                                    if (tabRows.some((t) => t.key === tabKey)) {
+                                        setActiveTab(tabKey);
+                                    }
+                                }}
+                            />
+                        )}
 
                         {/* Riwayat: 5 terbaru + sisanya di <details> (tanpa nested scroll) */}
                         <div className="bg-white rounded-lg border border-slate-200 p-5">
@@ -435,103 +474,26 @@ export default function Show({ loo, sectionConfigs = {}, canEditSections = [], v
                             {current && (
                                 <div className="mt-4">
                                     {current.editable && !terminal ? (
-                                        <LooSectionForm
-                                            looId={loo.id}
-                                            sectionKey={current.key}
-                                            config={current.cfg}
-                                            section={current.row}
-                                            options={options}
-                                            submitting={submitting}
-                                            onSubmit={submitSection(current.key)}
-                                            renderExtra={current.key === 'biaya_termin' && (priceAdjustment?.required || priceAdjustment?.confirmed)
-                                                ? ({ data, patchData }) => (
-                                                    <div className="space-y-3">
-                                                        {priceAdjustment?.required && priceAdjustment?.can_confirm && (
-                                                            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-3">
-                                                                <div>
-                                                                    <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
-                                                                        Penyesuaian Harga Pengukuran Ulang
-                                                                    </p>
-                                                                    <p className="text-xs text-amber-900 mt-1">
-                                                                        Luas awal LOO:{' '}
-                                                                        <span className="font-semibold tabular-nums">
-                                                                            {priceAdjustment.initial_area !== null ? `${priceAdjustment.initial_area} m²` : 'Belum diisi'}
-                                                                        </span>
-                                                                        {' → '}
-                                                                        Luas pengukuran ulang:{' '}
-                                                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>
-                                                                        {priceAdjustment.diff !== null && (
-                                                                            <>
-                                                                                {' '}
-                                                                                (selisih{' '}
-                                                                                <span className="font-semibold tabular-nums">
-                                                                                    {priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²
-                                                                                </span>
-                                                                                )
-                                                                            </>
-                                                                        )}
-                                                                        . Sesuaikan biaya di bawah lalu klik konfirmasi untuk membuka tahap Sebelum Fitout.
-                                                                    </p>
-                                                                </div>
-                                                                <div className="flex flex-wrap gap-2">
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="secondary"
-                                                                        onClick={() => {
-                                                                            const rentPerSqm = Number(data.rent_per_sqm ?? 0);
-                                                                            const measured = Number(priceAdjustment.measured_area);
-                                                                            patchData({
-                                                                                area_sqm_loo: measured,
-                                                                                ...(rentPerSqm > 0 ? { monthly_rent: Math.round(measured * rentPerSqm) } : {}),
-                                                                            });
-                                                                        }}
-                                                                    >
-                                                                        Terapkan Luas Baru{Number(data.rent_per_sqm ?? 0) > 0 ? ' & Hitung Ulang Sewa' : ''}
-                                                                    </Button>
-                                                                </div>
-                                                                <div>
-                                                                    <label htmlFor="price-adjustment-notes" className="block text-xs font-medium text-amber-900 mb-1">
-                                                                        Catatan Penyesuaian Harga (opsional)
-                                                                    </label>
-                                                                    <textarea
-                                                                        id="price-adjustment-notes"
-                                                                        rows={2}
-                                                                        value={adjustmentNotes}
-                                                                        onChange={(e) => setAdjustmentNotes(e.target.value)}
-                                                                        placeholder="Catatan hasil penyesuaian harga / kesepakatan ulang..."
-                                                                        className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                                                                    />
-                                                                </div>
-                                                                <div className="flex justify-end">
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="success"
-                                                                        loading={submitting}
-                                                                        onClick={() => confirmPriceAdjustment(data)}
-                                                                    >
-                                                                        Simpan &amp; Konfirmasi Penyesuaian Harga
-                                                                    </Button>
-                                                                </div>
-                                                            </div>
-                                                        )}
-
-                                                        {priceAdjustment?.confirmed && !priceAdjustment?.required && (
-                                                            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
-                                                                <p className="font-semibold">Penyesuaian harga sudah dikonfirmasi</p>
-                                                                <p className="mt-0.5">
-                                                                    Luas final <span className="font-semibold tabular-nums">{priceAdjustment.confirmed_area} m²</span>
-                                                                    {priceAdjustment.confirmed_by ? ` · ${priceAdjustment.confirmed_by}` : ''}
-                                                                    {priceAdjustment.confirmed_at ? ` · ${formatDateTimeShortID(priceAdjustment.confirmed_at)}` : ''}
-                                                                </p>
-                                                                {priceAdjustment.notes && (
-                                                                    <p className="mt-1 text-emerald-800">Catatan: {priceAdjustment.notes}</p>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )
-                                                : null}
-                                        />
+                                        current.key === 'biaya_termin' ? (
+                                            <LooAccountingForm
+                                                looId={loo.id}
+                                                section={current.row}
+                                                priceAdjustment={priceAdjustment}
+                                                submitting={submitting}
+                                                onSubmit={submitSection('biaya_termin')}
+                                                onConfirmPriceAdjustment={confirmPriceAdjustment}
+                                            />
+                                        ) : (
+                                            <LooSectionForm
+                                                looId={loo.id}
+                                                sectionKey={current.key}
+                                                config={current.cfg}
+                                                section={current.row}
+                                                options={options}
+                                                submitting={submitting}
+                                                onSubmit={submitSection(current.key)}
+                                            />
+                                        )
                                     ) : readOnlySections[current.key] ? (
                                         <LooSectionForm
                                             looId={loo.id}

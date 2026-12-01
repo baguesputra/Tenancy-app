@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import Badge from '@/Components/Badge';
 import FormField from '@/Components/Form/FormField';
 import TextInput from '@/Components/Form/TextInput';
@@ -520,7 +521,8 @@ function PreviewField({ field, value, looId, sectionKey }) {
     return <FormField label={field.label}><span className="text-sm text-gray-900 whitespace-pre-line">{text}</span></FormField>;
 }
 
-export default function LooSectionForm({ looId, sectionKey, config, section, options, submitting, onSubmit, readOnly = false, editableDepartments = null, previewFields = null, renderExtra = null }) {
+export default function LooSectionForm({ looId, sectionKey, config, section, options, submitting, onSubmit, readOnly = false, editableDepartments = null, previewFields = null, renderExtra = null, hideSubmit = false }) {
+    const { errors = {} } = usePage().props;
     const initial = section?.data ?? {};
     const [data, setData] = useState(initial);
     const [files, setFiles] = useState({});
@@ -612,9 +614,23 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
         setValue(field.name, value);
     };
 
-    const missingRequired = (config.fields ?? []).filter(
-        (f) => f.required && !f.type.match(/file|checkbox|repeater/) && !data[f.name]
-    );
+    const missingRequired = (config.fields ?? []).filter((f) => {
+        if (!f.required || f.type.match(/file|checkbox|repeater/)) return false;
+        const val = data[f.name];
+        const empty = Array.isArray(val)
+            ? val.length === 0
+            : (val === null || val === undefined || val === '');
+        if (empty) return true;
+        if (f.min_positive) {
+            const num = Number(val);
+            return Number.isNaN(num) || num <= 0;
+        }
+        return false;
+    });
+
+    const sectionServerErrors = (config.fields ?? [])
+        .map((f) => errors[f.name])
+        .filter(Boolean);
 
     // TTD per departemen dirender di dalam blok dept masing-masing
     // (panel kanan), bukan sebagai field terpisah di bawah.
@@ -629,6 +645,14 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
 
     return (
         <div className="space-y-4">
+            {sectionServerErrors.length > 0 && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" role="alert">
+                    <p className="font-semibold mb-1">Periksa kembali isian berikut:</p>
+                    <ul className="list-disc pl-4 space-y-0.5">
+                        {sectionServerErrors.map((msg, i) => <li key={i}>{msg}</li>)}
+                    </ul>
+                </div>
+            )}
             {renderExtra && (
                 <div>
                     {typeof renderExtra === 'function' ? renderExtra({ data, patchData }) : renderExtra}
@@ -642,11 +666,16 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
                     const depLabel = field.depends_on
                         ? (config.fields ?? []).find((f) => f.name === field.depends_on)?.label ?? field.depends_on
                         : null;
+                    const clientError = missingRequired.includes(field)
+                        ? (field.min_positive && data[field.name] !== '' && data[field.name] !== null && data[field.name] !== undefined
+                            ? 'Harus lebih besar dari 0.'
+                            : 'Wajib diisi.')
+                        : null;
                     return (
                         <div key={field.name} inert={locked} className={`${spanClass(field)} ${locked ? 'opacity-70' : ''}`}>
                             <FormField
                                 label={field.label}
-                                error={missingRequired.includes(field) ? 'Wajib diisi.' : null}
+                                error={errors[field.name] || clientError}
                                 required={field.required}
                                 hint={depLocked ? `Aktif setelah "${depLabel}" tersimpan.` : undefined}
                             >
@@ -675,13 +704,15 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
             </div>
 
             {!readOnly && (
-                <div className="flex gap-2 pt-2 border-t border-gray-100">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
                     <Button type="button" onClick={() => onSubmit({ data, files }, false)} loading={submitting}>
                         Simpan Draft
                     </Button>
-                    <Button type="button" variant="success" onClick={() => onSubmit({ data, files }, true)} loading={submitting}>
-                        Submit Section
-                    </Button>
+                    {!hideSubmit && (
+                        <Button type="button" variant="success" onClick={() => onSubmit({ data, files }, true)} loading={submitting}>
+                            Submit Section
+                        </Button>
+                    )}
                 </div>
             )}
         </div>

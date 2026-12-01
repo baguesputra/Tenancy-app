@@ -96,15 +96,15 @@ function StateBadge({ state }) {
 // Strip metrik ringkas (hairline `gap-px`) — pola yang sama dengan FloorPlan/Index.
 function KpiStrip({ items = [] }) {
     return (
-        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 rounded-lg border border-slate-200 overflow-hidden">
+        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E2E5EA] rounded-lg border border-[#E2E5EA] overflow-hidden">
             {items.map((k) => (
                 <div key={k.label} className="bg-white px-4 py-3">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{k.label}</dt>
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{k.label}</dt>
                     <dd className="mt-1 flex items-baseline gap-1.5">
-                        <span className={`${k.small ? 'text-sm font-semibold' : 'text-xl font-semibold tabular-nums'} ${k.tone ?? 'text-slate-900'}`}>
+                        <span className={`${k.small ? 'text-sm font-semibold' : 'font-mono text-xl font-semibold tabular-nums'} ${k.tone ?? 'text-slate-900'}`}>
                             {k.value}
                         </span>
-                        {k.hint && <span className="text-xs text-slate-500">{k.hint}</span>}
+                        {k.hint && <span className="font-mono text-xs text-slate-500 tabular-nums">{k.hint}</span>}
                     </dd>
                 </div>
             ))}
@@ -113,10 +113,10 @@ function KpiStrip({ items = [] }) {
 }
 
 // Rail 3 langkah bernomor: node 32px + label + status, dengan penanda aktif.
-function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteFor }) {
+function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteFor, priceAdjustmentRequired = false }) {
     return (
         <ol
-            className="mt-4 flex flex-col sm:flex-row border border-slate-200 rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200"
+            className="mt-4 flex flex-col sm:flex-row border border-[#E2E5EA] rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#E2E5EA]"
             aria-label="Tahapan checklist"
         >
             {steps.map((step, i) => {
@@ -124,6 +124,7 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                 const done = state === 'submitted';
                 const locked = lockedOf(step.key);
                 const active = activeKey === step.key;
+                const partialOpen = priceAdjustmentRequired && step.key !== 'pre_handover' && !locked && !done;
                 const node = done
                     ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
                     : locked
@@ -133,11 +134,13 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                             : 'bg-white text-slate-600 border-slate-300';
                 const sub = done
                     ? 'Selesai'
-                    : active
-                        ? 'Sedang dikerjakan'
-                        : locked
-                            ? `Menunggu ${prerequisiteFor(step.key)}`
-                            : 'Belum dimulai';
+                    : partialOpen
+                        ? (active ? 'Sedang dikerjakan (parsial)' : 'Dapat diisi parsial')
+                        : active
+                            ? 'Sedang dikerjakan'
+                            : locked
+                                ? `Menunggu ${prerequisiteFor(step.key)}`
+                                : 'Belum dimulai';
                 return (
                     <li key={step.key} className="flex-1 min-w-0">
                         <button
@@ -198,6 +201,7 @@ function ChecklistPanel({
     onSubmit,
     priceAdjustment = null,
     preHandoverDefaults = {},
+    preHandoverContext = null,
     headerBadges = null,
     footer = null,
     jumpToDept,
@@ -257,9 +261,11 @@ function ChecklistPanel({
                             looId={loo.id}
                             section={section}
                             defaults={preHandoverDefaults}
+                            context={preHandoverContext}
                             priceAdjustment={priceAdjustment}
                             submitting={submitting}
                             readOnly={Boolean(readOnlyNotice)}
+                            canOpenAccounting={Boolean(priceAdjustment?.can_confirm)}
                             onSubmit={onSubmit}
                         />
                     ) : (
@@ -294,11 +300,16 @@ export default function FitoutChecklist({
     progress = null,
     priceAdjustment = null,
     preHandoverDefaults = {},
+    preHandoverContext = null,
+    preUnlocked = null,
+    postUnlocked = null,
+    preHandoverUnlocked = null,
     canEditPre = false,
     canEditPost = false,
     canEditPreHandover = false,
     editableDepartments = [],
     canGmAcknowledge = false,
+    gmBlockedByPriceAdjustment = false,
     unitCodes = [],
 }) {
     const [submitting, setSubmitting] = useState(false);
@@ -315,22 +326,30 @@ export default function FitoutChecklist({
         const s = sectionOf[key];
         return s ? (s.is_submitted ? 'submitted' : 'draft') : 'none';
     };
-    const lockedOf = (key) => phaseState(STEPS.find((s) => s.key === key).phase) === 'locked';
+    const unlockedMap = {
+        pre_handover: preHandoverUnlocked,
+        pre: preUnlocked,
+        post: postUnlocked,
+    };
+    const lockedOf = (key) => {
+        if (typeof unlockedMap[key] === 'boolean') return !unlockedMap[key];
+        return phaseState(STEPS.find((s) => s.key === key).phase) === 'locked';
+    };
 
     // Prasyarat satu langkah = langkah sebelumnya; untuk langkah pertama,
     // fase pipeline sebelum Pengukuran Ulang (Pengisian Divisi).
-    // Bila penyesuaian harga sedang tertunda, Sebelum Fitout menunggu Accounting.
     const prerequisiteFor = (key) => {
-        if (key === 'pre' && priceAdjustment?.required) {
-            return 'Penyesuaian Harga oleh Accounting';
-        }
         const i = STEPS.findIndex((s) => s.key === key);
         return i <= 0 ? phaseLabel('pengisian_divisi') : STEPS[i - 1].railLabel;
     };
 
-    // Langkah awal = fase yang sedang aktif; kalau tidak ada, langkah pertama
-    // yang belum terkunci.
-    const initialTab = STEPS.find((s) => phaseState(s.phase) === 'active')?.key
+    // Langkah awal = query ?step= bila valid, lalu fase yang sedang aktif,
+    // atau langkah pertama yang belum terkunci.
+    const urlStep = typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('step')
+        : null;
+    const initialTab = (urlStep && STEPS.some((s) => s.key === urlStep) ? urlStep : null)
+        ?? STEPS.find((s) => phaseState(s.phase) === 'active')?.key
         ?? STEPS.find((s) => !lockedOf(s.key))?.key
         ?? 'pre_handover';
     const [activeTab, setActiveTab] = useState(initialTab);
@@ -450,21 +469,23 @@ export default function FitoutChecklist({
     };
 
     const gmFooter = canGmAcknowledge && !terminal ? (
-        <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <div className={`mt-6 rounded-lg border p-4 ${gmBlockedByPriceAdjustment && !gmApprovedPost ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                     <p className="text-sm font-semibold text-[#0F1E36]">Approval Deputy General Manager</p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-600 mt-0.5">
                         {gmApprovedPost
                             ? `Telah disetujui oleh ${postSection?.data?.checklist?.footer?.gm_name ?? 'Deputy GM'}.`
-                            : 'Klik tombol untuk mengesahkan checklist selesai fit out.'}
+                            : gmBlockedByPriceAdjustment
+                                ? 'Menunggu konfirmasi Penyesuaian Harga oleh Accounting sebelum persetujuan akhir Deputy GM dapat diberikan.'
+                                : 'Klik tombol untuk mengesahkan checklist selesai fit out.'}
                     </p>
                 </div>
                 <Button
                     variant={gmApprovedPost ? 'secondary' : 'primary'}
                     onClick={acknowledgeGm}
                     loading={submitting}
-                    disabled={gmApprovedPost}
+                    disabled={gmApprovedPost || gmBlockedByPriceAdjustment}
                 >
                     {gmApprovedPost ? 'Sudah Disetujui' : 'Approve Checklist Fitout'}
                 </Button>
@@ -527,23 +548,23 @@ export default function FitoutChecklist({
                         className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                         <div className="text-xs text-amber-900">
-                            <p className="font-semibold">Menunggu Penyesuaian Harga oleh Accounting</p>
+                            <p className="font-semibold">Penyesuaian Harga oleh Accounting Sedang Berjalan</p>
                             <p className="mt-0.5">
                                 {priceAdjustment.initial_area !== null ? (
                                     <>
-                                        Luas berubah dari <span className="font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> menjadi{' '}
-                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>.
+                                        Luas berubah dari <span className="font-mono font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> menjadi{' '}
+                                        <span className="font-mono font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>.
                                     </>
                                 ) : (
                                     <>
-                                        Luas hasil pengukuran ulang tercatat <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
+                                        Luas hasil pengukuran ulang tercatat <span className="font-mono font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
                                     </>
                                 )}{' '}
-                                Tahap Sebelum Fitout baru dapat dilanjutkan setelah Accounting meninjau dan mengonfirmasi penyesuaian harga.
+                                Checklist Fitout tetap terbuka dan dapat diisi secara parsial sambil menunggu Accounting mengonfirmasi harga baru; pengesahan akhir Deputy GM baru dapat dilakukan setelah konfirmasi Accounting.
                             </p>
                         </div>
                         {priceAdjustment.can_confirm && (
-                            <Link href={`/loos/${loo.id}`} className="shrink-0">
+                            <Link href={`/loos/${loo.id}?tab=biaya_termin`} className="shrink-0">
                                 <Button variant="warning" size="sm">Buka Tab Accounting</Button>
                             </Link>
                         )}
@@ -566,6 +587,7 @@ export default function FitoutChecklist({
                     stateOf={stateOf}
                     lockedOf={lockedOf}
                     prerequisiteFor={prerequisiteFor}
+                    priceAdjustmentRequired={Boolean(priceAdjustment?.required)}
                 />
 
                 <ChecklistPanel
@@ -584,6 +606,7 @@ export default function FitoutChecklist({
                     onSubmit={(args, submit) => submitSection(args, submit, activeStep.sectionKey)}
                     priceAdjustment={priceAdjustment}
                     preHandoverDefaults={preHandoverDefaults}
+                    preHandoverContext={preHandoverContext}
                     headerBadges={activeTab === 'post' && gmApprovedPost ? <Badge color="green" size="sm">Disetujui Deputy GM</Badge> : null}
                     footer={activeTab === 'post' ? gmFooter : null}
                     jumpToDept={jumpToDept}
