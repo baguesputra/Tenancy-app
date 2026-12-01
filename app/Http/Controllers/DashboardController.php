@@ -257,7 +257,12 @@ class DashboardController extends Controller
                     'title' => "LOO {$l->loo_number} — ".($l->prospective_tenant_name ?? 'Tenant prospektif'),
                     'status' => $l->status,
                     'time' => $l->created_at,
-                    'url' => "/loos/{$l->id}",
+                    'url' => match ($l->status) {
+                        'penyesuaian_harga' => "/loos/{$l->id}?tab=biaya_termin",
+                        'pengukuran_ulang' => "/loos/{$l->id}/fitout?step=pre_handover",
+                        'setelah_fitout' => "/loos/{$l->id}/fitout",
+                        default => "/loos/{$l->id}",
+                    },
                 ]);
 
             $items = $items->concat($recentLoos);
@@ -472,13 +477,13 @@ class DashboardController extends Controller
         $looTotal = 0;
         $looItems = collect();
         $looStatuses = [];
-        if ($user->hasRole('gm_approval')) {
+        if ($user->hasRole('gm_approval') || $user->can('loos.fitout_approve')) {
             $looStatuses[] = 'setelah_fitout';
         }
-        if ($user->can('loos.biaya_termin_edit')) {
+        if ($user->can('loos.accounting_edit')) {
             $looStatuses[] = 'penyesuaian_harga';
         }
-        if ($user->can('loos.pre_handover_edit')) {
+        if ($user->can('loos.tenant_mgmt_edit')) {
             $looStatuses[] = 'pengukuran_ulang';
         }
         $looStatuses = array_values(array_unique($looStatuses));
@@ -507,7 +512,12 @@ class DashboardController extends Controller
                     'activity_types' => [],
                     'step_label' => $looStatusLabels[$l->status] ?? $l->status,
                     'requested_at' => $l->updated_at,
-                    'url' => "/loos/{$l->id}",
+                    'url' => match ($l->status) {
+                        'penyesuaian_harga' => "/loos/{$l->id}?tab=biaya_termin",
+                        'pengukuran_ulang' => "/loos/{$l->id}/fitout?step=pre_handover",
+                        'setelah_fitout' => "/loos/{$l->id}/fitout",
+                        default => "/loos/{$l->id}",
+                    },
                 ]);
         }
 
