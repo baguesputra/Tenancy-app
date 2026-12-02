@@ -134,12 +134,12 @@ export default function Index({
     ];
 
     const columns = [
-        { key: 'tenant', label: 'Tenant' },
-        { key: 'unit', label: 'Unit & Masa Sewa' },
-        { key: 'category', label: 'Kategori' },
-        { key: 'health', label: 'Kesehatan Operasional' },
-        { key: 'status', label: 'Status' },
-        { key: 'action', label: '', className: 'w-24 text-right' },
+        { key: 'tenant', label: 'Tenant', width: '28%' },
+        { key: 'unit', label: 'Unit & Masa Sewa', width: '17%' },
+        { key: 'category', label: 'Kategori', width: '15%' },
+        { key: 'health', label: 'Kesehatan Operasional', width: '25%' },
+        { key: 'status', label: 'Status', width: '10%' },
+        { key: 'action', label: '', width: '5%', align: 'right' },
     ];
 
     return (
@@ -164,7 +164,7 @@ export default function Index({
                 />
 
                 {/* KPI Summary / Quick Filter */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl surface-strip">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl surface-strip bg-slate-200/75">
                     {stats.map((stat) => {
                         const isActive = (filters.status ?? '') === stat.key;
 
@@ -174,18 +174,24 @@ export default function Index({
                                 type="button"
                                 onClick={() => updateFilter('status', filters.status === stat.key ? '' : stat.key)}
                                 aria-pressed={isActive}
-                                className="relative bg-white px-4 py-3.5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                className={`relative px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
+                                    isActive
+                                        ? stat.alert
+                                            ? 'bg-rose-50/75'
+                                            : 'bg-[#1B365D]/[0.05]'
+                                        : 'bg-white hover:bg-slate-50/80'
+                                }`}
                             >
                                 {isActive && (
-                                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[2.5px] ${stat.alert ? 'bg-[#D64545]' : 'bg-[#1B365D]'}`} />
                                 )}
                                 <div className="flex items-center gap-2">
                                     <span className={`h-2 w-2 rounded-full ${stat.dot}`} aria-hidden="true" />
-                                    <span className={`text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
+                                    <span className={`text-[11px] font-bold uppercase tracking-wider ${isActive ? (stat.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : 'text-slate-600'}`}>
                                         {stat.label}
                                     </span>
                                 </div>
-                                <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${isActive ? 'text-[#0F1E36]' : stat.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
+                                <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${isActive ? (stat.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : stat.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
                                     {stat.value}
                                 </span>
                                 <span className="mt-1 block truncate text-[11px] text-slate-500">
@@ -287,28 +293,28 @@ export default function Index({
                                     aria-label={`Buka detail profil ${t.name}`}
                                     className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
                                 >
-                                    <td className="px-5 py-3.5">
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <TenantAvatar logoUrl={t.logo_url} name={t.name} />
+                                    <td className="px-3.5 py-2.5 align-middle">
+                                        <div className="flex min-w-0 items-center gap-2.5">
+                                            <TenantAvatar logoUrl={t.logo_url} name={t.name} sizeClass="h-8 w-8" />
                                             <div className="min-w-0">
-                                                <span className="block truncate text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
+                                                <span className="block max-w-[240px] truncate text-[13px] font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
                                                     {t.name}
                                                 </span>
-                                                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                                <span className="mt-0.5 block max-w-[240px] truncate text-[11px] text-slate-500">
                                                     {[t.legal_entity_name, t.branch?.name].filter(Boolean).join(' · ') || 'Profil terdaftar'}
                                                 </span>
                                             </div>
                                         </div>
                                     </td>
 
-                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                                         {activeUnit ? (
                                             <div>
                                                 <span className="font-mono text-xs font-semibold text-slate-900">
                                                     {activeUnit.unit_code}
                                                 </span>
                                                 {activeUnit.floor && (
-                                                    <span className="ml-1.5 text-xs text-slate-500">Lt. {activeUnit.floor}</span>
+                                                    <span className="ml-1.5 text-[11px] text-slate-500">Lt. {activeUnit.floor}</span>
                                                 )}
                                                 <LeaseHint days={leaseDays} />
                                             </div>
@@ -317,22 +323,22 @@ export default function Index({
                                         )}
                                     </td>
 
-                                    <td className="whitespace-nowrap px-5 py-3.5">
-                                        <span className="block text-xs font-medium text-slate-700">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
+                                        <span className="block max-w-[160px] truncate text-xs font-medium text-slate-700">
                                             {categoryName || '—'}
                                         </span>
                                         {tenantType && tenantType !== categoryName && (
-                                            <span className="mt-0.5 block text-[11px] text-slate-500">
+                                            <span className="mt-0.5 block max-w-[160px] truncate text-[11px] text-slate-500">
                                                 {tenantType}
                                             </span>
                                         )}
                                     </td>
 
-                                    <td className="whitespace-nowrap px-5 py-3.5">
-                                        <div className="flex flex-wrap items-center gap-2">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
+                                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                                             {openCapa > 0 && (
                                                 <span
-                                                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700"
+                                                    className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700"
                                                     title={`${openCapa} temuan CAPA belum terverifikasi`}
                                                 >
                                                     <IconAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -343,12 +349,12 @@ export default function Index({
 
                                             {pendingPermits > 0 && (
                                                 <span
-                                                    className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
+                                                    className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800"
                                                     title={`${pendingPermits} surat izin menunggu persetujuan`}
                                                 >
                                                     <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
                                                     <span className="font-mono tabular-nums">{pendingPermits}</span>
-                                                    <span>Izin Antre</span>
+                                                    <span>Izin</span>
                                                 </span>
                                             )}
 
@@ -363,17 +369,17 @@ export default function Index({
                                         </div>
                                     </td>
 
-                                    <td className="whitespace-nowrap px-5 py-3.5">
-                                        <Badge color={t.is_active ? 'green' : 'gray'} size="sm">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
+                                        <Badge color={t.is_active ? 'green' : 'gray'} size="sm" dot>
                                             {t.is_active ? 'Aktif' : 'Nonaktif'}
                                         </Badge>
                                     </td>
 
-                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[#0F1E36]">
-                                            <span>Detail</span>
-                                            <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                                        </span>
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
+                                        <IconArrowRight
+                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                            aria-hidden="true"
+                                        />
                                     </td>
                                 </tr>
                             );

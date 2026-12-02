@@ -72,7 +72,14 @@ class LooController extends Controller
     public function index(Request $request)
     {
         $query = $this->filteredQuery($request)
-            ->with(['branch:id,name', 'tenant:id,name', 'tenantCategory:id,name', 'marketing:id,name', 'sections:id,loo_id,section_key,is_submitted,data,filled_at,submitted_at']);
+            ->with([
+                'branch:id,name,code',
+                'tenant:id,name',
+                'tenantCategory:id,name',
+                'unit:id,unit_code',
+                'marketing:id,name',
+                'sections:id,loo_id,section_key,is_submitted,data,filled_at,submitted_at',
+            ]);
 
         $summary = (clone $query)
             ->selectRaw('count(*) as total')
@@ -87,8 +94,20 @@ class LooController extends Controller
             ->first()
             ->only(array_keys(self::STATUSES));
 
-        $loos = $query->paginate(15)->withQueryString()->through(function (Loo $loo) {
+        $paginator = $query->paginate(15)->withQueryString();
+        $unitCodeMap = $this->unitCodeMapFor($paginator->getCollection());
+        $divisionKeys = config('loo.pipeline.pengisian_divisi.sections', ['legalitas', 'biaya_termin', 'manajemen_tenant']);
+
+        $loos = $paginator->through(function (Loo $loo) use ($unitCodeMap, $divisionKeys) {
             $loo->status_detail = $this->progress->summaryLine($loo);
+            $loo->unit_codes = $this->resolveUnitCodes($loo, $unitCodeMap);
+
+            $sectionMap = $loo->sections->keyBy('section_key');
+            $done = collect($divisionKeys)->filter(fn ($key) => (bool) $sectionMap->get($key)?->is_submitted)->count();
+            $loo->division_progress = [
+                'done' => $done,
+                'total' => count($divisionKeys),
+            ];
 
             return $loo;
         });
@@ -100,6 +119,49 @@ class LooController extends Controller
             'statusOptions' => $this->options(self::STATUSES),
             'stageOptions' => $this->options(self::STAGES),
         ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function unitCodeMapFor(iterable $loos): array
+    {
+        $allIds = [];
+        foreach ($loos as $loo) {
+            foreach ($this->preHandover->extractUnitIds($loo) as $id) {
+                $allIds[$id] = true;
+            }
+        }
+
+        if ($allIds === []) {
+            return [];
+        }
+
+        return Unit::whereIn('id', array_keys($allIds))
+            ->orderBy('unit_number')
+            ->pluck('unit_code', 'id')
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function resolveUnitCodes(Loo $loo, array $unitCodeMap): array
+    {
+        $ids = $this->preHandover->extractUnitIds($loo);
+        $codes = [];
+
+        foreach ($unitCodeMap as $id => $code) {
+            if (in_array((int) $id, $ids, true)) {
+                $codes[] = $code;
+            }
+        }
+
+        if ($codes !== []) {
+            return $codes;
+        }
+
+        return $loo->unit?->unit_code ? [$loo->unit->unit_code] : [];
     }
 
     public function export(Request $request)

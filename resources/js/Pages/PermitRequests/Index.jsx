@@ -168,12 +168,12 @@ export default function Index({
     const rows = [...permits.data].sort((a, b) => Number(b.is_my_turn) - Number(a.is_my_turn)).map(deriveRow);
 
     const columns = [
-        { key: 'number', label: 'Pengajuan' },
-        { key: 'location', label: 'Tenant / Lokasi' },
-        { key: 'activity', label: 'Aktivitas' },
-        { key: 'schedule', label: 'Jadwal & Pengajuan' },
-        { key: 'progress', label: 'Progress' },
-        { key: 'status', label: 'Status', className: 'text-right' },
+        { key: 'number', label: 'Pengajuan', width: '20%' },
+        { key: 'location', label: 'Tenant / Lokasi', width: '20%' },
+        { key: 'activity', label: 'Aktivitas', width: '19%' },
+        { key: 'schedule', label: 'Jadwal & Pengajuan', width: '16%' },
+        { key: 'progress', label: 'Progress', width: '11%' },
+        { key: 'status', label: 'Status', width: '14%', align: 'right' },
     ];
 
     return (
@@ -206,7 +206,7 @@ export default function Index({
 
                 {/* Interactive KPI Summary Strip */}
                 <section
-                    className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip sm:grid-cols-4"
+                    className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip bg-slate-200/75 sm:grid-cols-4"
                     aria-label="Ringkasan pengajuan"
                 >
                     {kpiTiles.map((tile) => (
@@ -215,16 +215,22 @@ export default function Index({
                             type="button"
                             onClick={tile.onClick}
                             aria-pressed={tile.active}
-                            className="relative bg-white px-4 py-3.5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                            className={`relative px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
+                                tile.active
+                                    ? tile.alert
+                                        ? 'bg-rose-50/75'
+                                        : 'bg-[#1B365D]/[0.05]'
+                                    : 'bg-white hover:bg-slate-50/80'
+                            }`}
                         >
                             {tile.active && (
-                                <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 ${tile.accent}`} />
+                                <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[2.5px] ${tile.alert ? tile.accent : 'bg-[#1B365D]'}`} />
                             )}
-                            <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#0F1E36]') : 'text-slate-600'}`}>
+                            <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : 'text-slate-600'}`}>
                                 <span className={`h-1.5 w-1.5 rounded-full ${tile.dot}`} aria-hidden="true" />
                                 {tile.label}
                             </span>
-                            <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#0F1E36]') : tile.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
+                            <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : tile.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
                                 {tile.value}
                             </span>
                         </button>
@@ -248,15 +254,15 @@ export default function Index({
                                                 preserveState
                                                 preserveScroll
                                                 aria-current={active ? 'page' : undefined}
-                                                className={`inline-flex min-h-[42px] snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`inline-flex min-h-[42px] snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
-                                                        ? 'border-[#0F1E36] text-[#0F1E36] font-semibold'
-                                                        : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-[#0F1E36]'
+                                                        ? 'border-[#1B365D] text-[#1B365D] font-semibold'
+                                                        : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
                                                 }`}
                                             >
                                                 {CategoryIcon && <CategoryIcon className={`h-4 w-4 shrink-0 ${category.tint}`} aria-hidden="true" />}
                                                 <span>{category.label}</span>
-                                                <span className={`font-mono text-xs tabular-nums ${active ? 'text-[#0F1E36]/75' : 'text-slate-400'}`} aria-hidden="true">
+                                                <span className={`font-mono text-xs tabular-nums ${active ? 'text-[#1B365D]/75' : 'text-slate-400'}`} aria-hidden="true">
                                                     {category.value}
                                                 </span>
                                             </Link>
@@ -394,9 +400,16 @@ export default function Index({
                                 ? formatDateRange(p.work_start_date, p.work_end_date)
                                 : formatDateID(p.request_date);
 
+                            const statusBadgeTitle = p.is_my_turn
+                                ? 'Menunggu Anda'
+                                : p.status === 'pending' && p.current_step_label
+                                    ? `Menunggu ${p.current_step_label.replace('Approval ', '')}`
+                                    : (PERMIT_STATUS_META[p.status]?.label ?? p.status);
+
                             return (
                                 <tr
                                     key={p.id}
+                                    data-row-highlight={p.is_my_turn ? 'true' : undefined}
                                     onClick={() => router.visit(`/permit-requests/${p.id}`)}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
@@ -407,60 +420,62 @@ export default function Index({
                                     tabIndex={0}
                                     className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
                                         p.is_my_turn
-                                            ? 'cursor-pointer border-l-2 border-l-amber-400 bg-amber-50/40 transition-colors hover:bg-amber-50/75'
+                                            ? 'cursor-pointer border-l-2 border-l-amber-500 bg-amber-50/55 transition-colors hover:bg-amber-100/55'
                                             : 'row-interactive'
                                     }`}
                                 >
-                                    <td className="px-5 py-3.5">
-                                        <span className="flex min-w-0 items-center gap-2.5">
+                                    <td className="px-3.5 py-2.5 align-middle">
+                                        <span className="flex min-w-0 items-center gap-2">
                                             <span className="shrink-0 rounded border border-[#0F1E36]/15 bg-[#0F1E36]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F1E36]">
                                                 {codeOf(p, cat)}
                                             </span>
                                             <span className="min-w-0">
-                                                <span className="block truncate font-mono text-sm font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                <span className="block truncate font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#0F1E36]">
                                                     {p.permit_number}
                                                 </span>
                                                 <span className="block truncate text-[11px] text-slate-500">{cat.label}</span>
                                             </span>
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3.5">
-                                        <span className="block max-w-52 truncate text-sm font-medium text-slate-900" title={p.store_name_snapshot}>
+                                    <td className="px-3.5 py-2.5 align-middle">
+                                        <span className="block max-w-[210px] truncate text-[13px] font-semibold text-slate-900" title={p.store_name_snapshot}>
                                             {p.store_name_snapshot}
                                         </span>
                                         <span
-                                            className="mt-0.5 block max-w-52 truncate text-[11px] text-slate-500"
+                                            className="mt-0.5 block max-w-[210px] truncate text-[11px] text-slate-500"
                                             title={[p.floor_snapshot, p.block_snapshot, p.unit_number_snapshot].filter(Boolean).join(' · ')}
                                         >
                                             {[p.floor_snapshot, p.block_snapshot, p.unit_number_snapshot].filter(Boolean).join(' · ') || 'Lokasi tidak dicantumkan'}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3.5">
-                                        <span className="block max-w-56 truncate text-xs font-medium text-slate-700" title={activities}>
+                                    <td className="px-3.5 py-2.5 align-middle">
+                                        <span className="block max-w-[200px] truncate text-xs font-medium text-slate-700" title={activities}>
                                             {activities}
                                         </span>
                                     </td>
-                                    <td className="whitespace-nowrap px-5 py-3.5">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
                                         <span className="block text-xs font-medium text-slate-800">{scheduleLabel}</span>
                                         <span className="mt-0.5 block text-[11px] text-slate-500" title={formatDateID(p.request_date)}>
                                             Diajukan {formatRelativeID(p.request_date)}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3.5">
+                                    <td className="px-3.5 py-2.5 align-middle">
                                         {p.step_progress?.length > 0 ? (
                                             <StepProgressMini steps={p.step_progress} />
                                         ) : (
                                             <span className="text-xs text-slate-300">—</span>
                                         )}
                                     </td>
-                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
+                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle" title={statusBadgeTitle}>
                                         <span className="inline-flex items-center gap-1.5">
                                             {p.is_my_turn ? (
-                                                <Badge color="yellow" size="sm">Menunggu Anda</Badge>
+                                                <Badge color="yellow" size="sm" dot>Menunggu Anda</Badge>
                                             ) : p.status === 'pending' && p.current_step_label ? (
-                                                <Badge color="yellow" size="sm">Menunggu {p.current_step_label.replace('Approval ', '')}</Badge>
+                                                <Badge color="yellow" size="sm" className="max-w-[155px] truncate">
+                                                    <span className="truncate">Menunggu {p.current_step_label.replace('Approval ', '')}</span>
+                                                </Badge>
                                             ) : (
-                                                <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm">
+                                                <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm" dot>
                                                     {PERMIT_STATUS_META[p.status]?.label ?? p.status}
                                                 </Badge>
                                             )}
