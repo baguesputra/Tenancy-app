@@ -1,11 +1,11 @@
-import { Link, usePage, router } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Breadcrumbs from '@/Components/Breadcrumbs';
 import QrScanModal from '@/Components/Scan/QrScanModal';
 import useCan from '@/hooks/useCan';
-import EmptyState from '@/Components/EmptyState';
 import SidebarNav from '@/Components/Nav/SidebarNav';
 import CommandPalette from '@/Components/Nav/CommandPalette';
+import NotificationPopover from '@/Components/Nav/NotificationPopover';
 import ToastContainer from '@/Components/ToastContainer';
 import initials from '@/utils/initials';
 import { getRoleLabel } from '@/utils/roles';
@@ -151,6 +151,7 @@ export default function AppLayout({ children }) {
                     onMenuClick={openMobileNav}
                     csrfToken={csrfToken}
                     canScan={canScan}
+                    searchOpen={searchOpen}
                     onOpenScan={() => setScanOpen(true)}
                     onOpenSearch={() => setSearchOpen(true)}
                 />
@@ -172,19 +173,13 @@ export default function AppLayout({ children }) {
     );
 }
 
-function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearch }) {
+function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onOpenScan, onOpenSearch }) {
     const [profileOpen, setProfileOpen] = useState(false);
     const [notifOpen, setNotifOpen] = useState(false);
     const profileRef = useRef(null);
     const notifRef = useRef(null);
     const profileBtnRef = useRef(null);
     const notifBtnRef = useRef(null);
-    const { notifications = [], unreadNotificationsCount = 0 } = usePage().props;
-
-    const markAsRead = (id, url) => {
-        setNotifOpen(false);
-        router.post(`/notifications/${id}/read`, {}, { onFinish: () => url ? router.visit(url) : router.reload() });
-    };
 
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -231,24 +226,49 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                     <button
                         type="button"
                         onClick={onOpenSearch}
-                        className="h-9 sm:w-48 md:w-60 inline-flex items-center justify-between gap-2 px-2.5 sm:px-3 rounded-lg border border-slate-200/90 bg-slate-50/90 text-slate-600 hover:bg-slate-100/80 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         aria-label="Cari cepat (Ctrl+K)"
+                        aria-expanded={searchOpen}
+                        aria-haspopup="dialog"
+                        className={`group mr-0.5 sm:mr-1 h-9 sm:h-9.5 w-9 sm:w-56 md:w-72 lg:w-80 inline-flex items-center justify-center sm:justify-between gap-2 sm:pl-1.5 sm:pr-2.5 rounded-full border bg-white transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
+                            searchOpen
+                                ? 'border-[#1B365D]/45 shadow-[0_4px_14px_-4px_rgba(27,54,93,0.18),0_0_0_3px_rgba(27,54,93,0.08)]'
+                                : 'border-slate-200/95 shadow-[0_1px_2px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[#1B365D]/35 hover:shadow-[0_4px_14px_-4px_rgba(27,54,93,0.15),0_0_0_3px_rgba(27,54,93,0.05)]'
+                        }`}
                     >
                         <span className="inline-flex items-center gap-2 min-w-0">
-                            <svg className="w-4 h-4 shrink-0 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-                            </svg>
-                            <span className="hidden sm:inline text-xs font-medium text-slate-600 truncate">Cari cepat…</span>
+                            <span
+                                className={`flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    searchOpen
+                                        ? 'bg-[#1B365D] text-white'
+                                        : 'bg-[#1B365D]/[0.08] text-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white'
+                                }`}
+                                aria-hidden="true"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+                                </svg>
+                            </span>
+                            <span className="hidden sm:inline md:hidden text-[12.5px] font-medium text-slate-500 group-hover:text-slate-800 truncate transition-colors">
+                                Cari cepat…
+                            </span>
+                            <span className="hidden md:inline text-[12.5px] font-medium text-slate-500 group-hover:text-slate-800 truncate transition-colors">
+                                Cari tenant, unit, LOO…
+                            </span>
                         </span>
-                        <kbd className="hidden sm:inline-flex items-center shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-500">
-                            Ctrl K
-                        </kbd>
+                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                            <kbd className="inline-flex h-5 items-center rounded-md border border-slate-200/90 bg-[#F8FAFC] px-1.5 font-mono text-[10px] font-semibold text-slate-500 shadow-[0_1.5px_0_rgba(15,23,42,0.09)] group-hover:border-[#1B365D]/25 group-hover:bg-white group-hover:text-[#1B365D] transition-colors">
+                                Ctrl
+                            </kbd>
+                            <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md border border-slate-200/90 bg-[#F8FAFC] px-1 font-mono text-[10px] font-semibold text-slate-500 shadow-[0_1.5px_0_rgba(15,23,42,0.09)] group-hover:border-[#1B365D]/25 group-hover:bg-white group-hover:text-[#1B365D] transition-colors">
+                                K
+                            </kbd>
+                        </span>
                     </button>
                     {canScan && (
                         <button
                             type="button"
                             onClick={onOpenScan}
-                            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             aria-label="Scan QR"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
@@ -256,60 +276,14 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                             </svg>
                         </button>
                     )}
-                    <div className="relative" ref={notifRef}>
-                        <button
-                            ref={notifBtnRef}
-                            onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }}
-                            className="relative h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
-                            aria-label={`Notifikasi${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} belum dibaca` : ''}`}
-                            aria-expanded={notifOpen}
-                        >
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                            {unreadNotificationsCount > 0 && (
-                                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-[#DC3A2B] text-white text-[10px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
-                                    {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
-                                </span>
-                            )}
-                        </button>
-                        {notifOpen && (
-                            <div className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200/90 shadow-[0_10px_30px_-5px_rgba(15,23,42,0.12)] z-30 overflow-hidden">
-                                <div className="flex items-center justify-between px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200/80">
-                                    <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Notifikasi</p>
-                                    {unreadNotificationsCount > 0 && (
-                                        <span className="text-[11px] font-semibold text-[#1B365D] bg-[#1B365D]/10 rounded-full px-2 py-0.5 font-mono tabular-nums">{unreadNotificationsCount} baru</span>
-                                    )}
-                                </div>
-                                <div className="max-h-80 overflow-y-auto py-1">
-                                    {notifications.length === 0 ? (
-                                        <EmptyState
-                                            variant="notification"
-                                            size="sm"
-                                            title="Belum Ada Notifikasi"
-                                            description="Notifikasi baru akan muncul di sini."
-                                            className="py-6"
-                                        />
-                                    ) : (
-                                        notifications.map((n) => (
-                                            <button
-                                                key={n.id}
-                                                onClick={() => markAsRead(n.id, n.url)}
-                                                className="w-full text-left px-4 py-3 row-interactive border-b border-slate-100 last:border-0 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex gap-2.5"
-                                            >
-                                                <span className="mt-1.5 h-2 w-2 rounded-full bg-[#DC3A2B] shrink-0" aria-hidden="true" />
-                                                <span className="min-w-0">
-                                                    <span className="block text-sm font-medium text-slate-800 truncate">{n.title}</span>
-                                                    <span className="block text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</span>
-                                                    <span className="block text-xs text-slate-400 mt-1">{n.created_at}</span>
-                                                </span>
-                                            </button>
-                                        ))
-                                    )}
-                                </div>
-                            </div>
-                        )}
-                    </div>
+
+                    <NotificationPopover
+                        open={notifOpen}
+                        onToggle={() => { setNotifOpen((prev) => !prev); setProfileOpen(false); }}
+                        onClose={() => setNotifOpen(false)}
+                        buttonRef={notifBtnRef}
+                        containerRef={notifRef}
+                    />
 
                     <span className="hidden sm:block h-5 w-px bg-slate-200 mx-1" aria-hidden="true" />
 
