@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { matchNavItem } from './navConfig';
 
 /**
- * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 Architectural Layered Edge + Gaya A2 Solid White Pill).
+ * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 + Hover Konsep A Architectural Left Rail + Active Opsi 3 Directional Light Wash).
  *
- * - Mode terbuka: teks `13px font-normal text-white/80` (dikalibrasi agar tidak *halation* di dark surface);
- *   item aktif memakai floating solid white pill simetris dengan teks `font-semibold` & ikon `#11284B`.
- * - Rail ciut: kotak ikon simetris `40×40px` + tooltip `fixed`.
+ * - Rest: teks `13px font-normal text-white/72`, ikon `text-white/52`.
+ * - Hover (Konsep A): tint halus `bg-white/[0.05]` + hairline `ring-white/[0.09]` + rel preview kiri `2px` (`h-3.5 bg-white/50`).
+ * - Active (Opsi 3): gradasi cahaya safir horizontal dari kiri ke kanan (`from-[#2D5CA0]/90 via-[#224780]/50 to-transparent`) yang memancar dari rel putih `3px` (`h-5 bg-white`) tanpa kotak kaku di sisi kanan; teks `font-semibold text-white`, ikon `text-white`.
+ * - Rail ciut: kotak ikon simetris `40×40px` dengan sapuan cahaya directional yang sama + tooltip `fixed` horizontal.
  */
 export default function NavItem({
     item,
@@ -39,36 +40,34 @@ export default function NavItem({
     const rowClass = collapsed
         ? `justify-center h-10 w-10 mx-auto rounded-lg ${
             isActive
-                ? 'bg-white text-[#11284B] shadow-[0_4px_12px_-2px_rgba(4,12,28,0.35)]'
-                : 'text-white/80 hover:bg-white/[0.12] hover:text-white'
+                ? 'bg-gradient-to-r from-[#2D5CA0]/95 via-[#224780]/65 to-[#1D3E71]/30 text-white ring-1 ring-inset ring-white/[0.14]'
+                : 'text-white/70 ring-1 ring-inset ring-transparent hover:bg-white/[0.06] hover:ring-white/[0.12] hover:text-white'
         }`
-        : `gap-2.5 px-2.5 py-2 min-h-[38px] text-[13px] tracking-[-0.01em] leading-snug ${
+        : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13px] tracking-[-0.01em] leading-snug ${
             isActive
-                ? 'rounded-xl bg-white text-[#11284B] font-semibold shadow-[0_4px_14px_-4px_rgba(4,12,28,0.34),0_1px_3px_rgba(4,12,28,0.18)]'
-                : 'rounded-lg text-white/80 font-normal hover:bg-white/[0.10] hover:text-white'
+                ? 'bg-gradient-to-r from-[#2D5CA0]/90 via-[#224780]/50 to-transparent text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'text-white/72 font-normal ring-1 ring-inset ring-transparent hover:bg-white/[0.05] hover:ring-white/[0.09] hover:text-white'
         }`;
 
     const badgeText = badge?.count > 99 ? '99+' : badge?.count;
 
     const expandedBadgeClass = isActive
         ? (badge?.tone === 'urgent'
-            ? 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200'
+            ? 'bg-[#FF6B6B]/30 text-white ring-1 ring-inset ring-[#FF8A8A]/60'
             : badge?.tone === 'live'
-                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                : 'bg-[#11284B]/10 text-[#11284B] ring-1 ring-inset ring-[#11284B]/15')
+                ? 'bg-emerald-400/25 text-emerald-50 ring-1 ring-inset ring-emerald-300/50'
+                : 'bg-white/18 text-white ring-1 ring-inset ring-white/22')
         : (badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]/25 text-white ring-1 ring-inset ring-[#FF6B6B]/50'
             : badge?.tone === 'live'
                 ? 'bg-emerald-400/25 text-white ring-1 ring-inset ring-emerald-300/40'
-                : 'bg-white/20 text-white');
+                : 'bg-white/15 text-white/90');
 
     const collapsedDotClass = badge?.liveDot
         ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none'
         : badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]'
-            : isActive
-                ? 'bg-[#11284B]'
-                : 'bg-white';
+            : 'bg-white';
 
     return (
         <Link
@@ -80,13 +79,20 @@ export default function NavItem({
             onMouseLeave={collapsed ? hideTip : undefined}
             onFocus={collapsed ? showTip : undefined}
             onBlur={collapsed ? hideTip : undefined}
-            className={`group relative flex items-center transition-all duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
+            className={`group relative flex items-center transition-[background-color,color,box-shadow] duration-100 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
         >
+            <span
+                aria-hidden="true"
+                className={isActive
+                    ? 'pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-white'
+                    : 'pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100'}
+            />
+
             {item.icon && (
                 <span
-                    className={`shrink-0 transition-colors ${collapsed
-                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.1]' : '[&>svg]:[stroke-width:1.8]'}`
-                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.1]' : 'text-white/70 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
+                    className={`shrink-0 transition-colors duration-100 ${collapsed
+                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-white [&>svg]:[stroke-width:2.1]' : 'text-white/62 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`
+                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-white [&>svg]:[stroke-width:2.1]' : 'text-white/52 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
@@ -96,7 +102,7 @@ export default function NavItem({
             {collapsed && badge && (
                 <span
                     aria-hidden="true"
-                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-white' : 'ring-[#153059]'} ${collapsedDotClass}`}
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-[#244A86]' : 'ring-[#153059]'} ${collapsedDotClass}`}
                 />
             )}
 
@@ -109,7 +115,7 @@ export default function NavItem({
                 >
                     {badge.liveDot && (
                         <span
-                            className={`h-1.5 w-1.5 rounded-full animate-pulse motion-reduce:animate-none ${isActive ? 'bg-emerald-500' : 'bg-emerald-300'}`}
+                            className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse motion-reduce:animate-none"
                             aria-hidden="true"
                         />
                     )}
@@ -125,7 +131,7 @@ export default function NavItem({
                 <span
                     aria-hidden="true"
                     style={{ top: tipTop }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#11284B] shadow-lg animate-[fadeIn_120ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#CBD7E6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] animate-[railTipIn_110ms_ease-out]"
                 >
                     <span className="flex items-center gap-2">
                         <span>{label}</span>

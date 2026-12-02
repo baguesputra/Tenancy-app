@@ -137,7 +137,7 @@ export default function SidebarNav({
                         onMouseLeave={hideRailTip}
                         onFocus={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
                         onBlur={hideRailTip}
-                        className="flex h-10 w-10 mx-auto items-center justify-center rounded-lg bg-white/[0.10] hover:bg-white/[0.16] ring-1 ring-inset ring-white/[0.14] p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="flex h-10 w-10 mx-auto items-center justify-center rounded-lg bg-white/[0.08] hover:bg-white/[0.11] ring-1 ring-inset ring-white/[0.14] hover:ring-white/[0.26] p-1 transition-[background-color,box-shadow] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
                         <span className="flex h-7 w-8 items-center justify-center rounded-md bg-white px-1 shadow-xs shrink-0">
                             <img
@@ -152,7 +152,7 @@ export default function SidebarNav({
                         <Link
                             href="/dashboard"
                             aria-label={`Dashboard — ${branchLabel}`}
-                            className="block flex-1 min-w-0 rounded-xl bg-white/[0.09] hover:bg-white/[0.13] ring-1 ring-inset ring-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_12px_-4px_rgba(4,12,28,0.28)] px-2.5 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            className="block flex-1 min-w-0 rounded-lg bg-white/[0.07] hover:bg-white/[0.09] ring-1 ring-inset ring-white/[0.13] hover:ring-white/[0.24] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_4px_12px_-4px_rgba(4,12,28,0.28)] px-2.5 py-2.5 transition-[background-color,box-shadow] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <span className="flex h-9 shrink-0 items-center justify-center rounded-lg bg-white px-2 shadow-xs">
@@ -250,7 +250,7 @@ export default function SidebarNav({
                 />
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-[#11284B] shadow-md opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150"
+                    className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-md border border-[#CBD7E6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-110 ease-out"
                 >
                     {collapsed ? 'Perluas' : 'Ciutkan'}{' '}
                     <span className="ml-1 font-mono text-[10px] text-slate-400">Ctrl B</span>
@@ -261,7 +261,7 @@ export default function SidebarNav({
                 <span
                     aria-hidden="true"
                     style={{ top: railTip.top }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#11284B] shadow-lg animate-[fadeIn_120ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#CBD7E6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] animate-[railTipIn_110ms_ease-out]"
                 >
                     {railTip.text}
                 </span>
@@ -297,17 +297,17 @@ function NavSection({
                     id={labelId}
                     aria-expanded={isExpanded}
                     onClick={onToggleExpand}
-                    className="group w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[11px] font-medium tracking-[0.01em] text-white/55 hover:text-white/90 hover:bg-white/[0.10] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="group w-full flex items-center justify-between px-2.5 py-1 mb-1 rounded-md text-[11px] font-medium tracking-[0.01em] text-white/50 hover:text-white/95 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                     <span>{section.label}</span>
                     <span className="flex items-center gap-1.5">
                         {!isExpanded && (
-                            <span className="rounded-full bg-white/[0.12] px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/80 leading-none">
+                            <span className="rounded-full bg-white/[0.10] group-hover:bg-white/[0.16] px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/75 group-hover:text-white leading-none transition-colors duration-100">
                                 {section.visibleItems.length}
                             </span>
                         )}
                         <IconChevronDown
-                            className={`h-3.5 w-3.5 text-white/45 group-hover:text-white/80 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                            className={`h-3.5 w-3.5 text-white/40 group-hover:text-white/90 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
                             strokeWidth={1.9}
                             aria-hidden="true"
                         />
