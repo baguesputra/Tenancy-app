@@ -11,9 +11,9 @@ export default function Pagination({ meta, links }) {
     if (!meta || meta.last_page <= 1) return null;
 
     return (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-4 py-2.5">
             <p className="text-xs text-slate-500 font-mono tabular-nums">
-                Menampilkan {meta.from}–{meta.to} dari {meta.total}
+                Menampilkan <span className="font-semibold text-slate-700">{meta.from}–{meta.to}</span> dari <span className="font-semibold text-slate-700">{meta.total}</span>
             </p>
             <div className="flex flex-wrap gap-1">
                 {links.map((link, idx) => (
@@ -23,8 +23,8 @@ export default function Pagination({ meta, links }) {
                         preserveScroll
                         aria-label={stripLabel(link.label)}
                         aria-current={link.active ? 'page' : undefined}
-                        className={`min-w-[40px] min-h-[40px] sm:min-w-[36px] sm:min-h-[36px] px-2.5 flex items-center justify-center rounded-lg text-xs font-medium font-mono tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]
-                            ${link.active ? 'bg-[#0F1E36] text-white' : 'text-slate-600 hover:bg-slate-100'}
+                        className={`min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] px-2 flex items-center justify-center rounded-lg text-xs font-medium font-mono tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]
+                            ${link.active ? 'bg-[#1B365D] text-white shadow-xs' : 'border border-transparent text-slate-600 hover:border-slate-300 hover:bg-white'}
                             ${!link.url ? 'opacity-30 pointer-events-none' : ''}`}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />

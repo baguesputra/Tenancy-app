@@ -127,7 +127,7 @@ export default function AppLayout({ children }) {
     }, [mobileNavOpen]);
 
     return (
-        <div className="min-h-screen bg-[#F8FAFC]">
+        <div className="min-h-screen app-canvas">
             {mobileNavOpen && (
                 <div onClick={closeMobileNav} className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-30 lg:hidden" aria-hidden="true" />
             )}
@@ -145,7 +145,7 @@ export default function AppLayout({ children }) {
                 onRequestClose={closeMobileNav}
             />
 
-            <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-[232px]'}`}>
+            <div className={`min-h-screen flex flex-col transition-[padding] duration-200 ${collapsed ? 'lg:pl-[72px]' : 'lg:pl-[244px]'}`}>
                 <Topbar
                     user={user}
                     onMenuClick={openMobileNav}
@@ -209,12 +209,12 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
     const allRolesLabel = user?.roles?.length ? user.roles.map((r) => getRoleLabel(r)).join(' · ') : 'Staff';
 
     return (
-        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] print:hidden">
+        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] print:hidden">
             <div className="flex items-center justify-between h-full px-4 sm:px-6 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button
                         onClick={onMenuClick}
-                        className="lg:hidden h-10 w-10 flex items-center justify-center -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] shrink-0"
+                        className="lg:hidden h-10 w-10 flex items-center justify-center -ml-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] shrink-0"
                         aria-label="Buka menu"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -231,7 +231,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                     <button
                         type="button"
                         onClick={onOpenSearch}
-                        className="h-9 sm:w-48 md:w-60 inline-flex items-center justify-between gap-2 px-2.5 sm:px-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="h-9 sm:w-48 md:w-60 inline-flex items-center justify-between gap-2 px-2.5 sm:px-3 rounded-lg border border-slate-200/90 bg-slate-50/90 text-slate-600 hover:bg-slate-100/80 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         aria-label="Cari cepat (Ctrl+K)"
                     >
                         <span className="inline-flex items-center gap-2 min-w-0">
@@ -240,7 +240,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                             </svg>
                             <span className="hidden sm:inline text-xs font-medium text-slate-600 truncate">Cari cepat…</span>
                         </span>
-                        <kbd className="hidden sm:inline-flex items-center shrink-0 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-500">
+                        <kbd className="hidden sm:inline-flex items-center shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-mono font-medium text-slate-500">
                             Ctrl K
                         </kbd>
                     </button>
@@ -248,7 +248,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                         <button
                             type="button"
                             onClick={onOpenScan}
-                            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             aria-label="Scan QR"
                         >
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
@@ -260,7 +260,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                         <button
                             ref={notifBtnRef}
                             onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false); }}
-                            className="relative h-10 w-10 flex items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="relative h-9 w-9 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             aria-label={`Notifikasi${unreadNotificationsCount > 0 ? `, ${unreadNotificationsCount} belum dibaca` : ''}`}
                             aria-expanded={notifOpen}
                         >
@@ -268,17 +268,17 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2c0 .53-.21 1.04-.6 1.4L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
                             {unreadNotificationsCount > 0 && (
-                                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-[#FF6B6B] text-white text-[10px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
+                                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 bg-[#DC3A2B] text-white text-[10px] font-semibold rounded-full flex items-center justify-center ring-2 ring-white">
                                     {unreadNotificationsCount > 9 ? '9+' : unreadNotificationsCount}
                                 </span>
                             )}
                         </button>
                         {notifOpen && (
-                            <div className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-[#E2E5EA] shadow-xl z-30 overflow-hidden">
-                                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                                    <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Notifikasi</p>
+                            <div className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200/90 shadow-[0_10px_30px_-5px_rgba(15,23,42,0.12)] z-30 overflow-hidden">
+                                <div className="flex items-center justify-between px-4 py-2.5 bg-[#F8FAFC] border-b border-slate-200/80">
+                                    <p className="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Notifikasi</p>
                                     {unreadNotificationsCount > 0 && (
-                                        <span className="text-[11px] font-medium text-[#0F1E36] bg-[#0F1E36]/5 rounded-full px-2 py-0.5">{unreadNotificationsCount} baru</span>
+                                        <span className="text-[11px] font-semibold text-[#1B365D] bg-[#1B365D]/10 rounded-full px-2 py-0.5 font-mono tabular-nums">{unreadNotificationsCount} baru</span>
                                     )}
                                 </div>
                                 <div className="max-h-80 overflow-y-auto py-1">
@@ -295,9 +295,9 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                                             <button
                                                 key={n.id}
                                                 onClick={() => markAsRead(n.id, n.url)}
-                                                className="w-full text-left px-4 py-3 row-interactive border-b border-slate-100 last:border-0 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex gap-2.5"
+                                                className="w-full text-left px-4 py-3 row-interactive border-b border-slate-100 last:border-0 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex gap-2.5"
                                             >
-                                                <span className="mt-1.5 h-2 w-2 rounded-full bg-[#FF6B6B] shrink-0" aria-hidden="true" />
+                                                <span className="mt-1.5 h-2 w-2 rounded-full bg-[#DC3A2B] shrink-0" aria-hidden="true" />
                                                 <span className="min-w-0">
                                                     <span className="block text-sm font-medium text-slate-800 truncate">{n.title}</span>
                                                     <span className="block text-xs text-slate-500 mt-0.5 line-clamp-2">{n.message}</span>
@@ -311,18 +311,20 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                         )}
                     </div>
 
+                    <span className="hidden sm:block h-5 w-px bg-slate-200 mx-1" aria-hidden="true" />
+
                     <div className="relative" ref={profileRef}>
                         <button
                             ref={profileBtnRef}
                             onClick={() => { setProfileOpen(!profileOpen); setNotifOpen(false); }}
-                            className="flex items-center gap-2.5 h-10 pl-1.5 pr-2 rounded-lg hover:bg-slate-100/80 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="flex items-center gap-2.5 h-10 pl-1.5 pr-2 rounded-lg hover:bg-slate-100/80 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             aria-expanded={profileOpen}
                             aria-label="Menu pengguna"
                         >
                             {user?.photo_url ? (
-                                <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-8 h-8 rounded-full object-cover shrink-0" />
+                                <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
                             ) : (
-                                <span className="w-8 h-8 rounded-full bg-[#0F1E36] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                <span className="w-8 h-8 rounded-full bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                     {initials(user?.name ?? '?')}
                                 </span>
                             )}
@@ -335,25 +337,25 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, onOpenScan, onOpenSearc
                             </svg>
                         </button>
                         {profileOpen && (
-                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-[#E2E5EA] shadow-xl z-30 overflow-hidden">
-                                <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-slate-200/90 shadow-[0_10px_30px_-5px_rgba(15,23,42,0.12)] z-30 overflow-hidden">
+                                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-slate-200/80 flex items-center gap-3">
                                     {user?.photo_url ? (
-                                        <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-9 h-9 rounded-full object-cover shrink-0" />
+                                        <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
                                     ) : (
-                                        <span className="w-9 h-9 rounded-full bg-[#0F1E36] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                        <span className="w-9 h-9 rounded-full bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                             {initials(user?.name ?? '?')}
                                         </span>
                                     )}
                                     <span className="min-w-0">
                                         <span className="block text-sm font-semibold text-slate-900 truncate">{user?.name}</span>
-                                        <span className="block text-[11px] font-medium text-[#0F1E36]/80 truncate">{allRolesLabel}</span>
-                                        <span className="block text-xs text-slate-400 mt-0.5 truncate">{user?.branch?.name ?? 'Semua Cabang'} · <span className="font-mono">{user?.employee_number}</span></span>
+                                        <span className="block text-[11px] font-medium text-[#1B365D]/85 truncate">{allRolesLabel}</span>
+                                        <span className="block text-xs text-slate-500 mt-0.5 truncate">{user?.branch?.name ?? 'Semua Cabang'} · <span className="font-mono">{user?.employee_number}</span></span>
                                     </span>
                                 </div>
                                 <div className="py-1.5">
                                     <Link
                                         href="/password/change"
-                                        className="flex items-center gap-2.5 px-4 py-2.5 min-h-[40px] text-sm text-slate-700 row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="flex items-center gap-2.5 px-4 py-2.5 min-h-[40px] text-sm text-slate-700 row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
                                     >
                                         <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />

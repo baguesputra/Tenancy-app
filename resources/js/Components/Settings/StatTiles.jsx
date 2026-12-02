@@ -5,7 +5,7 @@ export default function StatTiles({ items = [], className = '' }) {
             <dl className="grid grid-cols-2 gap-px sm:grid-cols-3">
                 {items.map((item) => (
                     <div key={item.label} className="bg-white px-4 py-3">
-                        <dt className="text-xs font-semibold text-slate-600">{item.label}</dt>
+                        <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{item.label}</dt>
                         <dd className="mt-1 text-xl font-semibold font-mono tabular-nums text-slate-900">{item.value}</dd>
                         {item.hint && <dd className="mt-0.5 text-xs text-slate-500">{item.hint}</dd>}
                     </div>

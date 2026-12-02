@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import NavItem from './NavItem';
 import { NAV_SECTIONS, SETTINGS_SECTION, getItemBadge } from './navConfig';
 import {
+    IconBuilding,
     IconChevronDown,
-    IconPanelLeft,
+    IconChevronLeft,
     IconX,
 } from '@/Components/Icons';
 
@@ -122,63 +123,88 @@ export default function SidebarNav({
             role={mobileNavOpen ? 'dialog' : undefined}
             aria-modal={mobileNavOpen ? 'true' : undefined}
             aria-label="Navigasi utama"
-            className={`fixed inset-y-0 left-0 z-40 flex flex-col bg-[#111827] border-r border-[#090D16] transition-[width,transform] duration-200 motion-reduce:transition-none print:hidden
-                ${collapsed ? 'w-[72px]' : 'w-[232px]'}
+            className={`fixed inset-y-0 left-0 z-40 flex flex-col antialiased bg-gradient-to-b from-[#11284B] via-[#153059] to-[#193866] border-r border-[#0D203E] shadow-[4px_0_24px_-4px_rgba(17,40,75,0.26),1px_0_6px_-1px_rgba(17,40,75,0.14),inset_-1px_0_0_rgba(255,255,255,0.10)] transition-[width,transform] duration-200 motion-reduce:transition-none print:hidden
+                ${collapsed ? 'w-[72px]' : 'w-[244px]'}
                 ${mobileNavOpen ? 'translate-x-0 visible' : '-translate-x-full max-lg:invisible'} lg:translate-x-0`}
         >
-            {/* Header Brand — Enterprise Charcoal */}
-            <div className="shrink-0 bg-[#0B0F19] border-b border-white/[0.12]">
-                <div className={`flex items-center h-16 ${collapsed ? 'justify-center px-2' : 'gap-2 px-3'}`}>
+            {/* Header Brand — Floating Glass Identity Card (Konsep H1, tanpa garis border-b) */}
+            <div className={`shrink-0 ${collapsed ? 'px-2 pt-3 pb-2' : 'px-2.5 pt-3 pb-2'}`}>
+                {collapsed ? (
                     <Link
                         href="/dashboard"
                         aria-label={`Dashboard — ${branchLabel}`}
-                        onMouseEnter={(e) => showRailTip(e, `Tenant Management · ${branchLabel}`)}
+                        onMouseEnter={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
                         onMouseLeave={hideRailTip}
-                        onFocus={(e) => showRailTip(e, `Tenant Management · ${branchLabel}`)}
+                        onFocus={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
                         onBlur={hideRailTip}
-                        className={`relative flex items-center rounded-lg min-h-[40px] transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white
-                            ${collapsed ? 'justify-center p-1' : 'gap-2.5 flex-1 min-w-0 px-1.5'}`}
+                        className="flex h-11 w-12 mx-auto items-center justify-center rounded-xl bg-white/[0.10] hover:bg-white/[0.16] ring-1 ring-inset ring-white/[0.14] p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
-                        <img
-                            src="/images/logo.png"
-                            alt=""
-                            className="h-8 w-8 object-contain rounded-md bg-white p-0.5 shrink-0"
-                        />
-                        {!collapsed && (
-                            <span className="leading-tight min-w-0">
-                                <span className="block text-[13.5px] font-semibold tracking-tight text-white truncate">
-                                    Tenant Management
-                                </span>
-                                <span className="block text-[11px] text-white/65 truncate">
-                                    {branchLabel}
-                                </span>
-                            </span>
-                        )}
+                        <span className="flex h-8 w-10 items-center justify-center rounded-lg bg-white px-1 shadow-xs shrink-0">
+                            <img
+                                src="/images/logo.png"
+                                alt=""
+                                className="h-5 w-auto object-contain"
+                            />
+                        </span>
                     </Link>
+                ) : (
+                    <div className="flex items-start gap-1.5">
+                        <Link
+                            href="/dashboard"
+                            aria-label={`Dashboard — ${branchLabel}`}
+                            className="block flex-1 min-w-0 rounded-xl bg-white/[0.09] hover:bg-white/[0.13] ring-1 ring-inset ring-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_4px_12px_-4px_rgba(4,12,28,0.28)] px-2.5 py-2.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="flex h-9 shrink-0 items-center justify-center rounded-lg bg-white px-2 shadow-xs">
+                                    <img
+                                        src="/images/logo.png"
+                                        alt=""
+                                        className="h-[26px] w-auto max-w-[64px] object-contain"
+                                    />
+                                </span>
+                                <span className="min-w-0 flex-1 leading-tight">
+                                    <span className="block text-[13.5px] font-bold tracking-[-0.01em] text-white truncate">
+                                        Tenancy
+                                    </span>
+                                    <span className="block text-[10.5px] font-medium text-sky-200/85 truncate mt-0.5">
+                                        Tenant Management
+                                    </span>
+                                </span>
+                            </div>
 
-                    {/* Tutup drawer — hanya layar kecil */}
-                    <button
-                        type="button"
-                        data-autofocus
-                        onClick={onRequestClose}
-                        aria-label="Tutup menu"
-                        className="lg:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white/65 hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                    >
-                        <IconX className="h-5 w-5" />
-                    </button>
-                </div>
+                            <div className="mt-2 pt-2 border-t border-white/[0.10]">
+                                <span className="inline-flex items-center gap-1.5 w-full rounded-md bg-white/[0.08] px-2 py-1 text-[11px] font-medium text-sky-50/95 min-w-0">
+                                    <IconBuilding className="h-3.5 w-3.5 shrink-0 text-sky-200" strokeWidth={1.9} aria-hidden="true" />
+                                    <span className="truncate flex-1">{branchLabel}</span>
+                                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+                                </span>
+                            </div>
+                        </Link>
+
+                        {/* Tutup drawer — hanya layar kecil */}
+                        <button
+                            type="button"
+                            data-autofocus
+                            onClick={onRequestClose}
+                            aria-label="Tutup menu"
+                            className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <IconX className="h-5 w-5" />
+                        </button>
+                    </div>
+                )}
             </div>
 
             {/* Daftar Navigasi + Indikator Fade Scroll */}
             <div className="relative flex-1 min-h-0 flex flex-col">
                 <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-[#111827] to-transparent transition-opacity duration-150 ${scrollFade.top ? 'opacity-100' : 'opacity-0'}`}
+                    className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-5 bg-gradient-to-b from-[#122A4F] to-transparent transition-opacity duration-150 ${scrollFade.top ? 'opacity-100' : 'opacity-0'}`}
                 />
 
                 <nav
                     ref={navRef}
-                    className="flex-1 min-h-0 px-2.5 py-2.5 thin-scrollbar overflow-y-auto"
+                    className="flex-1 min-h-0 px-2.5 pt-1.5 pb-4 thin-scrollbar overflow-y-auto"
                 >
                     <div className="space-y-3">
                         {sections.map((section, index) => {
@@ -205,54 +231,37 @@ export default function SidebarNav({
 
                 <div
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#111827] to-transparent transition-opacity duration-150 ${scrollFade.bottom ? 'opacity-100' : 'opacity-0'}`}
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#183663] to-transparent transition-opacity duration-150 ${scrollFade.bottom ? 'opacity-100' : 'opacity-0'}`}
                 />
             </div>
 
-            {/* Footer Rail: Kontrol Ciut/Perluas Permanen (identitas user terpusat di Topbar) */}
-            <div className="hidden lg:block shrink-0 bg-[#0B0F19] border-t border-white/[0.12]">
-                {collapsed ? (
-                    <div className="flex justify-center py-2.5">
-                        <button
-                            type="button"
-                            onClick={onToggleCollapse}
-                            aria-expanded="false"
-                            aria-label="Perluas panel navigasi"
-                            onMouseEnter={(e) => showRailTip(e, 'Perluas navigasi (Ctrl+B)')}
-                            onMouseLeave={hideRailTip}
-                            onFocus={(e) => showRailTip(e, 'Perluas navigasi (Ctrl+B)')}
-                            onBlur={hideRailTip}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 hover:text-white hover:bg-white/[0.12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                        >
-                            <IconPanelLeft className="h-4 w-4 rotate-180" aria-hidden="true" />
-                        </button>
-                    </div>
-                ) : (
-                    <div className="p-2.5">
-                        <button
-                            type="button"
-                            onClick={onToggleCollapse}
-                            aria-expanded="true"
-                            aria-label="Ciutkan panel navigasi"
-                            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-white/70 hover:text-white hover:bg-white/[0.1] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                        >
-                            <span className="inline-flex items-center gap-2 min-w-0">
-                                <IconPanelLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                                <span className="truncate">Ciutkan sidebar</span>
-                            </span>
-                            <kbd className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono text-white/70">
-                                Ctrl B
-                            </kbd>
-                        </button>
-                    </div>
-                )}
-            </div>
+            {/* Floating Edge Toggle (Konsep C1) — tepat di persimpangan header sidebar & topbar */}
+            <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-expanded={!collapsed}
+                aria-label={collapsed ? 'Perluas panel navigasi' : 'Ciutkan panel navigasi'}
+                className="group hidden lg:flex items-center justify-center absolute top-16 -right-[13px] -translate-y-1/2 z-50 h-[26px] w-[26px] rounded-full bg-white text-[#11284B] border border-slate-200/95 shadow-[0_2px_8px_rgba(15,23,42,0.16),0_1px_2px_rgba(15,23,42,0.08)] hover:bg-[#11284B] hover:text-white hover:border-[#11284B] hover:shadow-[0_4px_12px_rgba(17,40,75,0.28)] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11284B]"
+            >
+                <IconChevronLeft
+                    className={`h-3.5 w-3.5 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
+                    strokeWidth={2.25}
+                    aria-hidden="true"
+                />
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-[#11284B] shadow-md opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-all duration-150"
+                >
+                    {collapsed ? 'Perluas' : 'Ciutkan'}{' '}
+                    <span className="ml-1 font-mono text-[10px] text-slate-400">Ctrl B</span>
+                </span>
+            </button>
 
             {collapsed && railTip && (
                 <span
                     aria-hidden="true"
                     style={{ top: railTip.top }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111827] shadow-lg shadow-slate-900/15 animate-[fadeIn_120ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#11284B] shadow-lg animate-[fadeIn_120ms_ease-out]"
                 >
                     {railTip.text}
                 </span>
@@ -276,7 +285,7 @@ function NavSection({
     onToggleExpand,
 }) {
     const labelId = `nav-section-${section.key}`;
-    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.1]' : undefined;
+    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.10]' : undefined;
 
     return (
         <div role="group" aria-labelledby={labelId} className={dividerClass}>
@@ -288,17 +297,18 @@ function NavSection({
                     id={labelId}
                     aria-expanded={isExpanded}
                     onClick={onToggleExpand}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/65 hover:text-white hover:bg-white/[0.08] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.13em] text-sky-100/90 hover:text-white hover:bg-white/[0.12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                     <span>{section.label}</span>
                     <span className="flex items-center gap-1.5">
                         {!isExpanded && (
-                            <span className="rounded-full bg-white/12 px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/80 leading-none">
+                            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white leading-none">
                                 {section.visibleItems.length}
                             </span>
                         )}
                         <IconChevronDown
-                            className={`h-3.5 w-3.5 text-white/60 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                            className={`h-3.5 w-3.5 text-sky-100/85 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                            strokeWidth={2}
                             aria-hidden="true"
                         />
                     </span>
@@ -306,7 +316,7 @@ function NavSection({
             ) : (
                 <p
                     id={labelId}
-                    className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/60"
+                    className="px-2.5 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.13em] text-sky-200/80"
                 >
                     {section.label}
                 </p>

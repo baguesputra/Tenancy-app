@@ -1,10 +1,10 @@
 const variants = {
-    primary: 'bg-[#0F1E36] text-white hover:bg-[#1a2f52] disabled:bg-slate-300 focus-visible:outline-[#0F1E36]',
+    primary: 'bg-[#1B365D] text-white shadow-2xs hover:bg-[#152B4A] disabled:bg-slate-300 focus-visible:outline-[#1B365D]',
     success: 'bg-[#1FA24C] text-white hover:bg-[#178a3f] disabled:bg-slate-300 focus-visible:outline-[#1FA24C]',
     danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-slate-300 focus-visible:outline-red-600',
     warning: 'bg-[#F59E0B] text-white hover:bg-[#d97706] disabled:bg-slate-300 focus-visible:outline-[#F59E0B]',
-    secondary: 'bg-white text-slate-700 border border-slate-300 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
-    ghost: 'text-[#0F1E36] hover:bg-[#0F1E36]/8 disabled:text-slate-400 focus-visible:outline-[#0F1E36]',
+    secondary: 'bg-white text-slate-700 border border-slate-300 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 disabled:bg-slate-100 disabled:text-slate-400 focus-visible:outline-[#1B365D]',
+    ghost: 'text-[#1B365D] hover:bg-[#1B365D]/8 disabled:text-slate-400 focus-visible:outline-[#1B365D]',
 };
 
 const sizes = {
@@ -44,7 +44,7 @@ export default function Button({
                 <>
                     <span className="flex h-4 w-4 items-center justify-center shrink-0" aria-hidden="true">
                         <svg
-                            className={`animate-spin h-3.5 w-3.5 ${isLightSurface ? 'text-[#0F1E36]' : 'text-white'}`}
+                            className={`animate-spin h-3.5 w-3.5 ${isLightSurface ? 'text-[#1B365D]' : 'text-white'}`}
                             xmlns="http://www.w3.org/2000/svg"
                             fill="none"
                             viewBox="0 0 24 24"

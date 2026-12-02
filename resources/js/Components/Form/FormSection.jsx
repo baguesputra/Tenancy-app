@@ -1,7 +1,7 @@
 export default function FormSection({ title, description, children, action = null, collapsible = false, expanded = true, onToggle, variant }) {
     const drawer = variant === 'drawer';
     return (
-        <div className={drawer ? 'bg-white rounded-xl border border-slate-200 p-4 mb-3' : 'rounded-xl surface-card p-5 sm:p-6 mb-5'}>
+        <div className={drawer ? 'bg-white rounded-xl border border-slate-300/80 shadow-[0_1px_2px_rgba(15,30,54,0.04)] p-4 mb-3' : 'rounded-xl surface-card p-5 sm:p-6 mb-5'}>
             {title || description || collapsible ? (
                 <div className={drawer ? 'flex items-center justify-between gap-2 mb-3' : 'flex items-center justify-between mb-4 pb-3 border-b border-slate-200/80'}>
                     <div className="min-w-0">
