@@ -24,7 +24,7 @@ export default function Pagination({ meta, links }) {
                         aria-label={stripLabel(link.label)}
                         aria-current={link.active ? 'page' : undefined}
                         className={`min-w-[36px] min-h-[36px] sm:min-w-[32px] sm:min-h-[32px] px-2 flex items-center justify-center rounded-lg text-xs font-medium font-mono tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]
-                            ${link.active ? 'bg-[#1B365D] text-white shadow-xs' : 'border border-transparent text-slate-600 hover:border-slate-300 hover:bg-white'}
+                            ${link.active ? 'bg-[#1B365D] text-white shadow-xs' : 'border border-transparent text-slate-600 hover:border-[#DCE4F0] hover:bg-[#F2F6FC] hover:text-[#1B365D]'}
                             ${!link.url ? 'opacity-30 pointer-events-none' : ''}`}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />

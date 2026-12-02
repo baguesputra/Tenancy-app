@@ -204,7 +204,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
     const allRolesLabel = user?.roles?.length ? user.roles.map((r) => getRoleLabel(r)).join(' · ') : 'Staff';
 
     return (
-        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-slate-200/80 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.08)] print:hidden">
+        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-[#D8E1EC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
             <div className="flex items-center justify-between h-full px-4 sm:px-6 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button
@@ -226,13 +226,13 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                     <button
                         type="button"
                         onClick={onOpenSearch}
-                        aria-label="Cari cepat (Ctrl+K)"
+                        aria-label="Cari cepat"
                         aria-expanded={searchOpen}
                         aria-haspopup="dialog"
-                        className={`group mr-0.5 sm:mr-1 h-9 sm:h-9.5 w-9 sm:w-56 md:w-72 lg:w-80 inline-flex items-center justify-center sm:justify-between gap-2 sm:pl-1.5 sm:pr-2.5 rounded-full border bg-white transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
+                        className={`group mr-0.5 sm:mr-1 h-9 sm:h-9.5 w-9 sm:w-52 md:w-64 lg:w-72 inline-flex items-center justify-center sm:justify-start gap-2 sm:pl-1.5 sm:pr-4 rounded-full border bg-white transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
                             searchOpen
-                                ? 'border-[#1B365D]/45 shadow-[0_4px_14px_-4px_rgba(27,54,93,0.18),0_0_0_3px_rgba(27,54,93,0.08)]'
-                                : 'border-slate-200/95 shadow-[0_1px_2px_rgba(15,23,42,0.05),inset_0_1px_0_rgba(255,255,255,0.9)] hover:border-[#1B365D]/35 hover:shadow-[0_4px_14px_-4px_rgba(27,54,93,0.15),0_0_0_3px_rgba(27,54,93,0.05)]'
+                                ? 'border-[#1B365D]/45 shadow-[0_2px_10px_-3px_rgba(27,54,93,0.16),0_0_0_3px_rgba(27,54,93,0.07)]'
+                                : 'border-[#D8E1EC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#1B365D]/40 hover:shadow-[0_2px_10px_-3px_rgba(27,54,93,0.12)]'
                         }`}
                     >
                         <span className="inline-flex items-center gap-2 min-w-0">
@@ -254,14 +254,6 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                             <span className="hidden md:inline text-[12.5px] font-medium text-slate-500 group-hover:text-slate-800 truncate transition-colors">
                                 Cari tenant, unit, LOO…
                             </span>
-                        </span>
-                        <span className="hidden sm:inline-flex items-center gap-1 shrink-0" aria-hidden="true">
-                            <kbd className="inline-flex h-5 items-center rounded-md border border-slate-200/90 bg-[#F8FAFC] px-1.5 font-mono text-[10px] font-semibold text-slate-500 shadow-[0_1.5px_0_rgba(15,23,42,0.09)] group-hover:border-[#1B365D]/25 group-hover:bg-white group-hover:text-[#1B365D] transition-colors">
-                                Ctrl
-                            </kbd>
-                            <kbd className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md border border-slate-200/90 bg-[#F8FAFC] px-1 font-mono text-[10px] font-semibold text-slate-500 shadow-[0_1.5px_0_rgba(15,23,42,0.09)] group-hover:border-[#1B365D]/25 group-hover:bg-white group-hover:text-[#1B365D] transition-colors">
-                                K
-                            </kbd>
                         </span>
                     </button>
                     {canScan && (
@@ -311,8 +303,8 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                             </svg>
                         </button>
                         {profileOpen && (
-                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-slate-200/90 shadow-[0_10px_30px_-5px_rgba(15,23,42,0.12)] z-30 overflow-hidden">
-                                <div className="px-4 py-3 bg-[#F8FAFC] border-b border-slate-200/80 flex items-center gap-3">
+                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-[#DCE4F0] shadow-[0_12px_32px_-6px_rgba(17,40,75,0.16)] z-30 overflow-hidden">
+                                <div className="px-4 py-3 bg-[#F5F8FD] border-b border-[#E6ECF5] flex items-center gap-3">
                                     {user?.photo_url ? (
                                         <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
                                     ) : (

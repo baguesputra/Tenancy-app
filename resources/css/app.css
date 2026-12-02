@@ -133,33 +133,47 @@
   display: none;
 }
 
-/* Konsep B4 (Architectural Layered Edge) + Midnight Sapphire Sidebar + Pure White Workspace (#FFFFFF) */
+/* Konsep B4 (Architectural Layered Edge) + Midnight Sapphire Sidebar + Cool Porcelain Workspace (#F7F9FC) & Crisp Corporate Surfaces */
 @layer components {
   .app-shell-frame,
   .app-workspace,
   .app-canvas {
-    background-color: #ffffff;
+    background-color: #f7f9fc;
   }
   .surface-card {
     background-color: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px -6px rgba(15, 23, 42, 0.075);
+    border: 1px solid #d8e1ec;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
   }
   .surface-strip {
-    background-color: #e2e8f0;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 6px 16px -6px rgba(15, 23, 42, 0.07);
+    background-color: #d8e1ec;
+    border: 1px solid #d8e1ec;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
   }
   .surface-toolbar {
-    background-color: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    border: 1px solid #d8e1ec;
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+  .surface-kpi {
+    background-color: #ffffff;
+    border: 1px solid #d8e1ec;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.045);
+    transition: border-color 140ms cubic-bezier(0.4, 0, 0.2, 1), background-color 140ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .surface-kpi-interactive:hover {
+    border-color: #9fb3cc;
+    background-color: #fcfdff;
+  }
+  .segmented-sapphire {
+    background-color: #eef3fa;
+    border: 1px solid #d8e1ec;
   }
 }
 
-/* Zebra ultra-halus di atas kanvas putih agar keterbacaan tabel tetap tajam */
+/* Pertahankan kelas kompatibilitas tabel tanpa zebra abu-abu — baris data selalu putih murni */
 :where(.table-enterprise-zebra tbody tr:nth-child(even)) {
-  background-color: #f8fafc;
+  background-color: transparent;
 }
 
 /* Token state interaktif korporat: tint & rel aksen kiri Executive Navy (#1B365D) */
@@ -168,21 +182,20 @@
   transition: background-color 140ms cubic-bezier(0.4, 0, 0.2, 1), color 140ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 140ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .row-interactive:hover {
-  background-color: rgba(27, 54, 93, 0.05);
+  background-color: rgba(27, 54, 93, 0.035);
   box-shadow: inset 3px 0 0 0 #1B365D;
 }
 .row-selected {
-  background-color: rgba(27, 54, 93, 0.085);
+  background-color: rgba(27, 54, 93, 0.07);
   box-shadow: inset 3px 0 0 0 #1B365D;
 }
 .card-interactive {
   background-color: #ffffff;
-  transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: border-color 140ms cubic-bezier(0.4, 0, 0.2, 1), background-color 140ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .card-interactive:hover {
-  border-color: rgba(27, 54, 93, 0.38);
-  background-color: #ffffff;
-  box-shadow: 0 4px 14px -4px rgba(27, 54, 93, 0.12);
+  border-color: #9fb3cc;
+  background-color: #fcfdff;
 }
 
 /* Scrollbar tipis & tenang untuk rail navigasi gelap — muncul halus saat hover */

@@ -137,13 +137,13 @@ export default function SidebarNav({
                         onMouseLeave={hideRailTip}
                         onFocus={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
                         onBlur={hideRailTip}
-                        className="flex h-11 w-12 mx-auto items-center justify-center rounded-xl bg-white/[0.10] hover:bg-white/[0.16] ring-1 ring-inset ring-white/[0.14] p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="flex h-10 w-10 mx-auto items-center justify-center rounded-lg bg-white/[0.10] hover:bg-white/[0.16] ring-1 ring-inset ring-white/[0.14] p-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     >
-                        <span className="flex h-8 w-10 items-center justify-center rounded-lg bg-white px-1 shadow-xs shrink-0">
+                        <span className="flex h-7 w-8 items-center justify-center rounded-md bg-white px-1 shadow-xs shrink-0">
                             <img
                                 src="/images/logo.png"
                                 alt=""
-                                className="h-5 w-auto object-contain"
+                                className="h-3.5 w-auto max-w-full object-contain"
                             />
                         </span>
                     </Link>
@@ -241,11 +241,11 @@ export default function SidebarNav({
                 onClick={onToggleCollapse}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? 'Perluas panel navigasi' : 'Ciutkan panel navigasi'}
-                className="group hidden lg:flex items-center justify-center absolute top-16 -right-[13px] -translate-y-1/2 z-50 h-[26px] w-[26px] rounded-full bg-white text-[#11284B] border border-slate-200/95 shadow-[0_2px_8px_rgba(15,23,42,0.16),0_1px_2px_rgba(15,23,42,0.08)] hover:bg-[#11284B] hover:text-white hover:border-[#11284B] hover:shadow-[0_4px_12px_rgba(17,40,75,0.28)] transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11284B]"
+                className="group hidden lg:flex items-center justify-center absolute top-16 -right-[10px] -translate-y-1/2 z-50 h-5 w-5 rounded-full bg-white text-[#11284B] border border-[#CBD7E6] shadow-[0_1px_4px_rgba(15,23,42,0.14)] hover:bg-[#11284B] hover:text-white hover:border-[#11284B] hover:shadow-[0_2px_8px_rgba(17,40,75,0.26)] transition-all duration-150 after:absolute after:-inset-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11284B]"
             >
                 <IconChevronLeft
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
-                    strokeWidth={2.25}
+                    className={`h-3 w-3 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
+                    strokeWidth={2.3}
                     aria-hidden="true"
                 />
                 <span
