@@ -66,15 +66,15 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
                         type="button"
                         onClick={() => onSelect(cell.key)}
                         aria-pressed={active}
-                        className="relative bg-white px-4 py-3 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                        className="relative bg-white px-4 py-3 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                         {active && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
-                        <span className={`block text-[11px] font-bold uppercase tracking-wider ${active ? 'text-[#0F1E36]' : 'text-slate-600'}`}>
+                        <span className={`block text-[11px] font-bold uppercase tracking-wider ${active ? 'text-[#1B365D]' : 'text-slate-600'}`}>
                             {cell.label}
                         </span>
-                        <span className={`mt-1 block font-mono text-xl font-semibold tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
+                        <span className={`mt-1 block font-mono text-xl font-semibold tabular-nums ${active ? 'text-[#1B365D]' : 'text-slate-900'}`}>
                             {cell.value}
                         </span>
                     </button>
@@ -87,7 +87,7 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
 function UnitsEmpty({ filtered, onReset, onCreate, canCreate }) {
     return (
         <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#E2E5EA] text-slate-400" aria-hidden="true">
+            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-400" aria-hidden="true">
                 {filtered ? <IconSearch className="h-5 w-5" /> : <IconDoor className="h-5 w-5" />}
             </span>
             <p className="mt-3 text-sm font-medium text-slate-900">
@@ -100,7 +100,7 @@ function UnitsEmpty({ filtered, onReset, onCreate, canCreate }) {
                 <button
                     type="button"
                     onClick={filtered ? onReset : onCreate}
-                    className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-[#0F1E36] px-4 text-xs font-semibold text-[#0F1E36] transition-colors hover:bg-[#0F1E36] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                    className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-[#1B365D] px-4 text-xs font-semibold text-[#1B365D] transition-colors hover:bg-[#1B365D] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                 >
                     {filtered ? 'Reset filter' : 'Tambah Unit'}
                 </button>
@@ -284,7 +284,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                 onClick={(e) => { e.stopPropagation(); setQrUnit(unit); }}
                 aria-label={`Pratinjau QR ${unit.unit_code}`}
                 title="Pratinjau QR"
-                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
             >
                 <IconQr className="h-4 w-4" />
             </button>
@@ -294,7 +294,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     onClick={(e) => { e.stopPropagation(); askDelete(unit); }}
                     aria-label={`Hapus ${unit.unit_code}`}
                     title="Hapus"
-                    className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
                 >
                     <IconTrash className="h-4 w-4" />
                 </button>
@@ -337,7 +337,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <a
                             href="/unit-groups"
-                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E2E5EA] bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             Area Gabungan
                         </a>
@@ -349,7 +349,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                 setExporting(true);
                                 setTimeout(() => setExporting(false), 10000);
                             }}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E2E5EA] bg-white px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36] ${exporting ? 'pointer-events-none border-slate-100 bg-slate-50 text-slate-400' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'}`}
+                            className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${exporting ? 'pointer-events-none border-slate-100 bg-slate-50 text-slate-400' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'}`}
                         >
                             <IconDownload className="h-4 w-4" aria-hidden="true" />
                             {exporting ? 'Menyiapkan PDF…' : 'Export QR'}
@@ -365,7 +365,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                 <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
 
                 <div className="overflow-hidden rounded-xl surface-card">
-                    <div className="flex flex-col gap-2 border-b border-slate-200/80 p-2.5 sm:p-3 lg:flex-row">
+                    <div className="flex flex-col gap-2 bg-[#F8FAFC] border-b border-slate-200 p-2.5 sm:p-3 lg:flex-row">
                         <div className="relative flex-1">
                             <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                             <TextInput
@@ -409,7 +409,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="min-h-[44px] shrink-0 rounded-lg px-3 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="min-h-[44px] shrink-0 rounded-lg px-3 text-sm text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 Reset
                             </button>
@@ -419,26 +419,34 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     <div className="hidden overflow-x-auto sm:block">
                         <table className="w-full text-sm">
                             <caption className="sr-only">Daftar unit per lantai</caption>
-                            <thead className="bg-white">
-                                <tr className="border-b border-slate-200">
-                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Kode Unit</th>
-                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Lokasi</th>
-                                    <th scope="col" className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Luas</th>
-                                    <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tenant Saat Ini</th>
-                                    <th scope="col" className="px-5 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
-                                    <th scope="col" className="w-20 px-5 py-3"><span className="sr-only">Aksi</span></th>
+                            <colgroup>
+                                <col style={{ width: '16%' }} />
+                                <col style={{ width: '20%' }} />
+                                <col style={{ width: '11%' }} />
+                                <col style={{ width: '31%' }} />
+                                <col style={{ width: '13%' }} />
+                                <col style={{ width: '9%' }} />
+                            </colgroup>
+                            <thead className="bg-[#F8FAFC] border-b border-slate-200">
+                                <tr>
+                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Kode Unit</th>
+                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Lokasi</th>
+                                    <th scope="col" className="px-3.5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Luas</th>
+                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tenant Saat Ini</th>
+                                    <th scope="col" className="px-3.5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
+                                    <th scope="col" className="w-20 px-3.5 py-2.5"><span className="sr-only">Aksi</span></th>
                                 </tr>
                             </thead>
                             {groups.map((group) => {
                                 const stats = statsFor(group);
                                 return (
-                                    <tbody key={group.floor} className="divide-y divide-[#E2E5EA]">
-                                        <tr className="bg-slate-50/70">
-                                            <th scope="colgroup" colSpan={6} className="px-5 py-2">
+                                    <tbody key={group.floor} className="divide-y divide-slate-100">
+                                        <tr className="bg-slate-100/80 border-y border-slate-200/80">
+                                            <th scope="colgroup" colSpan={6} className="px-3.5 py-1.5">
                                                 <div className="flex items-center justify-between gap-3">
-                                                    <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Lantai {group.floor}</span>
+                                                    <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">Lantai {group.floor}</span>
                                                     <span className="flex items-center gap-2">
-                                                        <span className="text-[11px] tabular-nums text-slate-400">{stats.total} unit</span>
+                                                        <span className="text-[11px] tabular-nums text-slate-500">{stats.total} unit</span>
                                                         <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
                                                     </span>
                                                 </div>
@@ -450,16 +458,16 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                                 onClick={() => openEdit(unit)}
                                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(unit); } }}
                                                 tabIndex={canEdit ? 0 : -1}
-                                                className={`focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                                     editingUnit?.id === unit.id ? 'row-selected' : canEdit ? 'row-interactive' : ''
                                                 }`}
                                             >
-                                                <td className="whitespace-nowrap px-5 py-3.5 font-medium tabular-nums text-slate-900">{unit.unit_code}</td>
-                                                <td className="whitespace-nowrap px-5 py-3.5 text-sm">{renderLocation(unit)}</td>
-                                                <td className="whitespace-nowrap px-5 py-3.5 text-right text-sm tabular-nums text-slate-600">{unit.size ? `${unit.size} m²` : '—'}</td>
-                                                <td className="px-5 py-3.5 text-sm text-slate-600">{renderOccupant(unit)}</td>
-                                                <td className="whitespace-nowrap px-5 py-3.5 text-right"><StatusLabel unit={unit} /></td>
-                                                <td className="px-5 py-3.5">{renderActions(unit)}</td>
+                                                <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs font-semibold tabular-nums text-slate-900">{unit.unit_code}</td>
+                                                <td className="whitespace-nowrap px-3.5 py-2.5 text-[13px]">{renderLocation(unit)}</td>
+                                                <td className="whitespace-nowrap px-3.5 py-2.5 text-right text-[13px] tabular-nums text-slate-600">{unit.size ? `${unit.size} m²` : '—'}</td>
+                                                <td className="px-3.5 py-2.5 text-[13px] text-slate-600">{renderOccupant(unit)}</td>
+                                                <td className="whitespace-nowrap px-3.5 py-2.5 text-right"><StatusLabel unit={unit} /></td>
+                                                <td className="px-3.5 py-2.5">{renderActions(unit)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -478,20 +486,20 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
 
                     {units.last_page > 1 && (
-                        <div className="hidden border-t border-[#E2E5EA] sm:block">
+                        <div className="hidden bg-[#F8FAFC] border-t border-slate-200 sm:block">
                             <Pagination meta={units} links={units.links} />
                         </div>
                     )}
 
-                    <div className="divide-y divide-[#E2E5EA] sm:hidden">
+                    <div className="divide-y divide-slate-200 sm:hidden">
                         {groups.map((group) => {
                             const stats = statsFor(group);
                             return (
                                 <section key={group.floor}>
-                                    <div className="flex items-center justify-between gap-3 bg-slate-50/70 px-4 py-2">
-                                        <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">Lantai {group.floor}</span>
+                                    <div className="flex items-center justify-between gap-3 bg-slate-100/80 px-4 py-2">
+                                        <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">Lantai {group.floor}</span>
                                         <span className="flex items-center gap-2">
-                                            <span className="text-[11px] tabular-nums text-slate-400">{stats.total} unit</span>
+                                            <span className="text-[11px] tabular-nums text-slate-500">{stats.total} unit</span>
                                             <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
                                         </span>
                                     </div>
@@ -499,10 +507,10 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                         <div
                                             key={unit.id}
                                             onClick={() => openEdit(unit)}
-                                            className={`border-t border-[#E2E5EA] px-4 py-3.5 ${canEdit ? 'row-interactive' : ''}`}
+                                            className={`border-t border-slate-200 px-4 py-3.5 ${canEdit ? 'row-interactive' : ''}`}
                                         >
                                             <div className="flex items-start justify-between gap-2">
-                                                <p className="text-sm font-semibold tabular-nums text-slate-900">{unit.unit_code}</p>
+                                                <p className="text-sm font-mono font-semibold tabular-nums text-slate-900">{unit.unit_code}</p>
                                                 <StatusLabel unit={unit} />
                                             </div>
                                             <p className="mt-1 text-xs text-slate-500">
@@ -516,7 +524,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                                 <button
                                                     type="button"
                                                     onClick={(e) => { e.stopPropagation(); setQrUnit(unit); }}
-                                                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E2E5EA] bg-white text-xs font-medium text-slate-700 transition-colors active:bg-slate-50"
+                                                    className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 transition-colors active:bg-slate-50"
                                                 >
                                                     <IconQr className="h-4 w-4" aria-hidden="true" />
                                                     Cetak QR
@@ -525,7 +533,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                                     <button
                                                         type="button"
                                                         onClick={(e) => { e.stopPropagation(); askDelete(unit); }}
-                                                        className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#E2E5EA] bg-white text-xs font-medium text-red-600 transition-colors active:bg-red-50"
+                                                        className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-red-600 transition-colors active:bg-red-50"
                                                     >
                                                         <IconTrash className="h-4 w-4" aria-hidden="true" />
                                                         Hapus
@@ -543,7 +551,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
 
                     {units.last_page > 1 && (
-                        <div className="border-t border-[#E2E5EA] sm:hidden">
+                        <div className="bg-[#F8FAFC] border-t border-slate-200 sm:hidden">
                             <Pagination meta={units} links={units.links} />
                         </div>
                     )}

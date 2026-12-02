@@ -10,7 +10,7 @@ import EmptyState from '@/Components/EmptyState';
 import DataTable from '@/Components/DataTable';
 import PageHeader from '@/Components/Settings/PageHeader';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
-import { IconPlus, IconEdit, IconTrash } from '@/Components/Icons';
+import { IconPlus, IconEdit, IconTrash, IconSearch } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 
 const tabs = [
@@ -110,7 +110,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                 />
 
                 <nav className="mb-4 -mx-1 overflow-x-auto overscroll-x-contain" aria-label="Jenis kategori">
-                    <div className="flex min-w-max items-center gap-1 border-b border-[#E2E5EA] px-1">
+                    <div className="flex min-w-max items-center gap-1 border-b border-slate-200 px-1">
                         {tabs.map((t) => {
                             const count = t.key === 'tenant' ? tenantCategories.length : productCategories.length;
                             const selected = tab === t.key;
@@ -120,48 +120,43 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                     type="button"
                                     aria-current={selected ? 'page' : undefined}
                                     onClick={() => switchTab(t.key)}
-                                    className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                    className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                         selected
-                                            ? 'border-[#0F1E36] text-[#0F1E36]'
-                                            : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-[#0F1E36]'
+                                            ? 'border-[#1B365D] text-[#1B365D]'
+                                            : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-[#1B365D]'
                                     }`}
                                 >
                                     <span>{t.label}</span>
-                                    <span className={`text-xs tabular-nums ${selected ? 'text-[#0F1E36]/70' : 'text-slate-500'}`}>{count}</span>
+                                    <span className={`text-xs tabular-nums ${selected ? 'text-[#1B365D]/70' : 'text-slate-500'}`}>{count}</span>
                                 </button>
                             );
                         })}
                     </div>
                 </nav>
 
-                <div className="mb-4 rounded-xl border border-[#E2E5EA] bg-white p-2">
-                    <div className="relative min-w-0">
-                        <svg className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <TextInput
-                            id="search-category"
-                            placeholder="Cari nama atau keterangan..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            aria-label="Cari kategori"
-                            clearable
-                            debounceMs={0}
-                            className="!pl-9"
-                        />
-                    </div>
+                <div className="surface-toolbar rounded-xl p-2.5 mb-4">
+                    <TextInput
+                        id="search-category"
+                        leadingIcon={<IconSearch className="w-4 h-4" />}
+                        placeholder="Cari nama atau keterangan..."
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        aria-label="Cari kategori"
+                        clearable
+                        debounceMs={0}
+                    />
                 </div>
 
                 {filtered.length > 0 && (
-                    <p className="mb-2 text-xs text-slate-400 tabular-nums" aria-live="polite">
+                    <p className="mb-2 text-xs text-slate-500 tabular-nums" aria-live="polite">
                         {filtered.length} dari {categories.length} kategori{canManage ? ' · klik baris untuk edit' : ''}
                     </p>
                 )}
                 <div className="hidden sm:block">
                     <DataTable columns={[
-                        { key: 'name', label: 'Nama' },
-                        { key: 'count', label: 'Pemakaian' },
-                        { key: 'actions', label: '', className: 'w-20 text-right' },
+                        { key: 'name', label: 'Nama', width: '62%' },
+                        { key: 'count', label: 'Pemakaian', width: '26%' },
+                        { key: 'actions', label: '', width: '12%', align: 'right' },
                     ]}>
                         {filtered.map((cat) => {
                             const used = cat.tenants_count ?? 0;
@@ -174,36 +169,36 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(cat); } }}
                                 tabIndex={canManage ? 0 : -1}
                                 title={canManage ? 'Klik untuk edit' : undefined}
-                                className={`group focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                className={`group focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                     editing?.id === cat.id ? 'row-selected' : canManage ? 'row-interactive' : ''
                                 }`}
                             >
-                                <td className="px-5 py-3.5">
-                                    <p className="font-medium text-slate-900 line-clamp-1">{cat.name}</p>
+                                <td className="px-3.5 py-2.5">
+                                    <p className="text-[13px] font-semibold text-slate-900 line-clamp-1">{cat.name}</p>
                                     {cat.description ? (
-                                        <p className="text-xs text-slate-500 mt-0.5 max-w-md line-clamp-2">{cat.description}</p>
+                                        <p className="text-[11px] text-slate-500 mt-0.5 max-w-md line-clamp-2">{cat.description}</p>
                                     ) : (
-                                        <p className="text-xs text-slate-400 mt-0.5 italic">Tanpa keterangan</p>
+                                        <p className="text-[11px] text-slate-400 mt-0.5 italic">Tanpa keterangan</p>
                                     )}
                                 </td>
-                                <td className="px-5 py-3.5">
+                                <td className="px-3.5 py-2.5">
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="inline-flex items-center rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
                                             {used} tenant
                                         </span>
                                         {tab === 'product' && templates > 0 && (
-                                            <span className="inline-flex items-center rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
+                                            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
                                         )}
                                     </span>
                                 </td>
-                                <td className="px-5 py-3.5 text-right">
+                                <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
                                     {canManage && (
                                     <button
                                         onClick={(e) => { e.stopPropagation(); askDelete(cat); }}
                                         aria-label={locked ? `${cat.name} dipakai ${used} tenant, tidak bisa dihapus` : `Hapus ${cat.name}`}
                                         title={locked ? `Dipakai ${used} tenant — hapus diblokir server` : 'Hapus'}
                                         disabled={locked}
-                                        className="p-2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:text-slate-300 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:text-slate-300 text-slate-400 hover:text-red-600 hover:bg-red-50"
                                     >
                                         <IconTrash className="w-4 h-4" />
                                     </button>
@@ -214,7 +209,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                         })}
                         {filtered.length === 0 && (
                             <tr>
-                                <td colSpan={3} className="px-5 py-6">
+                                <td colSpan={3} className="px-4 py-6">
                                     <EmptyState
                                         variant={search ? 'search' : 'empty'}
                                         size="sm"
@@ -244,12 +239,12 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                             <div
                                 key={cat.id}
                                 onClick={() => openEdit(cat)}
-                                className={`rounded-lg border border-[#E2E5EA] p-4 ${canManage ? 'card-interactive cursor-pointer' : 'bg-white'}`}
+                                className={`rounded-xl p-4 surface-card ${canManage ? 'card-interactive cursor-pointer' : ''}`}
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-semibold text-slate-900 line-clamp-1">{cat.name}</p>
-                                        <p className="text-xs text-slate-400 mt-0.5 line-clamp-2">{cat.description || 'Tanpa keterangan'}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{cat.description || 'Tanpa keterangan'}</p>
                                     </div>
                                     {canManage && (
                                     <button
@@ -263,16 +258,16 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                     )}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-2">
-                                    <span className="inline-flex items-center rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{used} tenant</span>
+                                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{used} tenant</span>
                                     {tab === 'product' && templates > 0 && (
-                                        <span className="inline-flex items-center rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
+                                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
                                     )}
                                 </div>
                             </div>
                         );
                     })}
                     {filtered.length === 0 && (
-                        <div className="bg-white rounded-xl border border-[#E2E5EA] px-5 py-6">
+                        <div className="surface-card rounded-xl px-5 py-6">
                             <EmptyState
                                 variant={search ? 'search' : 'empty'}
                                 size="sm"

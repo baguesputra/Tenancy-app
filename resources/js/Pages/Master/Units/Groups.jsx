@@ -9,6 +9,7 @@ import SelectInput from '@/Components/Form/SelectInput';
 import MultiSelect from '@/Components/Form/MultiSelect';
 import Checkbox from '@/Components/Form/Checkbox';
 import Button from '@/Components/Form/Button';
+import Badge from '@/Components/Badge';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import { IconPlus, IconEdit, IconTrash, IconQr } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
@@ -270,7 +271,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
             <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>
-                        <a href="/units" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 hover:text-[#0F1E36]">
+                        <a href="/units" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 hover:text-[#1B365D]">
                             ← Master Unit
                         </a>
                         <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">Area Gabungan</h1>
@@ -286,7 +287,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                 </div>
 
                 {groups.length === 0 ? (
-                    <div className="rounded-xl border border-[#E2E5EA] bg-white px-4 py-14 text-center">
+                    <div className="rounded-xl surface-card px-4 py-14 text-center">
                         <p className="text-sm font-medium text-slate-900">Belum ada area gabungan</p>
                         <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
                             Buat area gabungan saat satu tenant menyewa beberapa unit sekaligus dan memakai satu nama.
@@ -295,14 +296,14 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                 ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {groups.map((group) => (
-                            <div key={group.id} className="rounded-xl border border-[#E2E5EA] bg-white p-4">
+                            <div key={group.id} className="rounded-xl surface-card p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2">
                                             <p className="truncate text-sm font-semibold text-slate-900">{group.name}</p>
-                                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${group.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+                                            <Badge color={group.is_active ? 'green' : 'gray'} dot size="sm">
                                                 {group.is_active ? 'Aktif' : 'Nonaktif'}
-                                            </span>
+                                            </Badge>
                                         </div>
                                         <p className="mt-0.5 text-xs text-slate-500">
                                             {group.code ? `${group.code} · ` : ''}{group.branch?.name ?? '—'}
@@ -316,7 +317,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                                             rel="noreferrer"
                                             title="Unduh QR area"
                                             aria-label={`Unduh QR ${group.name}`}
-                                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0F1E36]"
+                                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
                                         >
                                             <IconQr className="h-4 w-4" />
                                         </a>
@@ -326,7 +327,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                                                 onClick={() => openEdit(group)}
                                                 title="Edit area"
                                                 aria-label={`Edit ${group.name}`}
-                                                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0F1E36]"
+                                                className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
                                             >
                                                 <IconEdit className="h-4 w-4" />
                                             </button>
@@ -460,7 +461,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                             />
                         </FormField>
                         {selectedUnits.length > 0 && (
-                            <div className="rounded-lg border border-[#E2E5EA] bg-slate-50/60 p-3">
+                            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
                                 <p className="text-xs font-medium text-slate-600">
                                     {selectedUnits.length} unit · total {totalSize ? `${totalSize} m²` : '—'}
                                 </p>
