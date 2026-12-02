@@ -166,22 +166,15 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                     }
                 />
 
-                <div className="surface-strip rounded-xl overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan tenant" className="grid grid-cols-3 gap-px bg-slate-200">
+                <div className="overflow-hidden rounded-lg surface-card">
+                    {/* Baris 1: Compact Status Ledger Bar */}
+                    <div role="group" aria-label="Ringkasan tenant" className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3">
                         {stats.map((s) => {
-                            const dotColor = s.key === 'active'
-                                ? 'bg-emerald-500'
-                                : s.key === 'inactive'
-                                    ? 'bg-slate-400'
-                                    : 'bg-[#1B365D]';
                             if (s.filterValue === null) {
                                 return (
-                                    <div key={s.key} className="bg-white p-4">
-                                        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                                            <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
-                                            {s.label}
-                                        </span>
-                                        <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-slate-900">{s.value}</p>
+                                    <div key={s.key} className="inline-flex items-center gap-2 px-3 py-3 text-[13px] text-slate-500">
+                                        <span className="font-medium">{s.label}</span>
+                                        <span className="font-mono text-xs font-semibold tabular-nums text-slate-700">{s.value}</span>
                                     </div>
                                 );
                             }
@@ -192,23 +185,21 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                                     type="button"
                                     onClick={() => updateFilter('status', isActive && s.filterValue !== '' ? '' : s.filterValue)}
                                     aria-pressed={isActive}
-                                    className="relative bg-white p-4 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
+                                    className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                        isActive
+                                            ? 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                            : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
+                                    }`}
                                 >
-                                    {isActive && (
-                                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
-                                    )}
-                                    <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#1B365D]' : 'text-slate-600'}`}>
-                                        <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} aria-hidden="true" />
-                                        {s.label}
-                                    </span>
-                                    <span className={`mt-1.5 block text-2xl font-mono font-semibold tabular-nums ${isActive ? 'text-[#1B365D]' : 'text-slate-900'}`}>{s.value}</span>
+                                    <span>{s.label}</span>
+                                    <span className={`font-mono text-xs tabular-nums ${isActive ? 'font-semibold text-[#1B365D]' : 'text-slate-400'}`}>{s.value}</span>
                                 </button>
                             );
                         })}
                     </div>
-                </div>
 
-                <div className="surface-toolbar rounded-xl p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
+                    {/* Baris 2: Integrated Filter Toolbar */}
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-col lg:flex-row gap-2">
                         <div className="min-w-0 flex-1">
                             <TextInput
                                 leadingIcon={<IconSearch className="w-4 h-4" />}
@@ -239,10 +230,10 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                             {productCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </SelectInput>
                         {hasFilter && <FilterReset onClick={resetFilters} />}
-                </div>
+                    </div>
 
-                <div className="hidden sm:block">
-                <DataTable columns={columns} footer={<Pagination meta={tenants} links={tenants.links} />}>
+                    <div className="hidden sm:block">
+                    <DataTable embedded columns={columns} footer={<Pagination meta={tenants} links={tenants.links} />}>
                     {tenants.data.map((tenant) => {
                         const primaryContact = tenant.contacts?.[0] ?? null;
                         const picName = primaryContact?.name || tenant.pic_name;
@@ -335,51 +326,52 @@ export default function Index({ tenants, summary = { total: 0, active: 0, inacti
                 </DataTable>
                 </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {tenants.data.map((tenant) => {
-                        const picName = tenant.contacts?.[0]?.name || tenant.pic_name;
-                        return (
-                        <div
-                            key={tenant.id}
-                            onClick={() => canEditRow(tenant) && openEdit(tenant)}
-                            className="rounded-xl p-4 surface-card card-interactive cursor-pointer"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                {tenant.logo_url ? (
-                                    <img src={tenant.logo_url} alt={`Logo ${tenant.name}`} className="w-9 h-9 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5 shrink-0" loading="lazy" />
-                                ) : (
-                                    <span className="w-9 h-9 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
-                                        {initials(tenant.name)}
-                                    </span>
-                                )}
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900 truncate">{tenant.name}</p>
-                                    <p className="text-xs text-slate-500 truncate">{tenant.legal_entity_name || tenant.company_email || '—'}</p>
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {tenants.data.map((tenant) => {
+                            const picName = tenant.contacts?.[0]?.name || tenant.pic_name;
+                            return (
+                            <div
+                                key={tenant.id}
+                                onClick={() => canEditRow(tenant) && openEdit(tenant)}
+                                className="bg-white px-4 py-3.5 row-interactive cursor-pointer"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    {tenant.logo_url ? (
+                                        <img src={tenant.logo_url} alt={`Logo ${tenant.name}`} className="w-9 h-9 rounded-lg object-contain bg-slate-50 border border-slate-200 p-0.5 shrink-0" loading="lazy" />
+                                    ) : (
+                                        <span className="w-9 h-9 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                            {initials(tenant.name)}
+                                        </span>
+                                    )}
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-slate-900 truncate">{tenant.name}</p>
+                                        <p className="text-xs text-slate-500 truncate">{tenant.legal_entity_name || tenant.company_email || '—'}</p>
+                                    </div>
+                                    <Badge color={tenant.is_active ? 'green' : 'gray'} dot size="sm">{tenant.is_active ? 'Aktif' : 'Nonaktif'}</Badge>
                                 </div>
-                                <Badge color={tenant.is_active ? 'green' : 'gray'} dot size="sm">{tenant.is_active ? 'Aktif' : 'Nonaktif'}</Badge>
+                                <p className="text-xs text-slate-500 mt-2 truncate">
+                                    {tenant.tenant_category?.name ?? '—'} · {tenant.product_category?.name ?? '—'} · {tenant.branch?.name ?? '—'}
+                                    {picName ? ` · PIC: ${picName}` : ''}
+                                </p>
                             </div>
-                            <p className="text-xs text-slate-500 mt-2 truncate">
-                                {tenant.tenant_category?.name ?? '—'} · {tenant.product_category?.name ?? '—'} · {tenant.branch?.name ?? '—'}
-                                {picName ? ` · PIC: ${picName}` : ''}
-                            </p>
+                            );
+                        })}
+                        {tenants.data.length === 0 && (
+                            <div className="px-5 py-6">
+                                <EmptyState
+                                    variant={hasFilter ? 'search' : 'empty'}
+                                    size="sm"
+                                    title={hasFilter ? 'Tidak ada tenant yang cocok.' : 'Belum ada tenant ditemukan.'}
+                                    description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Tenant dibuat otomatis dari LOO yang selesai.'}
+                                    action={hasFilter ? (
+                                        <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline rounded">Reset filter</button>
+                                    ) : undefined}
+                                />
+                            </div>
+                        )}
+                        <div className="border-t border-[#E4EAF2] bg-white">
+                            <Pagination meta={tenants} links={tenants.links} />
                         </div>
-                        );
-                    })}
-                    {tenants.data.length === 0 && (
-                        <div className="surface-card rounded-xl px-5 py-6">
-                            <EmptyState
-                                variant={hasFilter ? 'search' : 'empty'}
-                                size="sm"
-                                title={hasFilter ? 'Tidak ada tenant yang cocok.' : 'Belum ada tenant ditemukan.'}
-                                description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Tenant dibuat otomatis dari LOO yang selesai.'}
-                                action={hasFilter ? (
-                                    <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline rounded">Reset filter</button>
-                                ) : undefined}
-                            />
-                        </div>
-                    )}
-                    <div className="surface-card rounded-xl overflow-hidden">
-                        <Pagination meta={tenants} links={tenants.links} />
                     </div>
                 </div>
             </div>

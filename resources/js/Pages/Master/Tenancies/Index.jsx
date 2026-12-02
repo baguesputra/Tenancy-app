@@ -138,7 +138,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
     };
 
     const stats = [
-        { key: '', label: 'Total Kontrak', value: summary.total, dot: 'bg-[#0F1E36]' },
+        { key: '', label: 'Total Kontrak', value: summary.total, dot: 'bg-[#1B365D]' },
         { key: 'active', label: 'Aktif', value: summary.active, dot: 'bg-emerald-500' },
         { key: 'draft', label: 'Draft', value: summary.draft, dot: 'bg-slate-400' },
         { key: 'ended', label: 'Berakhir', value: summary.ended, dot: 'bg-amber-500' },
@@ -181,7 +181,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                 <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-sm font-semibold text-[#0F1E36] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                    className="text-sm font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                 >
                     Reset filter
                 </button>
@@ -202,7 +202,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                             <p className="hidden sm:block text-xs text-slate-500">Kontrak dibuat otomatis dari LOO yang selesai</p>
                             <a
                                 href={buildExportUrl('/tenancies/export', filters)}
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
                                 <span>Export Excel</span>
@@ -211,8 +211,9 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                     }
                 />
 
-                <div className="surface-strip rounded-xl overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan status kontrak" className="grid grid-cols-2 sm:grid-cols-5 gap-px bg-slate-200/75">
+                <div className="overflow-hidden rounded-lg surface-card">
+                    {/* Baris 1: Compact Status Ledger Bar */}
+                    <div role="group" aria-label="Ringkasan status kontrak" className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3">
                         {stats.map((s) => {
                             const isActive = activeStatus === s.key;
                             return (
@@ -221,28 +222,23 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                                     type="button"
                                     onClick={() => updateFilter('status', isActive && s.key !== '' ? '' : s.key)}
                                     aria-pressed={isActive}
-                                    className={`relative px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
-                                        isActive ? 'bg-[#1B365D]/[0.05]' : 'bg-white hover:bg-slate-50/80'
+                                    className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                        isActive
+                                            ? 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                            : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
                                     }`}
                                 >
-                                    {isActive && (
-                                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#1B365D]" />
-                                    )}
-                                    <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#1B365D]' : 'text-slate-600'}`}>
-                                        <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden="true" />
-                                        {s.label}
-                                    </span>
-                                    <span className={`mt-1 block font-mono text-2xl font-semibold tabular-nums ${isActive ? 'text-[#1B365D]' : 'text-slate-900'}`}>
+                                    <span>{s.label}</span>
+                                    <span className={`font-mono text-xs tabular-nums ${isActive ? 'font-semibold text-[#1B365D]' : 'text-slate-400'}`}>
                                         {s.value}
                                     </span>
                                 </button>
                             );
                         })}
                     </div>
-                </div>
 
-                <FilterBar>
-                    <div className="flex flex-col sm:flex-row gap-2 w-full">
+                    {/* Baris 2: Integrated Filter Toolbar */}
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-col sm:flex-row gap-2 w-full">
                         <div className="flex-1 min-w-0">
                             <TextInput
                                 leadingIcon={<IconSearch className="w-4 h-4" />}
@@ -268,10 +264,9 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                         </SelectInput>
                         {hasFilter && <FilterReset onClick={resetFilters} />}
                     </div>
-                </FilterBar>
 
-                <div className="hidden sm:block">
-                    <DataTable columns={columns} caption="Daftar kontrak sewa tenant" footer={<Pagination meta={tenancies} links={tenancies.links} />}>
+                    <div className="hidden sm:block">
+                        <DataTable embedded columns={columns} caption="Daftar kontrak sewa tenant" footer={<Pagination meta={tenancies} links={tenancies.links} />}>
                         {tenancies.data.map((t) => {
                             const rentText = formatRupiah(t.rent_value);
                             const periodUnit = t.rent_period === 'tahunan' ? '/thn' : t.rent_period === 'bulanan' ? '/bln' : '';
@@ -282,12 +277,12 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                                     onClick={() => openEdit(t)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(t); } }}
                                     tabIndex={0}
-                                    className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                                    className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                         editingTenancy?.id === t.id ? 'row-selected' : 'row-interactive'
                                     }`}
                                 >
                                     <td className="px-3.5 py-2.5 align-middle">
-                                        <span className="block max-w-[230px] truncate text-[13px] font-semibold text-slate-900 group-hover:text-[#0F1E36]" title={t.tenant?.name}>
+                                        <span className="block max-w-[230px] truncate text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]" title={t.tenant?.name}>
                                             {t.tenant?.name ?? '—'}
                                         </span>
                                         <span className="mt-0.5 block truncate font-mono text-[11px] text-slate-500">
@@ -342,59 +337,60 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                     </DataTable>
                 </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {tenancies.data.map((t) => {
-                        const rentText = formatRupiah(t.rent_value);
-                        return (
-                            <div
-                                key={t.id}
-                                onClick={() => openEdit(t)}
-                                className="rounded-xl surface-card card-interactive p-3.5 cursor-pointer"
-                            >
-                                <div className="flex items-start justify-between gap-2 mb-1.5">
-                                    <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-slate-900">{t.tenant?.name}</p>
-                                        <p className="mt-0.5 truncate text-xs text-slate-500">
-                                            <span className="font-mono font-medium text-slate-700">{t.unit?.unit_code}</span>
-                                            {t.contract_number ? ` · ${t.contract_number}` : ''}
-                                        </p>
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {tenancies.data.map((t) => {
+                            const rentText = formatRupiah(t.rent_value);
+                            return (
+                                <div
+                                    key={t.id}
+                                    onClick={() => openEdit(t)}
+                                    className="bg-white px-4 py-3.5 row-interactive cursor-pointer"
+                                >
+                                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                                        <div className="min-w-0">
+                                            <p className="truncate text-sm font-semibold text-slate-900">{t.tenant?.name}</p>
+                                            <p className="mt-0.5 truncate text-xs text-slate-500">
+                                                <span className="font-mono font-medium text-slate-700">{t.unit?.unit_code}</span>
+                                                {t.contract_number ? ` · ${t.contract_number}` : ''}
+                                            </p>
+                                        </div>
+                                        <Badge color={statusColor[t.status]} size="sm" dot>{statusLabel[t.status] ?? t.status}</Badge>
                                     </div>
-                                    <Badge color={statusColor[t.status]} size="sm" dot>{statusLabel[t.status] ?? t.status}</Badge>
+                                    <p className="text-xs text-slate-500">{periodLabel(t)}</p>
+                                    <LeaseCountdown tenancy={t} />
+                                    {rentText && (
+                                        <p className="mt-1 font-mono text-xs font-semibold tabular-nums text-slate-800">{rentText}</p>
+                                    )}
+                                    <div className="grid grid-cols-2 gap-2 mt-3">
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); openEdit(t); }}
+                                            className="py-2 min-h-[40px] rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition-colors"
+                                        >
+                                            Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); askDelete(t); }}
+                                            className="py-2 min-h-[40px] rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 active:bg-rose-100 transition-colors"
+                                        >
+                                            Hapus
+                                        </button>
+                                    </div>
                                 </div>
-                                <p className="text-xs text-slate-500">{periodLabel(t)}</p>
-                                <LeaseCountdown tenancy={t} />
-                                {rentText && (
-                                    <p className="mt-1 font-mono text-xs font-semibold tabular-nums text-slate-800">{rentText}</p>
-                                )}
-                                <div className="grid grid-cols-2 gap-2 mt-3">
-                                    <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); openEdit(t); }}
-                                        className="py-2 min-h-[40px] rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition-colors"
-                                    >
-                                        Edit
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); askDelete(t); }}
-                                        className="py-2 min-h-[40px] rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 active:bg-rose-100 transition-colors"
-                                    >
-                                        Hapus
-                                    </button>
-                                </div>
+                            );
+                        })}
+                        {tenancies.data.length === 0 && (
+                            <div className="p-4">
+                                {emptyBlock}
                             </div>
-                        );
-                    })}
-                    {tenancies.data.length === 0 && (
-                        <div className="rounded-xl surface-card p-4">
-                            {emptyBlock}
-                        </div>
-                    )}
-                    {tenancies.last_page > 1 && (
-                        <div className="overflow-hidden rounded-xl surface-card">
-                            <Pagination meta={tenancies} links={tenancies.links} />
-                        </div>
-                    )}
+                        )}
+                        {tenancies.last_page > 1 && (
+                            <div className="border-t border-[#E4EAF2] bg-white">
+                                <Pagination meta={tenancies} links={tenancies.links} />
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 

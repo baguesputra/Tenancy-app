@@ -95,7 +95,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
         + num(summary.sebelum_fitout)
         + num(summary.setelah_fitout);
     const kpis = [
-        { key: 'total', label: 'Total', dot: 'bg-[#0F1E36]', value: num(summary.total), filterValue: '' },
+        { key: 'total', label: 'Total', dot: 'bg-[#1B365D]', value: num(summary.total), filterValue: '' },
         { key: 'progress', label: 'Dalam Proses', dot: 'bg-sky-500', value: inProgress, filterValue: null },
         { key: 'completed', label: 'Selesai', dot: 'bg-emerald-500', value: num(summary.completed), filterValue: 'completed' },
         { key: 'cancelled', label: 'Dibatalkan', dot: 'bg-rose-500', value: num(summary.cancelled), filterValue: 'cancelled' },
@@ -120,7 +120,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
             title={hasFilter ? 'Tidak ada LOO yang cocok.' : 'Belum Ada Dokumen LOO'}
             description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Data Letter of Offer (LOO) belum tersedia.'}
             action={hasFilter ? (
-                <button onClick={resetFilters} className="text-sm font-semibold text-[#0F1E36] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded">
+                <button onClick={resetFilters} className="text-sm font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded">
                     Reset filter
                 </button>
             ) : undefined}
@@ -149,7 +149,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                         <>
                             <a
                                 href={buildExportUrl('/loos/export', filters)}
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
                                 <span>Export Excel</span>
@@ -163,17 +163,19 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     }
                 />
 
-                <div className="surface-strip rounded-xl overflow-hidden mb-4">
-                    <div role="group" aria-label="Ringkasan LOO" className="grid grid-cols-2 xl:grid-cols-4 gap-px bg-slate-200/75">
+                <div className="overflow-hidden rounded-lg surface-card">
+                    {/* Baris 1: Compact Status Ledger Bar */}
+                    <div
+                        role="group"
+                        aria-label="Ringkasan LOO"
+                        className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+                    >
                         {kpis.map((k) => {
                             if (k.filterValue === null) {
                                 return (
-                                    <div key={k.key} className="bg-white px-4 py-3.5">
-                                        <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                                            <span className={`h-1.5 w-1.5 rounded-full ${k.dot}`} aria-hidden="true" />
-                                            {k.label}
-                                        </span>
-                                        <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-slate-900">{k.value}</p>
+                                    <div key={k.key} className="inline-flex items-center gap-2 px-3 py-3 text-[13px] text-slate-500">
+                                        <span className="font-medium">{k.label}</span>
+                                        <span className="font-mono text-xs font-semibold tabular-nums text-slate-700">{k.value}</span>
                                     </div>
                                 );
                             }
@@ -186,62 +188,58 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                                     type="button"
                                     onClick={() => updateFilter('status', isActive && k.filterValue !== '' ? '' : k.filterValue)}
                                     aria-pressed={isActive}
-                                    className={`relative px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
-                                        isActive ? 'bg-[#1B365D]/[0.05]' : 'bg-white hover:bg-slate-50/80'
+                                    className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                        isActive
+                                            ? 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                            : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
                                     }`}
                                 >
-                                    {isActive && (
-                                        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#1B365D]" />
-                                    )}
-                                    <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${isActive ? 'text-[#1B365D]' : 'text-slate-600'}`}>
-                                        <span className={`h-1.5 w-1.5 rounded-full ${k.dot}`} aria-hidden="true" />
-                                        {k.label}
-                                    </span>
-                                    <span className={`mt-1.5 block text-2xl font-mono font-semibold tabular-nums ${isActive ? 'text-[#1B365D]' : 'text-slate-900'}`}>
+                                    <span>{k.label}</span>
+                                    <span className={`font-mono text-xs tabular-nums ${isActive ? 'font-semibold text-[#1B365D]' : 'text-slate-400'}`}>
                                         {k.value}
                                     </span>
                                 </button>
                             );
                         })}
                     </div>
-                </div>
 
-                <div className="surface-toolbar rounded-xl p-2.5 mb-4 flex flex-col lg:flex-row gap-2">
-                    <div className="min-w-0 flex-1">
-                        <TextInput
-                            leadingIcon={<IconSearch className="w-4 h-4" />}
-                            clearable
-                            onClear={() => {
-                                setSearch('');
-                                if (searchTimer.current) clearTimeout(searchTimer.current);
-                                updateFilter('search', '');
-                            }}
-                            placeholder="Cari no LOO / nama tenant..."
-                            value={search}
-                            onChange={(e) => {
-                                const value = e.target.value;
-                                setSearch(value);
-                                if (searchTimer.current) clearTimeout(searchTimer.current);
-                                searchTimer.current = setTimeout(() => {
-                                    if (value !== (filters.search ?? '')) updateFilter('search', value);
-                                }, 500);
-                            }}
-                            aria-label="Cari LOO"
-                        />
+                    {/* Baris 2: Search & Filter Toolbar menyatu */}
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-col lg:flex-row gap-2">
+                        <div className="min-w-0 flex-1">
+                            <TextInput
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                clearable
+                                onClear={() => {
+                                    setSearch('');
+                                    if (searchTimer.current) clearTimeout(searchTimer.current);
+                                    updateFilter('search', '');
+                                }}
+                                placeholder="Cari no LOO / nama tenant..."
+                                value={search}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    setSearch(value);
+                                    if (searchTimer.current) clearTimeout(searchTimer.current);
+                                    searchTimer.current = setTimeout(() => {
+                                        if (value !== (filters.search ?? '')) updateFilter('search', value);
+                                    }, 500);
+                                }}
+                                aria-label="Cari LOO"
+                            />
+                        </div>
+                        <SelectInput value={filters.status ?? ''} onChange={(e) => updateFilter('status', e.target.value)} className="lg:w-48" aria-label="Filter status">
+                            <option value="">Semua Status</option>
+                            {statusOptions.map((s) => <option key={s.value} value={s.value}>{statusOptionLabel(s)}</option>)}
+                        </SelectInput>
+                        <SelectInput value={filters.current_stage ?? ''} onChange={(e) => updateFilter('current_stage', e.target.value)} className="lg:w-48" aria-label="Filter stage">
+                            <option value="">Semua Stage</option>
+                            {stageOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                        </SelectInput>
+                        {hasFilter && <FilterReset onClick={resetFilters} />}
                     </div>
-                    <SelectInput value={filters.status ?? ''} onChange={(e) => updateFilter('status', e.target.value)} className="lg:w-48" aria-label="Filter status">
-                        <option value="">Semua Status</option>
-                        {statusOptions.map((s) => <option key={s.value} value={s.value}>{statusOptionLabel(s)}</option>)}
-                    </SelectInput>
-                    <SelectInput value={filters.current_stage ?? ''} onChange={(e) => updateFilter('current_stage', e.target.value)} className="lg:w-48" aria-label="Filter stage">
-                        <option value="">Semua Stage</option>
-                        {stageOptions.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                    </SelectInput>
-                    {hasFilter && <FilterReset onClick={resetFilters} />}
-                </div>
 
-                <div className="hidden sm:block">
-                    <DataTable columns={columns} caption="Daftar dokumen Letter of Offer" footer={<Pagination meta={loos} links={loos.links} />}>
+                    <div className="hidden sm:block">
+                        <DataTable embedded columns={columns} caption="Daftar dokumen Letter of Offer" footer={<Pagination meta={loos} links={loos.links} />}>
                         {loos.data.map((loo) => {
                             const unitText = unitLabelFor(loo);
                             const tenantName = loo.tenant?.name ?? loo.prospective_tenant_name ?? '—';
@@ -258,10 +256,10 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                                         }
                                     }}
                                     tabIndex={0}
-                                    className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                    className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <td className="px-3.5 py-2.5 align-middle">
-                                        <span className="block truncate font-mono text-[13px] font-semibold tabular-nums text-slate-900 group-hover:text-[#0F1E36]">
+                                        <span className="block truncate font-mono text-[13px] font-semibold tabular-nums text-slate-900 group-hover:text-[#1B365D]">
                                             {loo.loo_number}
                                         </span>
                                         <span className="mt-0.5 block truncate text-[11px] text-slate-500">
@@ -304,7 +302,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                                     </td>
                                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
                                         <IconArrowRight
-                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                             aria-hidden="true"
                                         />
                                     </td>
@@ -321,42 +319,43 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     </DataTable>
                 </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {loos.data.map((loo) => {
-                        const unitText = unitLabelFor(loo);
-                        const tenantName = loo.tenant?.name ?? loo.prospective_tenant_name ?? '—';
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {loos.data.map((loo) => {
+                            const unitText = unitLabelFor(loo);
+                            const tenantName = loo.tenant?.name ?? loo.prospective_tenant_name ?? '—';
 
-                        return (
-                            <Link key={loo.id} href={`/loos/${loo.id}`} className="block rounded-xl surface-card card-interactive p-3.5">
-                                <div className="flex items-start justify-between gap-2">
-                                    <div className="min-w-0">
-                                        <p className="text-[13px] font-mono font-semibold tabular-nums text-slate-900">{loo.loo_number}</p>
-                                        <p className="text-xs font-medium text-slate-700 mt-0.5 truncate">{tenantName}</p>
-                                        {loo.status_detail && (
-                                            <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">{loo.status_detail}</p>
-                                        )}
-                                        <p className="text-[11px] text-slate-400 mt-1 truncate">
-                                            {[unitText || 'Unit belum dipilih', loo.branch?.name, dateLabelFor(loo)].filter(Boolean).join(' · ')}
-                                        </p>
+                            return (
+                                <Link key={loo.id} href={`/loos/${loo.id}`} className="block bg-white px-4 py-3.5 row-interactive">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="text-[13px] font-mono font-semibold tabular-nums text-slate-900">{loo.loo_number}</p>
+                                            <p className="text-xs font-medium text-slate-700 mt-0.5 truncate">{tenantName}</p>
+                                            {loo.status_detail && (
+                                                <p className="text-[11px] text-slate-500 mt-1 line-clamp-1">{loo.status_detail}</p>
+                                            )}
+                                            <p className="text-[11px] text-slate-400 mt-1 truncate">
+                                                {[unitText || 'Unit belum dipilih', loo.branch?.name, dateLabelFor(loo)].filter(Boolean).join(' · ')}
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            <StatusMark status={loo.status} />
+                                            <IconArrowRight className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-1.5 shrink-0">
-                                        <StatusMark status={loo.status} />
-                                        <IconArrowRight className="w-3.5 h-3.5 text-slate-300" aria-hidden="true" />
-                                    </div>
-                                </div>
-                            </Link>
-                        );
-                    })}
-                    {loos.data.length === 0 && (
-                        <div className="rounded-xl surface-card p-4">
-                            {emptyBlock}
-                        </div>
-                    )}
-                    {loos.last_page > 1 && (
-                        <div className="overflow-hidden rounded-xl surface-card">
-                            <Pagination meta={loos} links={loos.links} />
-                        </div>
-                    )}
+                                </Link>
+                            );
+                        })}
+                        {loos.data.length === 0 && (
+                            <div className="p-4">
+                                {emptyBlock}
+                            </div>
+                        )}
+                        {loos.last_page > 1 && (
+                            <div className="border-t border-[#E4EAF2] bg-white">
+                                <Pagination meta={loos} links={loos.links} />
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
         </>

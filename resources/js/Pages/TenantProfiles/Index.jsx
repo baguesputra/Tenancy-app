@@ -56,7 +56,7 @@ function TenantAvatar({ logoUrl, name, sizeClass = 'h-9 w-9' }) {
 
     return (
         <span
-            className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg bg-[#0F1E36] text-xs font-semibold tracking-wider text-white`}
+            className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg bg-[#1B365D] text-xs font-semibold tracking-wider text-white`}
             aria-hidden="true"
         >
             {initials(name)}
@@ -107,7 +107,7 @@ export default function Index({
             label: 'Total Tenant',
             value: summary.total ?? tenants.total ?? 0,
             hint: `${tenants.total ?? summary.total ?? 0} tampil`,
-            dot: 'bg-[#0F1E36]',
+            dot: 'bg-[#1B365D]',
         },
         {
             key: 'active',
@@ -154,7 +154,7 @@ export default function Index({
                         can('tenants.edit') ? (
                             <Link
                                 href="/tenants"
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconEdit className="h-4 w-4 text-slate-500" aria-hidden="true" />
                                 <span>Kelola Master</span>
@@ -163,111 +163,111 @@ export default function Index({
                     }
                 />
 
-                {/* KPI Summary / Quick Filter */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-xl surface-strip bg-slate-200/75">
-                    {stats.map((stat) => {
-                        const isActive = (filters.status ?? '') === stat.key;
+                {/* Unified Workbench Sheet: Health Tabs + Filter + Table */}
+                <div className="overflow-hidden rounded-lg surface-card">
+                    {/* Baris 1: Compact Status Ledger Bar */}
+                    <div
+                        role="group"
+                        aria-label="Filter kesehatan tenant"
+                        className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+                    >
+                        {stats.map((stat) => {
+                            const isActive = (filters.status ?? '') === stat.key;
 
-                        return (
-                            <button
-                                key={stat.key || 'total'}
-                                type="button"
-                                onClick={() => updateFilter('status', filters.status === stat.key ? '' : stat.key)}
-                                aria-pressed={isActive}
-                                className={`relative px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
-                                    isActive
-                                        ? stat.alert
-                                            ? 'bg-rose-50/75'
-                                            : 'bg-[#1B365D]/[0.05]'
-                                        : 'bg-white hover:bg-slate-50/80'
-                                }`}
-                            >
-                                {isActive && (
-                                    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[2.5px] ${stat.alert ? 'bg-[#D64545]' : 'bg-[#1B365D]'}`} />
-                                )}
-                                <div className="flex items-center gap-2">
-                                    <span className={`h-2 w-2 rounded-full ${stat.dot}`} aria-hidden="true" />
-                                    <span className={`text-[11px] font-bold uppercase tracking-wider ${isActive ? (stat.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : 'text-slate-600'}`}>
-                                        {stat.label}
+                            return (
+                                <button
+                                    key={stat.key || 'total'}
+                                    type="button"
+                                    onClick={() => updateFilter('status', filters.status === stat.key ? '' : stat.key)}
+                                    aria-pressed={isActive}
+                                    title={stat.hint}
+                                    className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                        isActive
+                                            ? stat.alert
+                                                ? 'border-[#D64545] font-semibold text-[#D64545]'
+                                                : 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                            : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
+                                    }`}
+                                >
+                                    {stat.alert && stat.value > 0 && (
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#D64545]" aria-hidden="true" />
+                                    )}
+                                    <span>{stat.label}</span>
+                                    <span className={`font-mono text-xs tabular-nums ${isActive ? (stat.alert ? 'font-semibold text-[#D64545]' : 'font-semibold text-[#1B365D]') : stat.alert && stat.value > 0 ? 'font-semibold text-[#D64545]' : 'text-slate-400'}`}>
+                                        {stat.value}
                                     </span>
-                                </div>
-                                <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${isActive ? (stat.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : stat.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
-                                    {stat.value}
-                                </span>
-                                <span className="mt-1 block truncate text-[11px] text-slate-500">
-                                    {stat.hint}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
+                                </button>
+                            );
+                        })}
+                    </div>
 
-                {/* Filter Toolbar */}
-                <div className="surface-toolbar rounded-xl p-3">
-                    <div className="flex flex-col gap-2.5 lg:flex-row">
-                        <div className="min-w-0 flex-1">
-                            <TextInput
-                                leadingIcon={<IconSearch className="h-4 w-4" />}
-                                clearable
-                                onClear={() => setSearchText('')}
-                                placeholder="Cari nama tenant, badan hukum, unit, atau telepon…"
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                className="min-h-[42px]"
-                                aria-label="Cari tenant"
-                            />
-                        </div>
+                    {/* Baris 2: Integrated Filter Toolbar */}
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                        <div className="flex flex-col gap-2.5 lg:flex-row">
+                            <div className="min-w-0 flex-1">
+                                <TextInput
+                                    leadingIcon={<IconSearch className="h-4 w-4" />}
+                                    clearable
+                                    onClear={() => setSearchText('')}
+                                    placeholder="Cari nama tenant, badan hukum, unit, atau telepon…"
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    className="min-h-[42px]"
+                                    aria-label="Cari tenant"
+                                />
+                            </div>
 
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center">
-                            <SelectInput
-                                value={filters.tenant_category_id ?? ''}
-                                onChange={(e) => updateFilter('tenant_category_id', e.target.value)}
-                                className="min-h-[42px] lg:w-44"
-                                aria-label="Filter kategori tenant"
-                            >
-                                <option value="">Semua Kategori Tenant</option>
-                                {tenantCategories.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                            </SelectInput>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center">
+                                <SelectInput
+                                    value={filters.tenant_category_id ?? ''}
+                                    onChange={(e) => updateFilter('tenant_category_id', e.target.value)}
+                                    className="min-h-[42px] lg:w-44"
+                                    aria-label="Filter kategori tenant"
+                                >
+                                    <option value="">Semua Kategori Tenant</option>
+                                    {tenantCategories.map((c) => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </SelectInput>
 
-                            <SelectInput
-                                value={filters.product_category_id ?? ''}
-                                onChange={(e) => updateFilter('product_category_id', e.target.value)}
-                                className="min-h-[42px] lg:w-44"
-                                aria-label="Filter kategori produk"
-                            >
-                                <option value="">Semua Kategori Produk</option>
-                                {productCategories.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                            </SelectInput>
+                                <SelectInput
+                                    value={filters.product_category_id ?? ''}
+                                    onChange={(e) => updateFilter('product_category_id', e.target.value)}
+                                    className="min-h-[42px] lg:w-44"
+                                    aria-label="Filter kategori produk"
+                                >
+                                    <option value="">Semua Kategori Produk</option>
+                                    {productCategories.map((c) => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </SelectInput>
 
-                            <SelectInput
-                                value={filters.status ?? ''}
-                                onChange={(e) => updateFilter('status', e.target.value)}
-                                className="min-h-[42px] lg:w-44"
-                                aria-label="Filter status profil"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="active">Aktif</option>
-                                <option value="inactive">Nonaktif</option>
-                                <option value="has_open_capa">Ada CAPA Terbuka</option>
-                                <option value="has_pending_permit">Ada Antrean Izin</option>
-                            </SelectInput>
+                                <SelectInput
+                                    value={filters.status ?? ''}
+                                    onChange={(e) => updateFilter('status', e.target.value)}
+                                    className="min-h-[42px] lg:w-44"
+                                    aria-label="Filter status profil"
+                                >
+                                    <option value="">Semua Status</option>
+                                    <option value="active">Aktif</option>
+                                    <option value="inactive">Nonaktif</option>
+                                    <option value="has_open_capa">Ada CAPA Terbuka</option>
+                                    <option value="has_pending_permit">Ada Antrean Izin</option>
+                                </SelectInput>
 
-                            {hasFilter && <FilterReset onClick={resetFilters} />}
+                                {hasFilter && <FilterReset onClick={resetFilters} />}
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                {/* Desktop Data Table */}
-                <div className="hidden sm:block">
-                    <DataTable
-                        columns={columns}
-                        caption="Direktori profil operasional tenant"
-                        footer={<Pagination meta={tenants} links={tenants.links} />}
-                    >
+                    {/* Desktop Data Table */}
+                    <div className="hidden sm:block">
+                        <DataTable
+                            embedded
+                            columns={columns}
+                            caption="Direktori profil operasional tenant"
+                            footer={<Pagination meta={tenants} links={tenants.links} />}
+                        >
                         {tenants.data.map((t) => {
                             const activeTenancy = t.active_tenancy ?? t.activeTenancy;
                             const activeUnit = activeTenancy?.unit;
@@ -291,13 +291,13 @@ export default function Index({
                                     tabIndex={0}
                                     role="link"
                                     aria-label={`Buka detail profil ${t.name}`}
-                                    className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                    className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <td className="px-3.5 py-2.5 align-middle">
                                         <div className="flex min-w-0 items-center gap-2.5">
                                             <TenantAvatar logoUrl={t.logo_url} name={t.name} sizeClass="h-8 w-8" />
                                             <div className="min-w-0">
-                                                <span className="block max-w-[240px] truncate text-[13px] font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
+                                                <span className="block max-w-[240px] truncate text-[13px] font-semibold text-slate-900 transition-colors group-hover:text-[#1B365D]">
                                                     {t.name}
                                                 </span>
                                                 <span className="mt-0.5 block max-w-[240px] truncate text-[11px] text-slate-500">
@@ -377,7 +377,7 @@ export default function Index({
 
                                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
                                         <IconArrowRight
-                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                             aria-hidden="true"
                                         />
                                     </td>
@@ -402,7 +402,7 @@ export default function Index({
                                                 <button
                                                     type="button"
                                                     onClick={resetFilters}
-                                                    className="rounded-lg bg-[#0F1E36]/10 px-4 py-2 text-xs font-semibold text-[#0F1E36] transition-colors hover:bg-[#0F1E36]/15"
+                                                    className="rounded-lg bg-[#1B365D]/10 px-4 py-2 text-xs font-semibold text-[#1B365D] transition-colors hover:bg-[#1B365D]/15"
                                                 >
                                                     Reset Pencarian
                                                 </button>
@@ -430,7 +430,7 @@ export default function Index({
                             <Link
                                 key={t.id}
                                 href={`/tenant-profiles/${t.id}/detail`}
-                                className="block rounded-xl surface-card card-interactive p-4 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="block rounded-xl surface-card card-interactive p-4 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <div className="flex items-center gap-3">
                                     <TenantAvatar logoUrl={t.logo_url} name={t.name} sizeClass="h-11 w-11" />
@@ -469,7 +469,7 @@ export default function Index({
                                         )}
                                     </div>
 
-                                    <span className="inline-flex items-center gap-1 font-semibold text-[#0F1E36]">
+                                    <span className="inline-flex items-center gap-1 font-semibold text-[#1B365D]">
                                         <span>Detail</span>
                                         <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                     </span>
@@ -479,7 +479,7 @@ export default function Index({
                     })}
 
                     {tenants.data.length === 0 && (
-                        <div className="rounded-xl surface-card p-6">
+                        <div className="p-6">
                             <EmptyState
                                 variant={hasFilter ? 'search' : 'empty'}
                                 size="sm"
@@ -493,9 +493,10 @@ export default function Index({
                         </div>
                     )}
 
-                    <div className="overflow-hidden rounded-xl surface-card">
+                    <div className="border-t border-[#E4EAF2] bg-white">
                         <Pagination meta={tenants} links={tenants.links} />
                     </div>
+                </div>
                 </div>
             </div>
         </>

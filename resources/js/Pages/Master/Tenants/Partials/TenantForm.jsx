@@ -167,7 +167,7 @@ export default function TenantForm({ tenant, tenantCategories, productCategories
 
             <FormSection title="PIC / Kontak">
                 {data.contacts.map((contact, idx) => (
-                    <div key={idx} className="border border-gray-100 rounded-lg p-4 mb-3 bg-gray-50/50">
+                    <div key={idx} className="border border-[#E6ECF5] rounded-xl p-4 mb-3 bg-[#F7F9FC]">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                             <TextInput placeholder="Nama" value={contact.name} onChange={(e) => updateContact(idx, 'name', e.target.value)} />
                             <TextInput placeholder="Jabatan" value={contact.position ?? ''} onChange={(e) => updateContact(idx, 'position', e.target.value)} />

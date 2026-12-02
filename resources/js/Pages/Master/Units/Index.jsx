@@ -57,7 +57,11 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
     ];
 
     return (
-        <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip sm:grid-cols-5">
+        <div
+            role="group"
+            aria-label="Filter status unit"
+            className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+        >
             {cells.map((cell) => {
                 const active = activeStatus === cell.key;
                 return (
@@ -66,15 +70,14 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
                         type="button"
                         onClick={() => onSelect(cell.key)}
                         aria-pressed={active}
-                        className="relative bg-white px-4 py-3 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                        className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                            active
+                                ? 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
+                        }`}
                     >
-                        {active && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
-                        )}
-                        <span className={`block text-[11px] font-bold uppercase tracking-wider ${active ? 'text-[#1B365D]' : 'text-slate-600'}`}>
-                            {cell.label}
-                        </span>
-                        <span className={`mt-1 block font-mono text-xl font-semibold tabular-nums ${active ? 'text-[#1B365D]' : 'text-slate-900'}`}>
+                        <span>{cell.label}</span>
+                        <span className={`font-mono text-xs tabular-nums ${active ? 'font-semibold text-[#1B365D]' : 'text-slate-400'}`}>
                             {cell.value}
                         </span>
                     </button>
@@ -362,10 +365,10 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
                 </div>
 
-                <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
+                <div className="overflow-hidden rounded-lg surface-card">
+                    <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
 
-                <div className="overflow-hidden rounded-xl surface-card">
-                    <div className="flex flex-col gap-2 bg-[#F8FAFC] border-b border-slate-200 p-2.5 sm:p-3 lg:flex-row">
+                    <div className="flex flex-col gap-2 bg-white border-b border-[#E4EAF2] px-4 py-3 lg:flex-row">
                         <div className="relative flex-1">
                             <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                             <TextInput
@@ -427,26 +430,26 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                 <col style={{ width: '13%' }} />
                                 <col style={{ width: '9%' }} />
                             </colgroup>
-                            <thead className="bg-[#F8FAFC] border-b border-slate-200">
+                            <thead className="bg-white border-b-[1.5px] border-[#CBD7E6]">
                                 <tr>
-                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Kode Unit</th>
-                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Lokasi</th>
-                                    <th scope="col" className="px-3.5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Luas</th>
-                                    <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tenant Saat Ini</th>
-                                    <th scope="col" className="px-3.5 py-2.5 text-right text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
-                                    <th scope="col" className="w-20 px-3.5 py-2.5"><span className="sr-only">Aksi</span></th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Kode Unit</th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Lokasi</th>
+                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Luas</th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tenant Saat Ini</th>
+                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
+                                    <th scope="col" className="w-20 px-4 py-2.5"><span className="sr-only">Aksi</span></th>
                                 </tr>
                             </thead>
                             {groups.map((group) => {
                                 const stats = statsFor(group);
                                 return (
-                                    <tbody key={group.floor} className="divide-y divide-slate-100">
-                                        <tr className="bg-slate-100/80 border-y border-slate-200/80">
-                                            <th scope="colgroup" colSpan={6} className="px-3.5 py-1.5">
+                                    <tbody key={group.floor} className="divide-y divide-[#EBF0F6] bg-white">
+                                        <tr className="bg-white border-y border-[#CBD7E6]">
+                                            <th scope="colgroup" colSpan={6} className="border-l-[3px] border-l-[#1B365D] px-3.5 py-2">
                                                 <div className="flex items-center justify-between gap-3">
-                                                    <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">Lantai {group.floor}</span>
+                                                    <span className="text-[12px] font-semibold tracking-[0.005em] text-[#1B365D]">Lantai {group.floor}</span>
                                                     <span className="flex items-center gap-2">
-                                                        <span className="text-[11px] tabular-nums text-slate-500">{stats.total} unit</span>
+                                                        <span className="text-[11px] font-mono tabular-nums text-slate-500">{stats.total} unit</span>
                                                         <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
                                                     </span>
                                                 </div>
@@ -486,20 +489,20 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
 
                     {units.last_page > 1 && (
-                        <div className="hidden bg-[#F8FAFC] border-t border-slate-200 sm:block">
+                        <div className="hidden bg-white border-t border-[#EBF0F7] sm:block">
                             <Pagination meta={units} links={units.links} />
                         </div>
                     )}
 
-                    <div className="divide-y divide-slate-200 sm:hidden">
+                    <div className="divide-y divide-[#EDF2F7] sm:hidden">
                         {groups.map((group) => {
                             const stats = statsFor(group);
                             return (
                                 <section key={group.floor}>
-                                    <div className="flex items-center justify-between gap-3 bg-slate-100/80 px-4 py-2">
-                                        <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-600">Lantai {group.floor}</span>
+                                    <div className="flex items-center justify-between gap-3 border-y border-[#CBD7E6] border-l-[3px] border-l-[#1B365D] bg-white px-4 py-2">
+                                        <span className="text-[12px] font-semibold text-[#1B365D]">Lantai {group.floor}</span>
                                         <span className="flex items-center gap-2">
-                                            <span className="text-[11px] tabular-nums text-slate-500">{stats.total} unit</span>
+                                            <span className="text-[11px] font-mono tabular-nums text-slate-500">{stats.total} unit</span>
                                             <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
                                         </span>
                                     </div>
@@ -551,7 +554,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
 
                     {units.last_page > 1 && (
-                        <div className="bg-[#F8FAFC] border-t border-slate-200 sm:hidden">
+                        <div className="bg-white border-t border-[#EBF0F7] sm:hidden">
                             <Pagination meta={units} links={units.links} />
                         </div>
                     )}

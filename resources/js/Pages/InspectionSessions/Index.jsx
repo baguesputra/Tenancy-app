@@ -90,7 +90,7 @@ export default function Index({
     ];
 
     const capaKpis = [
-        { key: '', label: 'Total Temuan', value: capaSummary?.total ?? 0, dot: 'bg-[#0F1E36]' },
+        { key: '', label: 'Total Temuan', value: capaSummary?.total ?? 0, dot: 'bg-[#1B365D]' },
         { key: 'open', label: 'Perlu Perbaikan', value: capaSummary?.open ?? 0, dot: 'bg-amber-500' },
         { key: 'submitted', label: 'Menunggu Verifikasi', value: capaSummary?.submitted ?? 0, dot: 'bg-sky-500' },
         { key: 'overdue', label: 'Terlambat', value: capaSummary?.overdue ?? 0, dot: 'bg-[#FF6B6B]', alert: (capaSummary?.overdue ?? 0) > 0 },
@@ -151,7 +151,7 @@ export default function Index({
 
                             <a
                                 href={buildExportUrl('/inspection-sessions/export', isCapa ? {} : filters)}
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
                                 <span>Export Excel</span>
@@ -167,39 +167,37 @@ export default function Index({
                 />
 
                 {!isCapa && sessions && (
-                    <>
-                        <FilterBar>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <SelectInput
-                                    value={filters.status ?? ''}
-                                    onChange={(e) => updateSessionFilter('status', e.target.value)}
-                                    className="sm:w-44"
-                                    aria-label="Filter status sesi"
-                                >
-                                    <option value="">Semua Status</option>
-                                    <option value="in_progress">Berlangsung</option>
-                                    <option value="completed">Selesai</option>
-                                </SelectInput>
-                                <input
-                                    type="date"
-                                    value={filters.date_from ?? ''}
-                                    onChange={(e) => updateSessionFilter('date_from', e.target.value)}
-                                    aria-label="Dari tanggal sesi"
-                                    className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#0F1E36] focus:outline-none focus:ring-2 focus:ring-[#0F1E36]/10"
-                                />
-                                <input
-                                    type="date"
-                                    value={filters.date_to ?? ''}
-                                    onChange={(e) => updateSessionFilter('date_to', e.target.value)}
-                                    aria-label="Sampai tanggal sesi"
-                                    className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#0F1E36] focus:outline-none focus:ring-2 focus:ring-[#0F1E36]/10"
-                                />
-                                {hasSessionFilter && <FilterReset onClick={resetSessionFilters} />}
-                            </div>
-                        </FilterBar>
+                    <div className="overflow-hidden rounded-lg surface-card">
+                        <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-wrap items-center gap-2">
+                            <SelectInput
+                                value={filters.status ?? ''}
+                                onChange={(e) => updateSessionFilter('status', e.target.value)}
+                                className="sm:w-44"
+                                aria-label="Filter status sesi"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="in_progress">Berlangsung</option>
+                                <option value="completed">Selesai</option>
+                            </SelectInput>
+                            <input
+                                type="date"
+                                value={filters.date_from ?? ''}
+                                onChange={(e) => updateSessionFilter('date_from', e.target.value)}
+                                aria-label="Dari tanggal sesi"
+                                className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
+                            />
+                            <input
+                                type="date"
+                                value={filters.date_to ?? ''}
+                                onChange={(e) => updateSessionFilter('date_to', e.target.value)}
+                                aria-label="Sampai tanggal sesi"
+                                className="min-h-[42px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
+                            />
+                            {hasSessionFilter && <FilterReset onClick={resetSessionFilters} />}
+                        </div>
 
                         <div className="hidden sm:block">
-                            <DataTable columns={columns} caption="Riwayat sesi sidak" footer={<Pagination meta={sessions} links={sessions.links} />}>
+                            <DataTable embedded columns={columns} caption="Riwayat sesi sidak" footer={<Pagination meta={sessions} links={sessions.links} />}>
                                 {sessions.data.map((session) => {
                                     const inspections = session.inspections ?? [];
                                     const totalTenants = inspections.length;
@@ -220,10 +218,10 @@ export default function Index({
                                                 }
                                             }}
                                             tabIndex={0}
-                                            className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                            className="row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
-                                                <span className="block font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                <span className="block font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                     {formatDateTimeShortID(session.started_at)}
                                                 </span>
                                                 <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
@@ -262,7 +260,7 @@ export default function Index({
                                                         {session.status === 'completed' ? 'Selesai' : 'Berlangsung'}
                                                     </Badge>
                                                     <IconArrowRight
-                                                        className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                                        className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                                         aria-hidden="true"
                                                     />
                                                 </span>
@@ -303,7 +301,7 @@ export default function Index({
                                     <Link
                                         key={session.id}
                                         href={`/inspection-sessions/${session.id}`}
-                                        className="block rounded-xl surface-card card-interactive p-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                        className="block rounded-xl surface-card card-interactive p-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0">
@@ -330,7 +328,7 @@ export default function Index({
                                 );
                             })}
                             {sessions.data.length === 0 && (
-                                <div className="rounded-xl surface-card p-4">
+                                <div className="p-4">
                                     <EmptyState
                                         variant="empty"
                                         size="sm"
@@ -347,17 +345,17 @@ export default function Index({
                                 </div>
                             )}
                             {sessions.last_page > 1 && (
-                                <div className="overflow-hidden rounded-xl surface-card">
+                                <div className="border-t border-[#E4EAF2] bg-white">
                                     <Pagination meta={sessions} links={sessions.links} />
                                 </div>
                             )}
                         </div>
-                    </>
+                    </div>
                 )}
 
                 {isCapa && findings && (
-                    <>
-                        <div className="mb-4 grid grid-cols-2 sm:grid-cols-5 gap-px overflow-hidden rounded-xl surface-strip bg-slate-200/75">
+                    <div className="overflow-hidden rounded-lg surface-card">
+                        <div role="group" aria-label="Filter status temuan CAPA" className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3">
                             {capaKpis.map((k) => {
                                 const active = (filters.status ?? '') === k.key;
                                 return (
@@ -366,18 +364,16 @@ export default function Index({
                                         type="button"
                                         onClick={() => updateCapaFilter('status', active && k.key !== '' ? '' : k.key)}
                                         aria-pressed={active}
-                                        className={`relative px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
-                                            active ? 'bg-[#1B365D]/[0.05]' : 'bg-white hover:bg-slate-50/80'
+                                        className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                            active
+                                                ? k.alert
+                                                    ? 'border-[#D64545] font-semibold text-[#D64545]'
+                                                    : 'border-[#1B365D] font-semibold text-[#1B365D]'
+                                                : 'border-transparent font-medium text-slate-500 hover:text-slate-900'
                                         }`}
                                     >
-                                        {active && (
-                                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2.5px] bg-[#1B365D]" />
-                                        )}
-                                        <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide ${active ? 'text-[#1B365D]' : 'text-slate-600'}`}>
-                                            <span className={`h-1.5 w-1.5 rounded-full ${k.dot}`} aria-hidden="true" />
-                                            {k.label}
-                                        </span>
-                                        <span className={`mt-1 block font-mono text-2xl font-semibold tabular-nums ${active ? 'text-[#1B365D]' : k.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
+                                        <span>{k.label}</span>
+                                        <span className={`font-mono text-xs tabular-nums ${active ? (k.alert ? 'font-semibold text-[#D64545]' : 'font-semibold text-[#1B365D]') : k.alert && k.value > 0 ? 'font-semibold text-[#D64545]' : 'text-slate-400'}`}>
                                             {k.value}
                                         </span>
                                     </button>
@@ -385,7 +381,7 @@ export default function Index({
                             })}
                         </div>
 
-                        <FilterBar>
+                        <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <div className="min-w-0 flex-1">
                                     <TextInput
@@ -426,22 +422,20 @@ export default function Index({
                                     {hasCapaFilter && <FilterReset onClick={resetCapaFilters} />}
                                 </div>
                             </div>
-                        </FilterBar>
-
-                        <div className="surface-card rounded-xl overflow-hidden">
-                            <CapaFindingsPanel
-                                findings={findings.data ?? []}
-                                canManage={can('sidak.manage')}
-                                canAnswer={can('sidak.answer')}
-                                showTenant
-                                emptyTitle={hasCapaFilter ? 'Tidak ada temuan cocok' : 'Belum ada temuan CAPA'}
-                                emptyDescription={hasCapaFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Temuan akan tercatat otomatis saat inspeksi sidak diselesaikan.'}
-                            />
-                            <div className="border-t border-slate-200/90 bg-[#F8FAFC]">
-                                <Pagination meta={findings} links={findings.links} />
-                            </div>
                         </div>
-                    </>
+
+                        <CapaFindingsPanel
+                            findings={findings.data ?? []}
+                            canManage={can('sidak.manage')}
+                            canAnswer={can('sidak.answer')}
+                            showTenant
+                            emptyTitle={hasCapaFilter ? 'Tidak ada temuan cocok' : 'Belum ada temuan CAPA'}
+                            emptyDescription={hasCapaFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Temuan akan tercatat otomatis saat inspeksi sidak diselesaikan.'}
+                        />
+                        <div className="border-t border-[#E4EAF2] bg-white">
+                            <Pagination meta={findings} links={findings.links} />
+                        </div>
+                    </div>
                 )}
             </div>
         </>

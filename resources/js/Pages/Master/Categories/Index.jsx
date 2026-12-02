@@ -134,26 +134,28 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                     </div>
                 </nav>
 
-                <div className="surface-toolbar rounded-xl p-2.5 mb-4">
-                    <TextInput
-                        id="search-category"
-                        leadingIcon={<IconSearch className="w-4 h-4" />}
-                        placeholder="Cari nama atau keterangan..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        aria-label="Cari kategori"
-                        clearable
-                        debounceMs={0}
-                    />
-                </div>
-
-                {filtered.length > 0 && (
-                    <p className="mb-2 text-xs text-slate-500 tabular-nums" aria-live="polite">
-                        {filtered.length} dari {categories.length} kategori{canManage ? ' · klik baris untuk edit' : ''}
-                    </p>
-                )}
-                <div className="hidden sm:block">
-                    <DataTable columns={[
+                <div className="overflow-hidden rounded-lg surface-card">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF2] bg-white px-4 py-3">
+                        <div className="min-w-0 flex-1 max-w-md">
+                            <TextInput
+                                id="search-category"
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                placeholder="Cari nama atau keterangan..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                aria-label="Cari kategori"
+                                clearable
+                                debounceMs={0}
+                            />
+                        </div>
+                        {filtered.length > 0 && (
+                            <p className="text-xs text-slate-500 font-mono tabular-nums" aria-live="polite">
+                                {filtered.length} dari {categories.length} kategori{canManage ? ' · klik baris untuk edit' : ''}
+                            </p>
+                        )}
+                    </div>
+                    <div className="hidden sm:block">
+                        <DataTable embedded columns={[
                         { key: 'name', label: 'Nama', width: '62%' },
                         { key: 'count', label: 'Pemakaian', width: '26%' },
                         { key: 'actions', label: '', width: '12%', align: 'right' },
@@ -229,18 +231,18 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                             </tr>
                         )}
                     </DataTable>
-                </div>
+                    </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {filtered.map((cat) => {
-                        const used = cat.tenants_count ?? 0;
-                        const templates = cat.checklist_templates_count ?? 0;
-                        return (
-                            <div
-                                key={cat.id}
-                                onClick={() => openEdit(cat)}
-                                className={`rounded-xl p-4 surface-card ${canManage ? 'card-interactive cursor-pointer' : ''}`}
-                            >
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {filtered.map((cat) => {
+                            const used = cat.tenants_count ?? 0;
+                            const templates = cat.checklist_templates_count ?? 0;
+                            return (
+                                <div
+                                    key={cat.id}
+                                    onClick={() => openEdit(cat)}
+                                    className={`bg-white px-4 py-3.5 ${canManage ? 'row-interactive cursor-pointer' : ''}`}
+                                >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-semibold text-slate-900 line-clamp-1">{cat.name}</p>
@@ -267,7 +269,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                         );
                     })}
                     {filtered.length === 0 && (
-                        <div className="surface-card rounded-xl px-5 py-6">
+                        <div className="px-5 py-6">
                             <EmptyState
                                 variant={search ? 'search' : 'empty'}
                                 size="sm"
@@ -285,6 +287,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                             />
                         </div>
                     )}
+                    </div>
                 </div>
             </div>
 

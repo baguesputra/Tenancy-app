@@ -108,9 +108,9 @@ export default function Index({
             key: 'all',
             label: 'Total Pengajuan',
             value: summary.filtered_total ?? summary.total ?? 0,
-            dot: 'bg-[#0F1E36]',
+            dot: 'bg-[#1B365D]',
             active: !filters.status && !isMyTurnActive,
-            accent: 'bg-[#0F1E36]',
+            accent: 'bg-[#1B365D]',
             onClick: () => updateFilters({ status: undefined, my_turn: undefined }),
         },
         {
@@ -119,7 +119,7 @@ export default function Index({
             value: summary.status?.pending ?? 0,
             dot: 'bg-amber-500',
             active: filters.status === 'pending' && !isMyTurnActive,
-            accent: 'bg-[#0F1E36]',
+            accent: 'bg-[#1B365D]',
             onClick: () =>
                 filters.status === 'pending' && !isMyTurnActive
                     ? updateFilters({ status: undefined, my_turn: undefined })
@@ -144,7 +144,7 @@ export default function Index({
             value: summary.status?.completed ?? 0,
             dot: 'bg-emerald-500',
             active: filters.status === 'completed' && !isMyTurnActive,
-            accent: 'bg-[#0F1E36]',
+            accent: 'bg-[#1B365D]',
             onClick: () =>
                 filters.status === 'completed' && !isMyTurnActive
                     ? updateFilters({ status: undefined, my_turn: undefined })
@@ -188,7 +188,7 @@ export default function Index({
                         <>
                             <a
                                 href={buildExportUrl('/permit-requests/export', filters)}
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconDownload className="h-4 w-4 text-slate-500" aria-hidden="true" />
                                 <span>Export Excel</span>
@@ -204,44 +204,46 @@ export default function Index({
                     }
                 />
 
-                {/* Interactive KPI Summary Strip */}
-                <section
-                    className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip bg-slate-200/75 sm:grid-cols-4"
-                    aria-label="Ringkasan pengajuan"
-                >
-                    {kpiTiles.map((tile) => (
-                        <button
-                            key={tile.key}
-                            type="button"
-                            onClick={tile.onClick}
-                            aria-pressed={tile.active}
-                            className={`relative px-4 py-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
-                                tile.active
-                                    ? tile.alert
-                                        ? 'bg-rose-50/75'
-                                        : 'bg-[#1B365D]/[0.05]'
-                                    : 'bg-white hover:bg-slate-50/80'
-                            }`}
-                        >
-                            {tile.active && (
-                                <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-[2.5px] ${tile.alert ? tile.accent : 'bg-[#1B365D]'}`} />
-                            )}
-                            <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : 'text-slate-600'}`}>
-                                <span className={`h-1.5 w-1.5 rounded-full ${tile.dot}`} aria-hidden="true" />
-                                {tile.label}
-                            </span>
-                            <span className={`mt-1.5 block font-mono text-2xl font-semibold tabular-nums ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : tile.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
-                                {tile.value}
-                            </span>
-                        </button>
-                    ))}
-                </section>
+                {/* Unified Workbench Sheet: Status Strip + Category Tabs + Search + Table */}
+                <div className="overflow-hidden rounded-lg surface-card">
+                    {/* Baris 1: Compact Status Metric Bar */}
+                    <section
+                        className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2] border-b border-[#E4EAF2] bg-white"
+                        aria-label="Ringkasan pengajuan"
+                    >
+                        {kpiTiles.map((tile) => (
+                            <button
+                                key={tile.key}
+                                type="button"
+                                onClick={tile.onClick}
+                                aria-pressed={tile.active}
+                                className={`relative flex items-baseline justify-between gap-2 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                    tile.active
+                                        ? tile.alert
+                                            ? 'bg-rose-50/40'
+                                            : 'bg-[#F7FAFE]'
+                                        : 'bg-white hover:bg-[#FAFBFD]'
+                                }`}
+                            >
+                                {tile.active && (
+                                    <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 ${tile.alert ? tile.accent : 'bg-[#1B365D]'}`} />
+                                )}
+                                <span className={`inline-flex items-center gap-1.5 text-xs truncate ${tile.active ? (tile.alert ? 'text-[#D64545] font-semibold' : 'text-[#1B365D] font-semibold') : 'text-slate-600 font-medium'}`}>
+                                    {tile.alert && <span className="h-1.5 w-1.5 rounded-full bg-[#D64545] shrink-0" aria-hidden="true" />}
+                                    <span className="truncate">{tile.label}</span>
+                                </span>
+                                <span className={`font-mono text-base font-semibold leading-none tabular-nums shrink-0 ${tile.active ? (tile.alert ? 'text-[#D64545]' : 'text-[#1B365D]') : tile.alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
+                                    {tile.value}
+                                </span>
+                            </button>
+                        ))}
+                    </section>
 
-                <FilterBar>
-                    <div className="w-full space-y-3">
+                    {/* Baris 2: Category Tabs + Search/Filter Toolbar menyatu */}
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 space-y-3">
                         {!locked && (
                             <nav className="-mx-1 overflow-x-auto overscroll-x-contain" aria-label="Kategori surat izin">
-                                <div className="flex min-w-max snap-x snap-mandatory items-center gap-1 border-b border-slate-200 px-1">
+                                <div className="flex min-w-max snap-x snap-mandatory items-center gap-1 border-b border-[#E4EAF2] px-1">
                                     {categoryFilters.map((category) => {
                                         const active = activeCategory === category.key;
                                         const CategoryIcon = category.icon;
@@ -254,10 +256,10 @@ export default function Index({
                                                 preserveState
                                                 preserveScroll
                                                 aria-current={active ? 'page' : undefined}
-                                                className={`inline-flex min-h-[42px] snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3 text-xs sm:text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                                className={`-mb-px inline-flex min-h-[40px] snap-start items-center gap-2 whitespace-nowrap border-b-2 px-3 text-xs sm:text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
                                                         ? 'border-[#1B365D] text-[#1B365D] font-semibold'
-                                                        : 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                                                        : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900'
                                                 }`}
                                             >
                                                 {CategoryIcon && <CategoryIcon className={`h-4 w-4 shrink-0 ${category.tint}`} aria-hidden="true" />}
@@ -305,9 +307,9 @@ export default function Index({
                                     onClick={() => setAdvancedOpen((open) => !open)}
                                     aria-expanded={advancedOpen}
                                     aria-controls="permit-activity-filter"
-                                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                         advancedFilterCount > 0
-                                            ? 'border-[#0F1E36] text-[#0F1E36]'
+                                            ? 'border-[#1B365D] text-[#1B365D]'
                                             : 'border-slate-300 text-slate-700 hover:bg-slate-50'
                                     }`}
                                 >
@@ -316,7 +318,7 @@ export default function Index({
                                     </svg>
                                     <span>Filter</span>
                                     {advancedFilterCount > 0 && (
-                                        <span className="rounded-full bg-[#0F1E36] px-1.5 font-mono text-[10px] font-semibold leading-4 text-white">
+                                        <span className="rounded-full bg-[#1B365D] px-1.5 font-mono text-[10px] font-semibold leading-4 text-white">
                                             {advancedFilterCount}
                                         </span>
                                     )}
@@ -334,7 +336,7 @@ export default function Index({
                                     <button
                                         type="button"
                                         onClick={() => updateFilter('my_turn', '')}
-                                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-[#D64545] transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 font-medium text-[#D64545] transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <span>Perlu Tindakan Saya</span>
                                         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -349,7 +351,7 @@ export default function Index({
                                             updateFilter('activity_type', '');
                                             setAdvancedOpen(false);
                                         }}
-                                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <span>Aktivitas: {activeActivityLabel ?? filters.activity_type}</span>
                                         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -378,23 +380,22 @@ export default function Index({
                                     value={filters.date_from ?? ''}
                                     onChange={(e) => updateFilter('date_from', e.target.value)}
                                     aria-label="Dari tanggal pengajuan"
-                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#0F1E36] focus:outline-none focus:ring-2 focus:ring-[#0F1E36]/10"
+                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
                                 />
                                 <input
                                     type="date"
                                     value={filters.date_to ?? ''}
                                     onChange={(e) => updateFilter('date_to', e.target.value)}
                                     aria-label="Sampai tanggal pengajuan"
-                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#0F1E36] focus:outline-none focus:ring-2 focus:ring-[#0F1E36]/10"
+                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
                                 />
                             </div>
                         )}
                     </div>
-                </FilterBar>
 
-                {/* Desktop DataTable */}
-                <div className="hidden sm:block">
-                    <DataTable columns={columns} caption="Daftar pengajuan surat izin" footer={<Pagination meta={permits} links={permits.links} />}>
+                    {/* Desktop DataTable */}
+                    <div className="hidden sm:block">
+                        <DataTable embedded columns={columns} caption="Daftar pengajuan surat izin" footer={<Pagination meta={permits} links={permits.links} />}>
                         {rows.map(({ permit: p, category: cat, activities }) => {
                             const scheduleLabel = p.work_start_date
                                 ? formatDateRange(p.work_start_date, p.work_end_date)
@@ -418,7 +419,7 @@ export default function Index({
                                         }
                                     }}
                                     tabIndex={0}
-                                    className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                                    className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                         p.is_my_turn
                                             ? 'cursor-pointer border-l-2 border-l-amber-500 bg-amber-50/55 transition-colors hover:bg-amber-100/55'
                                             : 'row-interactive'
@@ -426,11 +427,11 @@ export default function Index({
                                 >
                                     <td className="px-3.5 py-2.5 align-middle">
                                         <span className="flex min-w-0 items-center gap-2">
-                                            <span className="shrink-0 rounded border border-[#0F1E36]/15 bg-[#0F1E36]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F1E36]">
+                                            <span className="shrink-0 rounded border border-[#1B365D]/15 bg-[#1B365D]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1B365D]">
                                                 {codeOf(p, cat)}
                                             </span>
                                             <span className="min-w-0">
-                                                <span className="block truncate font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                <span className="block truncate font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                     {p.permit_number}
                                                 </span>
                                                 <span className="block truncate text-[11px] text-slate-500">{cat.label}</span>
@@ -480,7 +481,7 @@ export default function Index({
                                                 </Badge>
                                             )}
                                             <IconArrowRight
-                                                className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                                className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                                 aria-hidden="true"
                                             />
                                         </span>
@@ -507,7 +508,7 @@ export default function Index({
                                                 <button
                                                     type="button"
                                                     onClick={resetFilters}
-                                                    className="rounded text-sm font-semibold text-[#0F1E36] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                    className="rounded text-sm font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                 >
                                                     Reset filter
                                                 </button>
@@ -524,71 +525,72 @@ export default function Index({
                     </DataTable>
                 </div>
 
-                {/* Mobile Card List */}
-                <div className="space-y-2.5 sm:hidden">
-                    {rows.map(({ permit: p, category: cat, CategoryIcon: CatIcon, activities }) => (
-                        <Link
-                            key={p.id}
-                            href={`/permit-requests/${p.id}`}
-                            className={`block rounded-xl surface-card card-interactive p-4 ${p.is_my_turn ? 'border-l-2 border-l-amber-400' : ''}`}
-                        >
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate font-mono text-sm font-semibold text-slate-900">{p.permit_number}</p>
-                                    <p className="mt-0.5 truncate text-xs text-slate-500">
-                                        {p.store_name_snapshot} · {formatRelativeID(p.request_date)}
-                                    </p>
+                    {/* Mobile List */}
+                    <div className="divide-y divide-[#EBF0F6] sm:hidden">
+                        {rows.map(({ permit: p, category: cat, CategoryIcon: CatIcon, activities }) => (
+                            <Link
+                                key={p.id}
+                                href={`/permit-requests/${p.id}`}
+                                className={`block bg-white px-4 py-3.5 row-interactive ${p.is_my_turn ? 'border-l-2 border-l-amber-400 bg-amber-50/35' : ''}`}
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate font-mono text-sm font-semibold text-slate-900">{p.permit_number}</p>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                                            {p.store_name_snapshot} · {formatRelativeID(p.request_date)}
+                                        </p>
+                                    </div>
+                                    {p.is_my_turn ? (
+                                        <Badge color="yellow" size="sm">Menunggu Anda</Badge>
+                                    ) : p.status === 'pending' && p.current_step_label ? (
+                                        <Badge color="yellow" size="sm">Menunggu {p.current_step_label.replace('Approval ', '')}</Badge>
+                                    ) : (
+                                        <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm">
+                                            {PERMIT_STATUS_META[p.status]?.label ?? p.status}
+                                        </Badge>
+                                    )}
                                 </div>
-                                {p.is_my_turn ? (
-                                    <Badge color="yellow" size="sm">Menunggu Anda</Badge>
-                                ) : p.status === 'pending' && p.current_step_label ? (
-                                    <Badge color="yellow" size="sm">Menunggu {p.current_step_label.replace('Approval ', '')}</Badge>
-                                ) : (
-                                    <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm">
-                                        {PERMIT_STATUS_META[p.status]?.label ?? p.status}
-                                    </Badge>
-                                )}
+                                <div className="mt-2 flex items-center gap-1.5">
+                                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#1B365D]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1B365D]">
+                                        <CatIcon className={`h-3 w-3 ${cat.tint}`} aria-hidden="true" />
+                                        {codeOf(p, cat)}
+                                    </span>
+                                    <span className="shrink-0 text-xs font-medium text-slate-700">{cat.label}</span>
+                                    <span className="truncate text-xs text-slate-500">{activities}</span>
+                                </div>
+                                {p.step_progress?.length > 0 && <div className="mt-3"><StepProgressMini steps={p.step_progress} /></div>}
+                            </Link>
+                        ))}
+                        {permits.data.length === 0 && (
+                            <div className="p-4">
+                                <EmptyState
+                                    variant={hasFilter ? 'search' : 'empty'}
+                                    size="sm"
+                                    title={hasFilter ? 'Surat Izin Tidak Ditemukan' : (locked ? 'Belum Ada Pengajuan Pameran' : 'Belum Ada Surat Izin')}
+                                    description={
+                                        hasFilter
+                                            ? 'Coba ubah kata kunci atau reset filter.'
+                                            : canCreate
+                                                ? (locked ? 'Klik Ajukan Pameran untuk pengajuan pertama.' : 'Klik Ajukan Atas Nama Tenant untuk pengajuan pertama.')
+                                                : 'Belum ada data untuk ditampilkan.'
+                                    }
+                                    action={
+                                        hasFilter ? (
+                                            <button type="button" onClick={resetFilters} className="rounded text-sm font-semibold text-[#1B365D] hover:underline">
+                                                Reset filter
+                                            </button>
+                                        ) : canCreate ? (
+                                            <Link href="/permit-requests/create">
+                                                <Button className="w-full justify-center !py-2.5">{locked ? '+ Ajukan Pameran' : '+ Ajukan Atas Nama Tenant'}</Button>
+                                            </Link>
+                                        ) : null
+                                    }
+                                />
                             </div>
-                            <div className="mt-2 flex items-center gap-1.5">
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#0F1E36]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F1E36]">
-                                    <CatIcon className={`h-3 w-3 ${cat.tint}`} aria-hidden="true" />
-                                    {codeOf(p, cat)}
-                                </span>
-                                <span className="shrink-0 text-xs font-medium text-slate-700">{cat.label}</span>
-                                <span className="truncate text-xs text-slate-500">{activities}</span>
-                            </div>
-                            {p.step_progress?.length > 0 && <div className="mt-3"><StepProgressMini steps={p.step_progress} /></div>}
-                        </Link>
-                    ))}
-                    {permits.data.length === 0 && (
-                        <div className="rounded-xl surface-card p-4">
-                            <EmptyState
-                                variant={hasFilter ? 'search' : 'empty'}
-                                size="sm"
-                                title={hasFilter ? 'Surat Izin Tidak Ditemukan' : (locked ? 'Belum Ada Pengajuan Pameran' : 'Belum Ada Surat Izin')}
-                                description={
-                                    hasFilter
-                                        ? 'Coba ubah kata kunci atau reset filter.'
-                                        : canCreate
-                                            ? (locked ? 'Klik Ajukan Pameran untuk pengajuan pertama.' : 'Klik Ajukan Atas Nama Tenant untuk pengajuan pertama.')
-                                            : 'Belum ada data untuk ditampilkan.'
-                                }
-                                action={
-                                    hasFilter ? (
-                                        <button type="button" onClick={resetFilters} className="rounded text-sm font-semibold text-[#0F1E36] hover:underline">
-                                            Reset filter
-                                        </button>
-                                    ) : canCreate ? (
-                                        <Link href="/permit-requests/create">
-                                            <Button className="w-full justify-center !py-2.5">{locked ? '+ Ajukan Pameran' : '+ Ajukan Atas Nama Tenant'}</Button>
-                                        </Link>
-                                    ) : null
-                                }
-                            />
+                        )}
+                        <div className="border-t border-[#E4EAF2] bg-white">
+                            <Pagination meta={permits} links={permits.links} />
                         </div>
-                    )}
-                    <div className="overflow-hidden rounded-xl surface-card">
-                        <Pagination meta={permits} links={permits.links} />
                     </div>
                 </div>
             </div>
