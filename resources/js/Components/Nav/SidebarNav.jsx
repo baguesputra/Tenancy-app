@@ -163,18 +163,18 @@ export default function SidebarNav({
                                     />
                                 </span>
                                 <span className="min-w-0 flex-1 leading-tight">
-                                    <span className="block text-[13.5px] font-bold tracking-[-0.01em] text-white truncate">
+                                    <span className="block text-[15px] font-semibold tracking-[-0.02em] text-white truncate">
                                         Tenancy
                                     </span>
-                                    <span className="block text-[10.5px] font-medium text-sky-200/85 truncate mt-0.5">
+                                    <span className="block text-[11px] font-normal tracking-[0.005em] text-white/65 truncate mt-0.5">
                                         Tenant Management
                                     </span>
                                 </span>
                             </div>
 
                             <div className="mt-2 pt-2 border-t border-white/[0.10]">
-                                <span className="inline-flex items-center gap-1.5 w-full rounded-md bg-white/[0.08] px-2 py-1 text-[11px] font-medium text-sky-50/95 min-w-0">
-                                    <IconBuilding className="h-3.5 w-3.5 shrink-0 text-sky-200" strokeWidth={1.9} aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 w-full rounded-md bg-white/[0.08] px-2 py-1 text-[11px] font-medium tracking-[0.005em] text-white/90 min-w-0">
+                                    <IconBuilding className="h-3.5 w-3.5 shrink-0 text-white/70" strokeWidth={1.8} aria-hidden="true" />
                                     <span className="truncate flex-1">{branchLabel}</span>
                                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
                                 </span>
@@ -285,7 +285,7 @@ function NavSection({
     onToggleExpand,
 }) {
     const labelId = `nav-section-${section.key}`;
-    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.10]' : undefined;
+    const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.08]' : undefined;
 
     return (
         <div role="group" aria-labelledby={labelId} className={dividerClass}>
@@ -297,18 +297,18 @@ function NavSection({
                     id={labelId}
                     aria-expanded={isExpanded}
                     onClick={onToggleExpand}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[10.5px] font-bold uppercase tracking-[0.13em] text-sky-100/90 hover:text-white hover:bg-white/[0.12] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="group w-full flex items-center justify-between px-2.5 py-1.5 mb-1 rounded-lg text-[11px] font-medium tracking-[0.01em] text-white/55 hover:text-white/90 hover:bg-white/[0.10] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                     <span>{section.label}</span>
                     <span className="flex items-center gap-1.5">
                         {!isExpanded && (
-                            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white leading-none">
+                            <span className="rounded-full bg-white/[0.12] px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/80 leading-none">
                                 {section.visibleItems.length}
                             </span>
                         )}
                         <IconChevronDown
-                            className={`h-3.5 w-3.5 text-sky-100/85 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
-                            strokeWidth={2}
+                            className={`h-3.5 w-3.5 text-white/45 group-hover:text-white/80 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                            strokeWidth={1.9}
                             aria-hidden="true"
                         />
                     </span>
@@ -316,7 +316,7 @@ function NavSection({
             ) : (
                 <p
                     id={labelId}
-                    className="px-2.5 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.13em] text-sky-200/80"
+                    className="px-2.5 pb-1.5 text-[11px] font-medium tracking-[0.01em] text-white/50"
                 >
                     {section.label}
                 </p>

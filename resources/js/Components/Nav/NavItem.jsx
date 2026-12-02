@@ -5,8 +5,8 @@ import { matchNavItem } from './navConfig';
 /**
  * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 Architectural Layered Edge + Gaya A2 Solid White Pill).
  *
- * - Mode terbuka: teks `font-medium` `text-white/95` & ikon `18×18px` dipertebal;
- *   item aktif memakai floating solid white pill simetris dengan teks & ikon `#11284B`.
+ * - Mode terbuka: teks `13px font-normal text-white/80` (dikalibrasi agar tidak *halation* di dark surface);
+ *   item aktif memakai floating solid white pill simetris dengan teks `font-semibold` & ikon `#11284B`.
  * - Rail ciut: kotak ikon simetris `40×40px` + tooltip `fixed`.
  */
 export default function NavItem({
@@ -40,12 +40,12 @@ export default function NavItem({
         ? `justify-center h-10 w-10 mx-auto rounded-lg ${
             isActive
                 ? 'bg-white text-[#11284B] shadow-[0_4px_12px_-2px_rgba(4,12,28,0.35)]'
-                : 'text-white/90 hover:bg-white/[0.14] hover:text-white'
+                : 'text-white/80 hover:bg-white/[0.12] hover:text-white'
         }`
-        : `gap-2.5 px-2.5 py-2 min-h-[38px] text-[13.5px] ${
+        : `gap-2.5 px-2.5 py-2 min-h-[38px] text-[13px] tracking-[-0.01em] leading-snug ${
             isActive
-                ? 'rounded-xl bg-white text-[#11284B] font-bold shadow-[0_4px_14px_-4px_rgba(4,12,28,0.34),0_1px_3px_rgba(4,12,28,0.18)]'
-                : 'rounded-lg text-white/95 font-medium hover:bg-white/[0.12] hover:text-white'
+                ? 'rounded-xl bg-white text-[#11284B] font-semibold shadow-[0_4px_14px_-4px_rgba(4,12,28,0.34),0_1px_3px_rgba(4,12,28,0.18)]'
+                : 'rounded-lg text-white/80 font-normal hover:bg-white/[0.10] hover:text-white'
         }`;
 
     const badgeText = badge?.count > 99 ? '99+' : badge?.count;
@@ -85,8 +85,8 @@ export default function NavItem({
             {item.icon && (
                 <span
                     className={`shrink-0 transition-colors ${collapsed
-                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.2]' : '[&>svg]:[stroke-width:1.9]'}`
-                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.2]' : 'text-white/90 group-hover:text-white [&>svg]:[stroke-width:1.9]'}`}`}
+                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.1]' : '[&>svg]:[stroke-width:1.8]'}`
+                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#11284B] [&>svg]:[stroke-width:2.1]' : 'text-white/70 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
