@@ -39,19 +39,19 @@ export default function DayInspector({
         <div
             className={
                 embedded
-                    ? "flex h-full flex-col bg-slate-50/30"
-                    : "mt-3 rounded-lg border border-slate-200 bg-white"
+                    ? "flex h-full flex-col bg-white"
+                    : "mt-3 rounded-xl surface-card"
             }
             aria-live="polite"
         >
             {/* Header tanggal + navigasi +/- 1 hari */}
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3 shrink-0">
+            <div className="flex items-center justify-between gap-2 border-b border-[#EBF0F7] bg-white px-4 py-3 shrink-0">
                 <div className="min-w-0">
                     <div className="flex items-center gap-2">
                         <p className="text-sm font-semibold capitalize text-slate-900 truncate">
                             {weekday}, {fullDate(dateKey)}
                         </p>
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 shrink-0">
+                        <span className="rounded-full bg-[#EEF3FA] px-2 py-0.5 text-[10px] font-semibold text-[#1B365D] shrink-0">
                             {relDay(dateKey)}
                         </span>
                     </div>
@@ -68,7 +68,7 @@ export default function DayInspector({
                             type="button"
                             onClick={() => onStepDay(-1)}
                             aria-label="Hari sebelumnya"
-                            className="flex h-8 w-8 items-center justify-center rounded-l-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-8 w-8 items-center justify-center rounded-l-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -76,7 +76,7 @@ export default function DayInspector({
                             type="button"
                             onClick={() => onStepDay(1)}
                             aria-label="Hari berikutnya"
-                            className="flex h-8 w-8 items-center justify-center rounded-r-md border-l border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-8 w-8 items-center justify-center rounded-r-md border-l border-slate-200 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -119,11 +119,11 @@ export default function DayInspector({
 
             {/* Footer Aksi Cepat Kontekstual */}
             {(canCreatePermit || canManageSidak) && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 border-t border-[#EBF0F7] bg-white px-4 py-2.5 shrink-0">
                     {canCreatePermit && (
                         <Link
                             href={`/permit-requests/create?date=${dateKey}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DCE4F0] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-[#F2F6FC] hover:border-[#1B365D]/35 transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Ajukan Izin · {shortDate(dateKey)}</span>
@@ -132,7 +132,7 @@ export default function DayInspector({
                     {canManageSidak && (
                         <Link
                             href="/inspection-sessions/create"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-slate-100 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DCE4F0] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-[#F2F6FC] hover:border-[#1B365D]/35 transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Sesi Sidak</span>
@@ -157,7 +157,7 @@ export function InspectorRow({ event: e, dateKey }) {
         <li>
             <EventWrap
                 href={e.url}
-                className={`group flex items-center gap-3 border-l-2 px-4 py-3 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                className={`group flex items-center gap-3 border-l-2 px-4 py-3 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                     e.urgent ? "border-l-rose-500 bg-rose-50/25" : meta.accent
                 }`}
             >

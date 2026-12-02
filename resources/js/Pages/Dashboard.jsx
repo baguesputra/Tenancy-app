@@ -264,10 +264,10 @@ export default function Dashboard({
                 {/* 1. EXECUTIVE COMMAND HEADER */}
                 <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-slate-500">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.04em] text-[#1B365D]/70">
                             <span>Ringkasan Eksekutif</span>
                             <span className="h-1 w-1 rounded-full bg-slate-300" aria-hidden="true" />
-                            <span className="inline-flex items-center gap-1.5 font-medium normal-case tracking-normal text-slate-600">
+                            <span className="inline-flex items-center gap-1.5 font-medium tracking-normal text-slate-600">
                                 <span
                                     className={`h-1.5 w-1.5 rounded-full ${isRefreshing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`}
                                     aria-hidden="true"
@@ -280,7 +280,7 @@ export default function Dashboard({
                                 disabled={isRefreshing}
                                 aria-label="Segarkan data dashboard"
                                 title="Segarkan data dashboard"
-                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-slate-500 hover:bg-slate-200/60 hover:text-slate-800 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium tracking-normal text-slate-500 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconRefresh className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
                                 <span className="hidden sm:inline">{isRefreshing ? 'Memuat…' : 'Segarkan'}</span>
@@ -335,7 +335,7 @@ export default function Dashboard({
                                 aria-label="Filter cabang dashboard"
                                 value={activeBranchId ?? ''}
                                 onChange={(e) => handleBranchChange(e.target.value)}
-                                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 focus:border-[#1B365D] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="h-9 rounded-lg border border-[#DCE4F0] bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:border-[#1B365D]/35 focus:border-[#1B365D] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <option value="">Semua Cabang ({branches.length})</option>
                                 {branches.map((b) => (
@@ -347,7 +347,7 @@ export default function Dashboard({
                             <Link
                                 href="/floor-plans"
                                 aria-label="Denah Lantai"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconMap className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Denah Lantai</span>
@@ -357,7 +357,7 @@ export default function Dashboard({
                             <Link
                                 href="/inspection-sessions/current"
                                 aria-label="Sesi Sidak"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconClipboardCheck className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Sesi Sidak</span>
@@ -367,7 +367,7 @@ export default function Dashboard({
                             <Link
                                 href="/loos/create"
                                 aria-label="Buat LOO"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconPlus className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Buat LOO</span>
@@ -376,7 +376,7 @@ export default function Dashboard({
                         {canCreatePermit && (
                             <Link
                                 href="/permit-requests/create"
-                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#1B365D] text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#142A4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#1B365D] text-xs font-semibold text-white shadow-[0_2px_6px_rgba(27,54,93,0.22)] hover:bg-[#142A4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Buat Surat Izin</span>
@@ -385,12 +385,12 @@ export default function Dashboard({
                     </div>
                 </header>
 
-                {/* 2. UNIFIED KPI & OCCUPANCY STRIP (1 SURFACE HAIRLINE) */}
+                {/* 2. EXECUTIVE KPI & OCCUPANCY LEDGER (SINGLE ARCHITECTURAL STRIP) */}
                 <section
                     aria-label="Indikator utama dan okupansi"
                     className={`grid grid-cols-1 sm:grid-cols-2 ${
                         visibleKpiCount === 0 ? 'xl:grid-cols-1' : 'xl:grid-cols-12'
-                    } gap-px surface-strip rounded-xl overflow-hidden`}
+                    } gap-px surface-strip rounded-lg overflow-hidden`}
                 >
                     {/* Hero Cell: Tingkat Hunian & Tenant Aktif */}
                     <div
@@ -402,24 +402,11 @@ export default function Dashboard({
                                     : 'xl:col-span-5'
                         } flex flex-col justify-between`}
                     >
-                        <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F766E]"
-                        />
-                        {visibleKpiCount > 0 && (
-                            <span
-                                aria-hidden="true"
-                                className="hidden xl:block absolute inset-y-0 right-0 w-px bg-slate-200"
-                            />
-                        )}
-
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                        Okupansi &amp; Unit Mal
-                                    </span>
-                                </div>
+                                <span className="text-xs font-medium text-slate-500">
+                                    Okupansi &amp; Unit Mal
+                                </span>
                                 <div className="mt-2 flex items-baseline gap-3">
                                     <p className="text-3xl sm:text-4xl font-semibold font-mono tabular-nums text-slate-900 leading-none">
                                         {percentage}
@@ -437,18 +424,18 @@ export default function Dashboard({
                                     {canUnits && (
                                         <Link
                                             href="/units"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#D8E1EC] bg-white hover:bg-[#F7FAFE] hover:border-[#9FB3CC] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
-                                            <IconDoor className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                                            <IconDoor className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                             <span>Unit</span>
                                         </Link>
                                     )}
                                     {canTenants && (
                                         <Link
                                             href="/tenants"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#D8E1EC] bg-white hover:bg-[#F7FAFE] hover:border-[#9FB3CC] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
-                                            <IconBuilding className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
+                                            <IconBuilding className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                             <span>Tenant</span>
                                         </Link>
                                     )}
@@ -459,7 +446,7 @@ export default function Dashboard({
                         {/* Bar Progres Konsisten #0F766E dengan Penanda Target 85% */}
                         <div className="mt-3.5">
                             <div
-                                className="relative h-2 rounded-full bg-slate-200/80 overflow-hidden"
+                                className="relative h-1.5 rounded-full bg-[#E8EEF7] overflow-hidden"
                                 role="progressbar"
                                 aria-valuenow={percentage}
                                 aria-valuemin="0"
@@ -480,14 +467,14 @@ export default function Dashboard({
                             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                                 <div className="flex items-center gap-3">
                                     <span>
-                                        <strong className="font-mono tabular-nums text-slate-800">
+                                        <strong className="font-mono tabular-nums text-slate-900">
                                             {stats?.total_tenants ?? 0}
                                         </strong>{' '}
                                         tenant aktif
                                     </span>
-                                    <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+                                    <span className="h-3 w-px bg-[#D8E1EC]" aria-hidden="true" />
                                     <span>
-                                        <strong className="font-mono tabular-nums text-slate-800">{vacant}</strong> unit kosong
+                                        <strong className="font-mono tabular-nums text-slate-900">{vacant}</strong> unit kosong
                                     </span>
                                 </div>
                                 {expiringContracts > 0 && canTenancies && (
@@ -495,7 +482,7 @@ export default function Dashboard({
                                         href="/tenancies?expiring_in_days=30"
                                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D64545] hover:underline"
                                     >
-                                        <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#D64545]" aria-hidden="true" />
                                         {expiringContracts} kontrak ≤30 hari
                                     </Link>
                                 )}
@@ -503,7 +490,7 @@ export default function Dashboard({
                         </div>
                     </div>
 
-                    {/* KPI: Izin Antre / Sesi Sidak / LOO */}
+                    {/* KPI Cells: Izin Antre / Sesi Sidak / LOO */}
                     {visibleKpiCount > 0 && (
                         <div
                             className={`sm:col-span-2 grid grid-cols-1 ${
@@ -512,7 +499,7 @@ export default function Dashboard({
                                     : visibleKpiCount === 2
                                         ? 'sm:grid-cols-2 xl:col-span-7'
                                         : 'xl:col-span-5'
-                            } gap-px bg-slate-200`}
+                            } gap-px bg-[#D8E1EC]`}
                         >
                             {canPermits && (
                                 <KpiCell
@@ -523,7 +510,6 @@ export default function Dashboard({
                                     hintAlert={overduePermits > 0}
                                     href={(actionCounts?.permit ?? 0) > 0 ? '/permit-requests?my_turn=1' : '/permit-requests?status=pending'}
                                     alert={overduePermits > 0}
-                                    accent={overduePermits > 0 ? 'bg-[#D64545]' : 'bg-[#1B365D]'}
                                 />
                             )}
 
@@ -536,7 +522,6 @@ export default function Dashboard({
                                     hintAlert={submittedCapas > 0}
                                     href={submittedCapas > 0 ? '/inspection-sessions?tab=capa' : '/inspection-sessions'}
                                     alert={submittedCapas > 0}
-                                    accent={submittedCapas > 0 ? 'bg-[#D64545]' : 'bg-[#2563EB]'}
                                 />
                             )}
 
@@ -548,39 +533,43 @@ export default function Dashboard({
                                     hint={`${stats?.total_loos ?? 0} total dokumen LOO`}
                                     href="/loos"
                                     alert={false}
-                                    accent="bg-[#1B365D]"
                                 />
                             )}
                         </div>
                     )}
                 </section>
 
-                {/* 2B. COMPACT BRANCH SCORECARD (OPSI 2A — KHUSUS ROLE LINTAS CABANG > 1) */}
+                {/* 2B. COMPACT BRANCH SCORECARD (KHUSUS ROLE LINTAS CABANG > 1) */}
                 {activeBranchId === null && branchBreakdown.length > 1 && (
-                    <section aria-label="Perbandingan okupansi dan antrean antar cabang" className="overflow-hidden rounded-xl surface-strip">
-                        <div className="bg-[#F8FAFC] px-4 py-2 border-b border-slate-200 flex items-center justify-between">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                Ringkasan Per Cabang — klik untuk menyaring
-                            </span>
-                            <span className="text-[11px] font-mono font-medium tabular-nums text-slate-500">
+                    <section aria-label="Perbandingan okupansi dan antrean antar cabang" className="overflow-hidden rounded-lg surface-card">
+                        <div className="bg-white px-5 py-3 border-b border-[#E4EAF2] flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-[13px] font-semibold text-slate-900 truncate">
+                                    Ringkasan Per Cabang
+                                </span>
+                                <span className="hidden sm:inline text-xs text-slate-400">
+                                    · klik cabang untuk menyaring
+                                </span>
+                            </div>
+                            <span className="font-mono text-xs font-medium tabular-nums text-slate-500">
                                 {branchBreakdown.length} cabang
                             </span>
                         </div>
-                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-slate-200`}>
+                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-[#E4EAF2]`}>
                             {branchBreakdown.map((b) => (
                                 <button
                                     key={b.id}
                                     type="button"
                                     onClick={() => handleBranchChange(b.id)}
-                                    className="bg-white px-3.5 py-2.5 text-left row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] group"
+                                    className="bg-white px-4 py-3 text-left row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] group"
                                 >
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="text-xs font-semibold text-slate-900 truncate">{b.name}</span>
+                                        <span className="text-xs font-semibold text-slate-900 group-hover:text-[#1B365D] transition-colors truncate">{b.name}</span>
                                         <span className="font-mono text-xs font-bold tabular-nums text-[#0F766E]">
                                             {b.occupancy_pct}%
                                         </span>
                                     </div>
-                                    <div className="mt-1 h-1 rounded-full bg-slate-200 overflow-hidden">
+                                    <div className="mt-1.5 h-1 rounded-full bg-[#E8EEF7] overflow-hidden">
                                         <div className="h-full rounded-full bg-[#0F766E]" style={{ width: `${b.occupancy_pct}%` }} />
                                     </div>
                                     <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] text-slate-500 font-mono tabular-nums">
@@ -608,20 +597,20 @@ export default function Dashboard({
                     {/* Kolom Kiri: Perlu Tindakan Anda */}
                     <section
                         aria-label="Perlu tindakan Anda"
-                        className="lg:col-span-7 rounded-xl surface-card overflow-hidden flex flex-col"
+                        className="lg:col-span-7 rounded-lg surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 bg-white border-b border-[#E4EAF2] flex flex-wrap items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <h2 className="text-sm font-bold text-slate-900">
+                                    <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
                                         Perlu Tindakan Anda
                                     </h2>
                                     {actionTotal > 0 ? (
-                                        <span className="inline-flex items-center min-w-[22px] h-5 px-1.5 rounded-full bg-[#FF6B6B]/20 text-[#B91C1C] text-xs font-bold font-mono justify-center tabular-nums">
+                                        <span className="inline-flex items-center min-w-[20px] h-5 px-1.5 rounded-md bg-rose-50 text-[#B91C1C] border border-rose-200/80 text-[11px] font-semibold font-mono justify-center tabular-nums">
                                             {actionTotal}
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold">
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium">
                                             Terkendali
                                         </span>
                                     )}
@@ -635,7 +624,7 @@ export default function Dashboard({
                                 <div
                                     role="group"
                                     aria-label="Filter antrean tindakan"
-                                    className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5"
+                                    className="inline-flex items-center rounded-lg segmented-sapphire p-0.5"
                                 >
                                     {visibleQueueTabs.map((tab) => {
                                         const active = queueFilter === tab.key;
@@ -646,14 +635,14 @@ export default function Dashboard({
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setQueueFilter(tab.key)}
-                                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
-                                                        ? 'bg-white text-slate-900 shadow-2xs'
-                                                        : 'text-slate-500 hover:text-slate-800'
+                                                        ? 'bg-white text-[#1B365D] font-semibold shadow-[0_1px_2px_rgba(17,40,75,0.12)]'
+                                                        : 'text-slate-600 hover:text-[#1B365D]'
                                                 }`}
                                             >
                                                 <span>{tab.label}</span>
-                                                <span className={`font-mono text-[10px] tabular-nums ${active ? 'text-slate-700' : 'text-slate-400'}`}>
+                                                <span className={`font-mono text-[10px] tabular-nums ${active ? 'text-[#1B365D]/75' : 'text-slate-400'}`}>
                                                     {count}
                                                 </span>
                                             </button>
@@ -728,7 +717,7 @@ export default function Dashboard({
                             />
                         ) : (
                             <>
-                                <ol className="divide-y divide-slate-100 flex-1">
+                                <ol className="divide-y divide-[#EDF2F7] flex-1">
                                     {filteredQueue.map((item) => {
                                         const badge = actionItemBadge(item);
                                         const isUrgentItem = Boolean(item.overdue) || (item.kind !== 'loo' && isWaitingLong(item.requested_at));
@@ -748,7 +737,7 @@ export default function Dashboard({
                                                             >
                                                                 {badge.label}
                                                             </span>
-                                                            <span className="font-mono text-xs sm:text-sm font-semibold text-slate-900 truncate max-w-[220px]">
+                                                            <span className="font-mono text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-[#1B365D] transition-colors truncate max-w-[220px]">
                                                                 {item.permit_number}
                                                             </span>
                                                             <span className="text-xs text-slate-400 hidden sm:inline" aria-hidden="true">
@@ -777,7 +766,7 @@ export default function Dashboard({
                                                         </div>
                                                     </div>
 
-                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
+                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DCE4F0] bg-white group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
                                                         <span>Tinjau</span>
                                                         <IconArrowRight
                                                             className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
@@ -790,8 +779,8 @@ export default function Dashboard({
                                     })}
                                 </ol>
                                 {(actionTotal > filteredQueue.length || queueFilter !== 'all' || canPermits) && (
-                                    <div className="px-5 py-2.5 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between text-xs">
-                                        <span className="text-slate-600 font-mono tabular-nums">
+                                    <div className="px-5 py-3 bg-white border-t border-[#EBF0F7] flex items-center justify-between text-xs">
+                                        <span className="text-slate-500 font-mono tabular-nums">
                                             Menampilkan {filteredQueue.length} dari {queueFilter === 'all' ? actionTotal : (actionCounts?.[queueFilter] ?? filteredQueue.length)} tugas aktif
                                         </span>
                                         <Link href={queueFooterHref} className="font-semibold text-[#1B365D] hover:underline">
@@ -806,11 +795,11 @@ export default function Dashboard({
                     {/* Kolom Kanan: Aktivitas Terbaru dengan Filter Cepat */}
                     <section
                         aria-label="Aktivitas terbaru"
-                        className="lg:col-span-5 rounded-xl surface-card overflow-hidden flex flex-col"
+                        className="lg:col-span-5 rounded-lg surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-5 py-3.5 bg-white border-b border-[#E4EAF2] flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
+                                <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">Aktivitas Terbaru</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Arus dokumen &amp; operasional cabang</p>
                             </div>
 
@@ -818,7 +807,7 @@ export default function Dashboard({
                                 <div
                                     role="group"
                                     aria-label="Filter tipe aktivitas"
-                                    className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100/90 p-0.5"
+                                    className="inline-flex items-center rounded-lg segmented-sapphire p-0.5"
                                 >
                                     {visibleTabs.map((tab) => {
                                         const active = activityFilter === tab.key;
@@ -828,10 +817,10 @@ export default function Dashboard({
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setActivityFilter(tab.key)}
-                                                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
-                                                        ? 'bg-white text-slate-900 shadow-2xs'
-                                                        : 'text-slate-500 hover:text-slate-800'
+                                                        ? 'bg-white text-[#1B365D] font-semibold shadow-[0_1px_2px_rgba(17,40,75,0.12)]'
+                                                        : 'text-slate-600 hover:text-[#1B365D]'
                                                 }`}
                                             >
                                                 {tab.label}
@@ -850,7 +839,7 @@ export default function Dashboard({
                                 </p>
                             </div>
                         ) : (
-                            <ul className="divide-y divide-slate-100 flex-1">
+                            <ul className="divide-y divide-[#EDF2F7] flex-1">
                                 {filteredActivities.map((item, idx) => {
                                     const meta = activityMeta[item.type] ?? activityMeta.permit;
                                     const Icon = meta.icon;
@@ -871,7 +860,7 @@ export default function Dashboard({
                                                     <Icon className="w-4 h-4" />
                                                 </span>
                                                 <span className="flex-1 min-w-0">
-                                                    <span className="block text-xs sm:text-sm font-semibold text-slate-800 truncate group-hover:text-slate-950">
+                                                    <span className="block text-xs sm:text-sm font-semibold text-slate-800 truncate group-hover:text-[#1B365D] transition-colors">
                                                         {item.subject || item.title}
                                                     </span>
                                                     <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-slate-400">
@@ -892,7 +881,7 @@ export default function Dashboard({
                                                     {st.label}
                                                 </span>
                                                 <IconArrowRight
-                                                    className="w-3.5 h-3.5 shrink-0 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all"
+                                                    className="w-3.5 h-3.5 shrink-0 text-slate-300 group-hover:text-[#1B365D] group-hover:translate-x-0.5 transition-all"
                                                     aria-hidden="true"
                                                 />
                                             </Link>
@@ -903,8 +892,8 @@ export default function Dashboard({
                         )}
 
                         {activeActivityMeta && (
-                            <div className="px-5 py-2.5 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between text-xs">
-                                <span className="text-slate-600 font-mono tabular-nums">
+                            <div className="px-5 py-3 bg-white border-t border-[#EBF0F7] flex items-center justify-between text-xs">
+                                <span className="text-slate-500 font-mono tabular-nums">
                                     Menampilkan {filteredActivities.length} aktivitas terbaru
                                 </span>
                                 <Link
@@ -933,32 +922,29 @@ function KpiCell({
     href,
     alert = false,
     hintAlert = false,
-    accent = null,
 }) {
     return (
         <Link
             href={href}
             className="group relative bg-white p-4 sm:p-5 row-interactive flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
         >
-            {accent && <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 ${accent}`} />}
-
-            <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-500 group-hover:text-slate-700 transition-colors">
                     {label}
                 </span>
-                <span className="w-8 h-8 rounded-lg bg-[#1B365D]/5 text-[#1B365D] flex items-center justify-center shrink-0 group-hover:bg-[#1B365D] group-hover:text-white transition-colors">
+                <span className="w-7 h-7 rounded-md bg-[#F2F6FC] text-[#1B365D] flex items-center justify-center shrink-0 group-hover:bg-[#1B365D] group-hover:text-white transition-colors">
                     {icon}
                 </span>
             </div>
 
-            <div className="relative z-10 mt-3">
+            <div className="mt-3">
                 <div className="flex items-baseline gap-2">
-                    <p className="text-2xl sm:text-3xl leading-none font-semibold font-mono tabular-nums text-slate-900">
+                    <p className={`text-2xl sm:text-3xl leading-none font-semibold font-mono tabular-nums ${alert ? 'text-[#D64545]' : 'text-slate-900'}`}>
                         {value}
                     </p>
                     {alert && (
                         <span
-                            className="inline-block w-2 h-2 rounded-full bg-[#FF6B6B]"
+                            className="inline-block w-2 h-2 rounded-full bg-[#D64545]"
                             aria-label="Perlu perhatian"
                         />
                     )}

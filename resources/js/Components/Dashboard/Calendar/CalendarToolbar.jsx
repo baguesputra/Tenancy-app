@@ -140,7 +140,7 @@ export default function CalendarToolbar({
                                 type="button"
                                 onClick={onPrev}
                                 aria-label={view === "week" ? "Minggu sebelumnya" : "Bulan sebelumnya"}
-                                className="flex h-9 w-9 items-center justify-center rounded-l-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="flex h-9 w-9 items-center justify-center rounded-l-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconChevronLeft className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -153,7 +153,7 @@ export default function CalendarToolbar({
                                         aria-expanded={pickerOpen}
                                         aria-haspopup="dialog"
                                         aria-label={`Pilih bulan — sekarang ${monthLabel}`}
-                                        className="inline-flex h-9 items-center gap-1.5 border-x border-slate-200 px-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                        className="inline-flex h-9 items-center gap-1.5 border-x border-slate-200 px-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <span className="capitalize">
                                             {view === "week" ? weekRangeLabel : monthLabel}
@@ -177,7 +177,7 @@ export default function CalendarToolbar({
                                                 type="button"
                                                 onClick={() => setPickerYear((v) => (Number(v) || year) - 1)}
                                                 aria-label="Tahun sebelumnya"
-                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                             >
                                                 <IconChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                                             </button>
@@ -202,13 +202,13 @@ export default function CalendarToolbar({
                                                         setPickerYear(!n || n < 2000 || n > 2100 ? year : n);
                                                     }
                                                 }}
-                                                className="w-16 rounded-lg border border-transparent px-1 py-1 text-center text-xs font-semibold tabular-nums text-slate-900 transition-colors hover:border-slate-200 focus:border-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                className="w-16 rounded-lg border border-transparent px-1 py-1 text-center text-xs font-semibold tabular-nums text-slate-900 transition-colors hover:border-slate-200 focus:border-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => setPickerYear((v) => (Number(v) || year) + 1)}
                                                 aria-label="Tahun berikutnya"
-                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                             >
                                                 <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                                             </button>
@@ -229,14 +229,14 @@ export default function CalendarToolbar({
                                                         aria-pressed={active}
                                                         className={`relative rounded-lg px-1 py-1.5 text-[11px] font-medium capitalize transition-colors ${
                                                             active
-                                                                ? "bg-[#0F1E36] text-white"
+                                                                ? "bg-[#1B365D] text-white"
                                                                 : "text-slate-600 hover:bg-slate-100"
-                                                        } ${focused && !active ? "ring-1 ring-[#0F1E36]/40" : ""} focus-visible:outline-2 focus-visible:outline-[#0F1E36]`}
+                                                        } ${focused && !active ? "ring-1 ring-[#1B365D]/40" : ""} focus-visible:outline-2 focus-visible:outline-[#1B365D]`}
                                                     >
                                                         {name}
                                                         {isCurrent && (
                                                             <span
-                                                                className={`absolute right-1 top-1 h-1 w-1 rounded-full ${active ? "bg-white" : "bg-[#0F1E36]"}`}
+                                                                className={`absolute right-1 top-1 h-1 w-1 rounded-full ${active ? "bg-white" : "bg-[#1B365D]"}`}
                                                                 aria-hidden="true"
                                                             />
                                                         )}
@@ -260,7 +260,7 @@ export default function CalendarToolbar({
                                                         d.setMonth(d.getMonth() + offset);
                                                         chooseMonth(d.getFullYear(), d.getMonth());
                                                     }}
-                                                    className="flex-1 rounded-lg px-1.5 py-1.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                    className="flex-1 rounded-lg px-1.5 py-1.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                 >
                                                     {label}
                                                 </button>
@@ -274,7 +274,7 @@ export default function CalendarToolbar({
                                 type="button"
                                 onClick={onNext}
                                 aria-label={view === "week" ? "Minggu berikutnya" : "Bulan berikutnya"}
-                                className="flex h-9 w-9 items-center justify-center rounded-r-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="flex h-9 w-9 items-center justify-center rounded-r-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconChevronRight className="w-4 h-4" aria-hidden="true" />
                             </button>
@@ -283,12 +283,12 @@ export default function CalendarToolbar({
                         <button
                             type="button"
                             onClick={onToday}
-                            className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="h-9 rounded-lg border border-slate-200 px-3 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         >
                             Hari ini
                         </button>
 
-                        <span className="hidden sm:inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-mono font-medium tabular-nums text-slate-600">
+                        <span className="hidden sm:inline-flex items-center rounded-md bg-[#EEF3FA] px-2 py-1 text-[11px] font-mono font-semibold tabular-nums text-[#1B365D]">
                             {totalVisibleCount} agenda
                         </span>
 
@@ -303,7 +303,7 @@ export default function CalendarToolbar({
 
                 {/* 4-Mode Tampilan */}
                 <div
-                    className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-1"
+                    className="inline-flex items-center gap-0.5 rounded-lg segmented-sapphire p-0.5"
                     role="group"
                     aria-label="Mode tampilan kalender"
                 >
@@ -313,10 +313,10 @@ export default function CalendarToolbar({
                             type="button"
                             aria-pressed={view === k}
                             onClick={() => onViewChange(k)}
-                            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                            className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                 view === k
-                                    ? "bg-white text-[#0F1E36] font-semibold shadow-sm"
-                                    : "text-slate-500 hover:text-slate-800"
+                                    ? "bg-white text-[#1B365D] font-semibold shadow-[0_1px_2px_rgba(17,40,75,0.12)]"
+                                    : "text-slate-600 hover:text-[#1B365D]"
                             }`}
                         >
                             {label}
@@ -326,7 +326,7 @@ export default function CalendarToolbar({
             </div>
 
             {/* Baris 2: Filter Cepat 1-Klik + Pencarian + Layer LOO/Batal */}
-            <div className="px-4 py-2 sm:px-5 bg-slate-50/70 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 py-2.5 sm:px-5 bg-white border-t border-[#EBF0F7] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                     {domains.map((d) => {
                         const count = domainCounts[d.key] ?? 0;
@@ -337,9 +337,9 @@ export default function CalendarToolbar({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => onDomainChange(d.key)}
-                                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                     active
-                                        ? "border-[#0F1E36] bg-[#0F1E36] text-white"
+                                        ? "border-[#1B365D] bg-[#1B365D] text-white"
                                         : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                                 }`}
                             >
@@ -364,7 +364,7 @@ export default function CalendarToolbar({
                             type="button"
                             aria-pressed={onlyUrgent}
                             onClick={onToggleUrgent}
-                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                 onlyUrgent
                                     ? "border-rose-700 bg-rose-700 text-white"
                                     : "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100"
@@ -399,7 +399,7 @@ export default function CalendarToolbar({
                             onChange={(e) => onSearchChange(e.target.value)}
                             placeholder="Cari tenant / unit / no.…"
                             aria-label="Cari agenda kalender"
-                            className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#0F1E36] focus:outline-none"
+                            className="h-8 w-full rounded-md border border-slate-200 bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#1B365D] focus:outline-none"
                         />
                         {searchQuery && (
                             <button
@@ -419,7 +419,7 @@ export default function CalendarToolbar({
                             aria-pressed={showLoo}
                             onClick={onToggleLoo}
                             title="Tampilkan / sembunyikan milestone LOO & section divisi"
-                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                 showLoo
                                     ? "border-indigo-300 bg-indigo-50 text-indigo-800"
                                     : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -438,7 +438,7 @@ export default function CalendarToolbar({
                             aria-pressed={showCancelled}
                             onClick={onToggleCancelled}
                             title="Tampilkan surat izin yang ditolak atau dibatalkan"
-                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                            className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                 showCancelled
                                     ? "border-slate-400 bg-slate-200/70 text-slate-900"
                                     : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
@@ -456,9 +456,9 @@ export default function CalendarToolbar({
                         onClick={onToggleLegend}
                         aria-expanded={legendOpen}
                         aria-controls="calendar-legend"
-                        className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                        className={`inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                             legendOpen
-                                ? "border-[#0F1E36] bg-white text-[#0F1E36]"
+                                ? "border-[#1B365D] bg-white text-[#1B365D]"
                                 : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                         }`}
                     >
@@ -487,7 +487,7 @@ export default function CalendarToolbar({
                                 onClick={() => onPermitSubChange(sub.key)}
                                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                                     active
-                                        ? "bg-[#0F1E36]/10 text-[#0F1E36] font-semibold"
+                                        ? "bg-[#1B365D]/10 text-[#1B365D] font-semibold"
                                         : "text-slate-600 hover:bg-slate-100"
                                 }`}
                             >

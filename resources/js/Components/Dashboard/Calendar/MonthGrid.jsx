@@ -60,14 +60,14 @@ export default function MonthGrid({
                 ))}
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-slate-200">
+            <div className="overflow-hidden rounded-lg border border-[#DCE4F0]">
                 {weeks.map((week, weekIndex) => {
                     const { segments, overflow } = weekSegments[weekIndex] ?? { segments: [], overflow: [] };
 
                     return (
                         <div
                             key={weekIndex}
-                            className="relative grid grid-cols-7 min-h-[64px] sm:min-h-[88px] border-b border-slate-200 last:border-b-0"
+                            className="relative grid grid-cols-7 min-h-[64px] sm:min-h-[88px] border-b border-[#E6ECF5] last:border-b-0"
                         >
                             {week.map((d, dayIndex) => {
                                 const k = dayKey(d);
@@ -85,16 +85,16 @@ export default function MonthGrid({
                                         key={k}
                                         onClick={() => onCellClick(k, d)}
                                         title={holidayTitle || undefined}
-                                        className={`relative min-w-0 border-r border-slate-200 last:border-r-0 p-1 sm:px-1.5 sm:pt-1 cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-inset focus-within:outline-[#0F1E36] ${
+                                        className={`relative min-w-0 border-r border-[#E6ECF5] last:border-r-0 p-1 sm:px-1.5 sm:pt-1 cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-inset focus-within:outline-[#1B365D] ${
                                             isSelected
-                                                ? "bg-sky-50/80 ring-2 ring-inset ring-[#0F1E36]/35"
+                                                ? "bg-[#EEF4FC] ring-2 ring-inset ring-[#1B365D]/35"
                                                 : dayHolidays.length > 0 && inMonth
-                                                  ? "bg-[repeating-linear-gradient(135deg,#ffffff,#ffffff_6px,#f8fafc_6px,#f8fafc_12px)] hover:bg-slate-100/70"
+                                                  ? "bg-[repeating-linear-gradient(135deg,#ffffff,#ffffff_6px,#f5f8fd_6px,#f5f8fd_12px)] hover:bg-[#F2F6FC]"
                                                   : !inMonth
-                                                    ? "bg-slate-50 text-slate-300"
+                                                    ? "bg-[#F9FBFE] text-slate-300"
                                                     : weekend
-                                                      ? "bg-slate-50/60 hover:bg-slate-100"
-                                                      : "bg-white hover:bg-slate-50"
+                                                      ? "bg-[#FAFCFF] hover:bg-[#F2F6FC]"
+                                                      : "bg-white hover:bg-[#F5F8FD]"
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-1">
@@ -109,12 +109,12 @@ export default function MonthGrid({
                                                 aria-pressed={isSelected}
                                                 aria-current={isToday ? "date" : undefined}
                                                 aria-label={`${cellAriaLabels[weekIndex * 7 + dayIndex]}, ${dayEvents.length} agenda${holidayTitle ? `, ${holidayTitle}` : ""}`}
-                                                className="relative z-10 flex h-full min-h-[56px] w-full flex-col items-center justify-start gap-1 pt-1 text-[11px] font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] sm:inline-flex sm:h-5 sm:min-h-0 sm:w-5 sm:justify-center sm:p-0"
+                                                className="relative z-10 flex h-full min-h-[56px] w-full flex-col items-center justify-start gap-1 pt-1 text-[11px] font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] sm:inline-flex sm:h-5 sm:min-h-0 sm:w-5 sm:justify-center sm:p-0"
                                             >
                                                 <span
                                                     className={`inline-flex h-5 w-5 items-center justify-center rounded-full ${
                                                         isToday
-                                                            ? "bg-[#0F1E36] text-white"
+                                                            ? "bg-[#1B365D] text-white"
                                                             : dayHolidays.length > 0 && inMonth
                                                               ? "text-rose-700"
                                                               : inMonth
@@ -131,7 +131,7 @@ export default function MonthGrid({
                                                         className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none sm:hidden ${
                                                             hasUrgent
                                                                 ? "bg-rose-100 text-rose-800"
-                                                                : "bg-[#0F1E36]/10 text-[#0F1E36]"
+                                                                : "bg-[#1B365D]/10 text-[#1B365D]"
                                                         }`}
                                                     >
                                                         {dayEvents.length}
@@ -185,10 +185,10 @@ export default function MonthGrid({
                                             href={e.url}
                                             onClick={(ev) => ev.stopPropagation()}
                                             title={titleParts.join(" · ")}
-                                            className={`pointer-events-auto flex min-w-0 items-center gap-1 border px-1.5 py-[1px] text-[10.5px] font-medium leading-[15px] transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            className={`pointer-events-auto flex min-w-0 items-center gap-1 border px-1.5 py-[1px] text-[10.5px] font-medium leading-[15px] transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                 continuedLeft ? "rounded-l-none border-l-0" : "rounded-l border-l-2"
                                             } ${continuedRight ? "rounded-r-none border-r-0" : "rounded-r"} ${
-                                                isHl ? "relative z-10 ring-1 ring-[#0F1E36]/40 shadow-xs" : ""
+                                                isHl ? "relative z-10 ring-1 ring-[#1B365D]/40 shadow-xs" : ""
                                             } ${tone}`}
                                             style={{
                                                 gridColumn: `${startIndex + 1} / span ${endIndex - startIndex + 1}`,
@@ -218,7 +218,7 @@ export default function MonthGrid({
                                             ev.stopPropagation();
                                             onCellClick(dayKey(week[dayIndex]), week[dayIndex]);
                                         }}
-                                        className="pointer-events-auto hidden min-w-0 items-center truncate rounded px-1 text-left text-[10px] font-semibold leading-[15px] text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36] sm:flex"
+                                        className="pointer-events-auto hidden min-w-0 items-center truncate rounded px-1 text-left text-[10px] font-semibold leading-[15px] text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D] sm:flex"
                                         style={{ gridColumn: dayIndex + 1, gridRow: lane + 1 }}
                                         aria-label={`${count} agenda lainnya pada ${dayKey(week[dayIndex])}`}
                                     >
