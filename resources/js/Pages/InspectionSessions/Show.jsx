@@ -53,7 +53,7 @@ function PersonAvatar({ photoUrl, name, sizeClass = 'h-7 w-7 text-[10px]' }) {
                 />
             ) : null}
             <span
-                className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-[#0F1E36] font-semibold text-white ${photoUrl ? 'hidden' : ''}`}
+                className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-semibold text-white ${photoUrl ? 'hidden' : ''}`}
                 aria-hidden="true"
             >
                 {initials(name)}
@@ -76,7 +76,7 @@ function TenantLogo({ logoUrl, name, sizeClass = 'h-9 w-9' }) {
 
     return (
         <span
-            className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg bg-[#0F1E36] text-xs font-semibold text-white`}
+            className={`${sizeClass} flex shrink-0 items-center justify-center rounded-lg bg-[#1B365D] text-xs font-semibold text-white`}
             aria-hidden="true"
         >
             {initials(name)}
@@ -275,7 +275,7 @@ export default function Show({
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
                             <a
                                 href={`/inspection-sessions/${session.id}/export`}
-                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconDownload className="h-4 w-4 text-slate-500" aria-hidden="true" />
                                 <span>Export Excel</span>
@@ -286,7 +286,7 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => setConfirmComplete(true)}
-                                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#0F1E36] hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-800 shadow-2xs transition-colors hover:border-[#1B365D] hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <IconCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                                         <span>Selesaikan Sesi</span>
@@ -343,7 +343,7 @@ export default function Show({
                                 aria-valuemax={100}
                             >
                                 <div
-                                    className={`h-full rounded-full transition-[width] duration-300 ${progress === 100 && inspections.length > 0 ? 'bg-emerald-600' : 'bg-[#0F1E36]'}`}
+                                    className={`h-full rounded-full transition-[width] duration-300 ${progress === 100 && inspections.length > 0 ? 'bg-emerald-600' : 'bg-[#1B365D]'}`}
                                     style={{ width: `${progress}%` }}
                                 />
                             </div>
@@ -355,16 +355,16 @@ export default function Show({
                         type="button"
                         onClick={() => setFilter((prev) => (prev === 'draft' ? 'all' : 'draft'))}
                         aria-pressed={filter === 'draft'}
-                        className="relative col-span-1 lg:col-span-2 bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                        className="relative col-span-1 lg:col-span-2 bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
                     >
                         {filter === 'draft' && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
-                        <span className={`text-[11px] font-bold uppercase tracking-wider ${filter === 'draft' ? 'text-[#0F1E36]' : 'text-slate-500'}`}>
+                        <span className={`text-[11px] font-bold uppercase tracking-wider ${filter === 'draft' ? 'text-[#1B365D]' : 'text-slate-500'}`}>
                             Belum Selesai
                         </span>
                         <div className="mt-2">
-                            <p className={`text-2xl font-semibold font-mono tabular-nums leading-none ${filter === 'draft' ? 'text-[#0F1E36]' : 'text-slate-900'}`}>
+                            <p className={`text-2xl font-semibold font-mono tabular-nums leading-none ${filter === 'draft' ? 'text-[#1B365D]' : 'text-slate-900'}`}>
                                 {draftCount}
                             </p>
                             <p className="mt-1.5 text-xs text-slate-500">
@@ -382,7 +382,7 @@ export default function Show({
                             type="button"
                             onClick={() => setFilter((prev) => (prev === 'flagged' ? 'all' : 'flagged'))}
                             aria-pressed={filter === 'flagged'}
-                            className="group text-left focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                            className="group text-left focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                         >
                             <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${filter === 'flagged' ? 'text-[#D64545]' : 'text-slate-500 group-hover:text-slate-800'}`}>
                                 {flagged > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />}
@@ -402,7 +402,7 @@ export default function Show({
                             {totalFindings > 0 && (
                                 <Link
                                     href="/inspection-sessions?tab=capa"
-                                    className="font-semibold text-[#0F1E36] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                    className="font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                 >
                                     Lihat CAPA →
                                 </Link>
@@ -476,14 +476,14 @@ export default function Show({
                                                 role="tab"
                                                 aria-selected={active}
                                                 onClick={() => setFilter(f.key)}
-                                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
-                                                        ? 'bg-white text-[#0F1E36] shadow-2xs font-semibold'
+                                                        ? 'bg-white text-[#1B365D] shadow-2xs font-semibold'
                                                         : 'text-slate-600 hover:text-slate-900'
                                                 }`}
                                             >
                                                 <span>{f.label}</span>
-                                                <span className={`font-mono text-[10px] tabular-nums ${active ? 'text-[#0F1E36]' : 'text-slate-400'}`}>
+                                                <span className={`font-mono text-[10px] tabular-nums ${active ? 'text-[#1B365D]' : 'text-slate-400'}`}>
                                                     {filterCounts[f.key]}
                                                 </span>
                                             </button>
@@ -509,7 +509,7 @@ export default function Show({
                                         <button
                                             type="button"
                                             onClick={() => { setFilter('all'); setSessionSearch(''); }}
-                                            className="text-xs font-semibold text-[#0F1E36] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                            className="text-xs font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                         >
                                             Tampilkan semua tenant
                                         </button>
@@ -520,23 +520,23 @@ export default function Show({
                             <>
                                 {/* Desktop Ledger Table */}
                                 <div className="hidden overflow-x-auto sm:block">
-                                    <table className="w-full text-sm">
+                                    <table className="w-full text-sm table-enterprise-zebra">
                                         <caption className="sr-only">Daftar pemeriksaan tenant pada sesi sidak</caption>
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-white">
-                                                <th scope="col" className="px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
+                                                <th scope="col" className="px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
                                                     Tenant
                                                 </th>
-                                                <th scope="col" className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
                                                     Unit
                                                 </th>
-                                                <th scope="col" className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
                                                     Status
                                                 </th>
-                                                <th scope="col" className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
                                                     Temuan
                                                 </th>
-                                                <th scope="col" className="w-24 px-5 py-3 text-right">
+                                                <th scope="col" className="w-24 px-4 py-2.5 text-right">
                                                     <span className="sr-only">Aksi</span>
                                                 </th>
                                             </tr>
@@ -560,31 +560,31 @@ export default function Show({
                                                             }
                                                         }}
                                                         tabIndex={0}
-                                                        className={`row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                                                        className={`row-interactive group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                                             inspection.is_flagged ? 'border-l-2 border-l-rose-400' : ''
                                                         }`}
                                                     >
-                                                        <td className="px-5 py-3.5">
-                                                            <div className="flex items-center gap-3 min-w-0">
+                                                        <td className="px-4 py-2.5">
+                                                            <div className="flex items-center gap-2.5 min-w-0">
                                                                 <TenantLogo
                                                                     logoUrl={inspection.tenant?.logo_url}
                                                                     name={inspection.tenant?.name}
-                                                                    sizeClass="h-9 w-9"
+                                                                    sizeClass="h-8 w-8"
                                                                 />
                                                                 <div className="min-w-0">
-                                                                    <p className="truncate font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                                    <p className="truncate font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                                         {inspection.tenant?.name}
                                                                     </p>
                                                                     {subMeta && (
-                                                                        <p className="mt-0.5 truncate text-xs text-slate-500">{subMeta}</p>
+                                                                        <p className="mt-0.5 truncate text-[11px] text-slate-500">{subMeta}</p>
                                                                     )}
                                                                 </div>
                                                             </div>
                                                         </td>
-                                                        <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-slate-700">
+                                                        <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs font-medium text-slate-700">
                                                             {unitCode ?? <span className="font-sans text-slate-400">—</span>}
                                                         </td>
-                                                        <td className="whitespace-nowrap px-4 py-3.5">
+                                                        <td className="whitespace-nowrap px-3.5 py-2.5">
                                                             <div className="flex flex-col items-start gap-1">
                                                                 <Badge color={inspection.status === 'completed' ? 'green' : 'yellow'} size="sm">
                                                                     {inspection.status === 'completed' ? 'Selesai' : 'Draft'}
@@ -596,11 +596,11 @@ export default function Show({
                                                                 )}
                                                             </div>
                                                         </td>
-                                                        <td className="whitespace-nowrap px-4 py-3.5">
+                                                        <td className="whitespace-nowrap px-3.5 py-2.5">
                                                             <FindingCell inspection={inspection} />
                                                         </td>
-                                                        <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[#0F1E36]">
+                                                        <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors group-hover:text-[#1B365D]">
                                                                 <span>Buka</span>
                                                                 <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                                                             </span>
@@ -618,7 +618,7 @@ export default function Show({
                                         <Link
                                             key={inspection.id}
                                             href={`/inspections/${inspection.id}`}
-                                            className="flex min-h-[72px] items-center gap-3 px-4 py-3.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                            className="flex min-h-[72px] items-center gap-3 px-4 py-3.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <TenantLogo
                                                 logoUrl={inspection.tenant?.logo_url}
@@ -661,7 +661,7 @@ export default function Show({
                         <section aria-label="Tim dan informasi sesi" className="overflow-hidden rounded-xl surface-card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
                                 <h2 className="text-sm font-bold text-slate-900">Tim Sidak</h2>
-                                <span className="rounded-full bg-[#0F1E36]/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#0F1E36]">
+                                <span className="rounded-full bg-[#1B365D]/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1B365D]">
                                     {participants.length + 1} personil
                                 </span>
                             </div>
@@ -683,7 +683,7 @@ export default function Show({
                                                 {session.pic_name ?? '—'}
                                             </span>
                                         </div>
-                                        <span className="shrink-0 rounded border border-[#0F1E36]/15 bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#0F1E36]">
+                                        <span className="shrink-0 rounded border border-[#1B365D]/15 bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1B365D]">
                                             PIC
                                         </span>
                                     </div>
@@ -767,7 +767,7 @@ export default function Show({
                                             setTeamIds(participants.map((p) => p.user_id));
                                             setEditingTeam(true);
                                         }}
-                                        className="mt-5 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="mt-5 min-h-[40px] w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         Ubah Tim
                                     </button>
@@ -778,7 +778,7 @@ export default function Show({
                                         <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
                                             Catatan Sesi
                                         </p>
-                                        <p className="mt-1.5 rounded-r-lg border-l-2 border-[#0F1E36] bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
+                                        <p className="mt-1.5 rounded-r-lg border-l-2 border-[#1B365D] bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-700">
                                             “{session.notes}”
                                         </p>
                                     </div>
@@ -818,7 +818,7 @@ export default function Show({
                                             type="button"
                                             disabled={adding}
                                             onClick={() => submitAddTenant(tenant.id)}
-                                            className="row-interactive group flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] disabled:opacity-50"
+                                            className="row-interactive group flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] disabled:opacity-50"
                                         >
                                             <TenantLogo
                                                 logoUrl={tenant.logo_url}
@@ -826,7 +826,7 @@ export default function Show({
                                                 sizeClass="h-9 w-9"
                                             />
                                             <span className="min-w-0 flex-1">
-                                                <span className="block truncate text-sm font-medium text-slate-900 group-hover:text-[#0F1E36]">
+                                                <span className="block truncate text-sm font-medium text-slate-900 group-hover:text-[#1B365D]">
                                                     {tenant.name}
                                                 </span>
                                                 <span className="mt-0.5 block truncate text-xs text-slate-500">
@@ -834,7 +834,7 @@ export default function Show({
                                                     {tenant.tenant_category === 'Anchor' ? ' · Anchor' : ''}
                                                 </span>
                                             </span>
-                                            <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1E36] transition-colors group-hover:border-[#0F1E36] group-hover:bg-[#0F1E36] group-hover:text-white">
+                                            <span className="shrink-0 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] transition-colors group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white">
                                                 Tambah
                                             </span>
                                         </button>

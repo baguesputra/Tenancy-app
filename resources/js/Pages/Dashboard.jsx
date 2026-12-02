@@ -280,7 +280,7 @@ export default function Dashboard({
                                 disabled={isRefreshing}
                                 aria-label="Segarkan data dashboard"
                                 title="Segarkan data dashboard"
-                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-slate-500 hover:bg-slate-200/60 hover:text-slate-800 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium normal-case tracking-normal text-slate-500 hover:bg-slate-200/60 hover:text-slate-800 transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconRefresh className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
                                 <span className="hidden sm:inline">{isRefreshing ? 'Memuat…' : 'Segarkan'}</span>
@@ -310,7 +310,7 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     onClick={() => handleBranchChange('')}
-                                    className="inline-flex items-center gap-1 rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex items-center gap-1 rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <span>Semua Cabang</span>
                                     <IconX className="w-3 h-3" aria-hidden="true" />
@@ -335,7 +335,7 @@ export default function Dashboard({
                                 aria-label="Filter cabang dashboard"
                                 value={activeBranchId ?? ''}
                                 onChange={(e) => handleBranchChange(e.target.value)}
-                                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 focus:border-[#0F1E36] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-slate-300 focus:border-[#1B365D] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <option value="">Semua Cabang ({branches.length})</option>
                                 {branches.map((b) => (
@@ -347,7 +347,7 @@ export default function Dashboard({
                             <Link
                                 href="/floor-plans"
                                 aria-label="Denah Lantai"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconMap className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Denah Lantai</span>
@@ -357,7 +357,7 @@ export default function Dashboard({
                             <Link
                                 href="/inspection-sessions/current"
                                 aria-label="Sesi Sidak"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconClipboardCheck className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Sesi Sidak</span>
@@ -367,7 +367,7 @@ export default function Dashboard({
                             <Link
                                 href="/loos/create"
                                 aria-label="Buat LOO"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconPlus className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Buat LOO</span>
@@ -376,7 +376,7 @@ export default function Dashboard({
                         {canCreatePermit && (
                             <Link
                                 href="/permit-requests/create"
-                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#0F1E36] text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#1a2f52] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#1B365D] text-xs font-semibold text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:bg-[#142A4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Buat Surat Izin</span>
@@ -437,7 +437,7 @@ export default function Dashboard({
                                     {canUnits && (
                                         <Link
                                             href="/units"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <IconDoor className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                                             <span>Unit</span>
@@ -446,7 +446,7 @@ export default function Dashboard({
                                     {canTenants && (
                                         <Link
                                             href="/tenants"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-300 text-[11px] font-semibold text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <IconBuilding className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                                             <span>Tenant</span>
@@ -523,7 +523,7 @@ export default function Dashboard({
                                     hintAlert={overduePermits > 0}
                                     href={(actionCounts?.permit ?? 0) > 0 ? '/permit-requests?my_turn=1' : '/permit-requests?status=pending'}
                                     alert={overduePermits > 0}
-                                    accent={overduePermits > 0 ? 'bg-[#D64545]' : 'bg-[#0F1E36]'}
+                                    accent={overduePermits > 0 ? 'bg-[#D64545]' : 'bg-[#1B365D]'}
                                 />
                             )}
 
@@ -548,7 +548,7 @@ export default function Dashboard({
                                     hint={`${stats?.total_loos ?? 0} total dokumen LOO`}
                                     href="/loos"
                                     alert={false}
-                                    accent="bg-[#0F1E36]"
+                                    accent="bg-[#1B365D]"
                                 />
                             )}
                         </div>
@@ -558,7 +558,7 @@ export default function Dashboard({
                 {/* 2B. COMPACT BRANCH SCORECARD (OPSI 2A — KHUSUS ROLE LINTAS CABANG > 1) */}
                 {activeBranchId === null && branchBreakdown.length > 1 && (
                     <section aria-label="Perbandingan okupansi dan antrean antar cabang" className="overflow-hidden rounded-xl surface-strip">
-                        <div className="bg-white px-4 py-2 border-b border-slate-200/80 flex items-center justify-between">
+                        <div className="bg-[#F8FAFC] px-4 py-2 border-b border-slate-200 flex items-center justify-between">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                                 Ringkasan Per Cabang — klik untuk menyaring
                             </span>
@@ -572,7 +572,7 @@ export default function Dashboard({
                                     key={b.id}
                                     type="button"
                                     onClick={() => handleBranchChange(b.id)}
-                                    className="bg-white px-3.5 py-2.5 text-left row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] group"
+                                    className="bg-white px-3.5 py-2.5 text-left row-interactive focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] group"
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-xs font-semibold text-slate-900 truncate">{b.name}</span>
@@ -610,7 +610,7 @@ export default function Dashboard({
                         aria-label="Perlu tindakan Anda"
                         className="lg:col-span-7 rounded-xl surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h2 className="text-sm font-bold text-slate-900">
@@ -646,7 +646,7 @@ export default function Dashboard({
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setQueueFilter(tab.key)}
-                                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
                                                         ? 'bg-white text-slate-900 shadow-2xs'
                                                         : 'text-slate-500 hover:text-slate-800'
@@ -698,7 +698,7 @@ export default function Dashboard({
                                             <button
                                                 type="button"
                                                 onClick={() => setQueueFilter('all')}
-                                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F1E36] rounded-lg hover:bg-[#1a2f52] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1B365D] rounded-lg hover:bg-[#142A4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                             >
                                                 Tampilkan Semua Antrean
                                             </button>
@@ -707,7 +707,7 @@ export default function Dashboard({
                                                 {canSidakManage && (
                                                     <Link
                                                         href="/inspection-sessions/current"
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#0F1E36] rounded-lg hover:bg-[#1a2f52] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1B365D] rounded-lg hover:bg-[#142A4A] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                                     >
                                                         <IconClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />
                                                         <span>Mulai / Lanjutkan Sidak</span>
@@ -716,7 +716,7 @@ export default function Dashboard({
                                                 {canPermits && (
                                                     <Link
                                                         href="/permit-requests"
-                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                     >
                                                         <span>Lihat Semua Surat Izin</span>
                                                     </Link>
@@ -737,7 +737,7 @@ export default function Dashboard({
                                             <li key={`${item.kind ?? 'permit'}-${item.id}`}>
                                                 <Link
                                                     href={itemHref}
-                                                    className={`flex items-center justify-between gap-3 px-5 py-3.5 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] ${
+                                                    className={`flex items-center justify-between gap-3 px-5 py-3.5 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
                                                         isUrgentItem ? 'border-l-2 border-l-rose-500 bg-rose-50/20' : ''
                                                     }`}
                                                 >
@@ -777,7 +777,7 @@ export default function Dashboard({
                                                         </div>
                                                     </div>
 
-                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white group-hover:border-[#0F1E36] group-hover:bg-[#0F1E36] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
+                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
                                                         <span>Tinjau</span>
                                                         <IconArrowRight
                                                             className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
@@ -790,11 +790,11 @@ export default function Dashboard({
                                     })}
                                 </ol>
                                 {(actionTotal > filteredQueue.length || queueFilter !== 'all' || canPermits) && (
-                                    <div className="px-5 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between text-xs">
+                                    <div className="px-5 py-2.5 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between text-xs">
                                         <span className="text-slate-600 font-mono tabular-nums">
                                             Menampilkan {filteredQueue.length} dari {queueFilter === 'all' ? actionTotal : (actionCounts?.[queueFilter] ?? filteredQueue.length)} tugas aktif
                                         </span>
-                                        <Link href={queueFooterHref} className="font-semibold text-[#0F1E36] hover:underline">
+                                        <Link href={queueFooterHref} className="font-semibold text-[#1B365D] hover:underline">
                                             {queueFooterLabel}
                                         </Link>
                                     </div>
@@ -808,7 +808,7 @@ export default function Dashboard({
                         aria-label="Aktivitas terbaru"
                         className="lg:col-span-5 rounded-xl surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Arus dokumen &amp; operasional cabang</p>
@@ -828,7 +828,7 @@ export default function Dashboard({
                                                 type="button"
                                                 aria-pressed={active}
                                                 onClick={() => setActivityFilter(tab.key)}
-                                                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     active
                                                         ? 'bg-white text-slate-900 shadow-2xs'
                                                         : 'text-slate-500 hover:text-slate-800'
@@ -862,7 +862,7 @@ export default function Dashboard({
                                         <li key={`${item.type}-${item.url}-${idx}`}>
                                             <Link
                                                 href={item.url}
-                                                className="flex items-center gap-3 px-5 py-3 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                                className="flex items-center gap-3 px-5 py-3 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
                                             >
                                                 <span
                                                     className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${meta.iconBg}`}
@@ -903,13 +903,13 @@ export default function Dashboard({
                         )}
 
                         {activeActivityMeta && (
-                            <div className="px-5 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between text-xs">
+                            <div className="px-5 py-2.5 bg-[#F8FAFC] border-t border-slate-200 flex items-center justify-between text-xs">
                                 <span className="text-slate-600 font-mono tabular-nums">
                                     Menampilkan {filteredActivities.length} aktivitas terbaru
                                 </span>
                                 <Link
                                     href={activeActivityMeta.href}
-                                    className="font-semibold text-[#0F1E36] hover:underline rounded focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="font-semibold text-[#1B365D] hover:underline rounded focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                 >
                                     {activeActivityMeta.linkLabel} →
                                 </Link>
@@ -938,7 +938,7 @@ function KpiCell({
     return (
         <Link
             href={href}
-            className="group relative bg-white p-4 sm:p-5 row-interactive flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+            className="group relative bg-white p-4 sm:p-5 row-interactive flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
         >
             {accent && <span aria-hidden="true" className={`absolute inset-x-0 bottom-0 h-0.5 ${accent}`} />}
 
@@ -946,7 +946,7 @@ function KpiCell({
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     {label}
                 </span>
-                <span className="w-8 h-8 rounded-lg bg-[#0F1E36]/5 text-[#0F1E36] flex items-center justify-center shrink-0 group-hover:bg-[#0F1E36] group-hover:text-white transition-colors">
+                <span className="w-8 h-8 rounded-lg bg-[#1B365D]/5 text-[#1B365D] flex items-center justify-center shrink-0 group-hover:bg-[#1B365D] group-hover:text-white transition-colors">
                     {icon}
                 </span>
             </div>

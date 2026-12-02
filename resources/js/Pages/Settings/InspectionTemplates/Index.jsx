@@ -87,11 +87,11 @@ export default function Index({ templates = [], productCategories = [] }) {
 
                 <div className="space-y-4">
                 {templates.map((t) => (
-                    <section key={t.id} className="overflow-hidden rounded-xl border border-[#E2E5EA] bg-white">
-                        <div className="flex items-start gap-3 p-4 sm:p-5">
+                    <section key={t.id} className="overflow-hidden rounded-xl surface-card">
+                        <div className="flex items-start gap-3 bg-[#F8FAFC] border-b border-slate-200 p-4 sm:p-5">
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <h3 className="text-base font-semibold text-gray-900">{t.name}</h3>
+                                    <h3 className="text-base font-semibold text-slate-900">{t.name}</h3>
                                 </div>
                                 <div className="flex flex-wrap gap-1 mt-2">
                                     {(t.product_categories ?? []).map((c) => (
@@ -103,30 +103,30 @@ export default function Index({ templates = [], productCategories = [] }) {
                                 type="button"
                                 onClick={() => openTplEdit(t)}
                                 aria-label="Edit template"
-                                className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-slate-200/60 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconEdit className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="border-t border-gray-100">
+                        <div className="divide-y divide-slate-100">
                             {(t.sections ?? []).map((s) => {
                                 const open = !!openSections[s.id];
                                 const count = (s.items ?? []).length;
                                 return (
-                                    <div key={s.id} className="border-b border-gray-100 last:border-0">
+                                    <div key={s.id}>
                                         <button
                                             type="button"
                                             onClick={() => toggleSection(s.id)}
                                             aria-expanded={open}
-                                            className="flex w-full items-center gap-2.5 px-4 sm:px-5 py-3 text-left row-interactive min-h-[52px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                            className="flex w-full items-center gap-2.5 px-4 sm:px-5 py-3 text-left row-interactive min-h-[52px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                         >
-                                            <svg className={`h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                                            <svg className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                                             </svg>
                                             <span className="flex-1 min-w-0">
-                                                <span className="block text-sm font-medium text-gray-800 truncate">{s.name}</span>
-                                                <span className="block text-[11px] text-gray-400 mt-0.5">{scopeLabel(s)} · {count} item</span>
+                                                <span className="block text-sm font-medium text-slate-800 truncate">{s.name}</span>
+                                                <span className="block text-[11px] text-slate-500 mt-0.5">{scopeLabel(s)} · {count} item</span>
                                             </span>
                                         </button>
                                         {open && (
@@ -134,11 +134,11 @@ export default function Index({ templates = [], productCategories = [] }) {
                                                 {(s.items ?? []).map((item) => (
                                                     <li
                                                         key={item.id}
-                                                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#0F1E36]/[0.03] group"
+                                                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 transition-colors hover:bg-[#1B365D]/[0.035] group"
                                                     >
                                                         <div className="flex-1 min-w-0">
-                                                            <p className="text-[13px] text-gray-800 truncate">{item.label}</p>
-                                                            <p className="text-[11px] text-gray-400 mt-0.5">
+                                                            <p className="text-[13px] text-slate-800 truncate">{item.label}</p>
+                                                            <p className="text-[11px] text-slate-500 mt-0.5">
                                                                 {item.type === 'binary_choice'
                                                                     ? `${item.option_positive ?? '—'} / ${item.option_negative ?? '—'}`
                                                                     : 'Teks bebas'}
@@ -148,7 +148,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                                                             type="button"
                                                             onClick={() => openItemEdit(item)}
                                                             aria-label={`Edit item ${item.label}`}
-                                                            className="p-2 rounded-lg text-gray-300 hover:text-gray-600 hover:bg-gray-100 shrink-0 opacity-0 max-sm:opacity-100 group-hover:opacity-100 focus:opacity-100 transition-opacity min-h-[40px] min-w-[40px] flex items-center justify-center"
+                                                            className="p-2 rounded-lg text-slate-300 hover:text-[#1B365D] hover:bg-slate-100 shrink-0 opacity-0 max-sm:opacity-100 group-hover:opacity-100 focus:opacity-100 transition-opacity min-h-[40px] min-w-[40px] flex items-center justify-center"
                                                         >
                                                             <IconEdit className="w-3.5 h-3.5" />
                                                         </button>
@@ -185,8 +185,8 @@ export default function Index({ templates = [], productCategories = [] }) {
                         <FormField compact label="Nama Template" error={errors.name} required>
                             <TextInput value={tplForm.data.name} onChange={(e) => tplForm.setData('name', e.target.value)} />
                         </FormField>
-                        <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2.5">
-                            <span className="text-xs font-medium text-gray-700">Status template</span>
+                        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+                            <span className="text-xs font-medium text-slate-700">Status template</span>
                             <Checkbox label={tplForm.data.is_active ? 'Aktif' : 'Nonaktif'} checked={tplForm.data.is_active} onChange={(e) => tplForm.setData('is_active', e.target.checked)} />
                         </div>
                         {(errors.is_active || errors.product_category_ids) && (

@@ -11,7 +11,7 @@ import EmptyState from '@/Components/EmptyState';
 import SlideOver from '@/Components/SlideOver';
 import PageHeader from '@/Components/Settings/PageHeader';
 import StatTiles from '@/Components/Settings/StatTiles';
-import { IconEdit } from '@/Components/Icons';
+import { IconEdit, IconSearch } from '@/Components/Icons';
 import { getRoleLabel, getRoleCode, getRoleDescription } from '@/utils/roles';
 import { getPermissionLabel } from '@/utils/permissions';
 
@@ -151,9 +151,9 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
     ];
 
     const columns = [
-        { key: 'role', label: 'Role' },
-        { key: 'modules', label: 'Cakupan Modul' },
-        { key: 'count', label: 'Akses', className: 'text-right' },
+        { key: 'role', label: 'Role', width: '36%' },
+        { key: 'modules', label: 'Cakupan Modul', width: '50%' },
+        { key: 'count', label: 'Akses', width: '14%', align: 'right' },
     ];
 
     return (
@@ -167,19 +167,16 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
                 <StatTiles items={stats} />
 
-                <div className="sticky top-16 z-10 mb-4 rounded-xl border border-[#E2E5EA] bg-white/95 p-3 shadow-sm backdrop-blur">
-                    <div className="relative min-w-0">
-                        <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <TextInput
-                            placeholder="Cari role..."
-                            value={searchText}
-                            onChange={(e) => setSearchText(e.target.value)}
-                            className="!pl-9"
-                            aria-label="Cari role"
-                        />
-                    </div>
+                <div className="surface-toolbar rounded-xl p-2.5 mb-4">
+                    <TextInput
+                        leadingIcon={<IconSearch className="w-4 h-4" />}
+                        clearable
+                        onClear={() => setSearchText('')}
+                        placeholder="Cari role..."
+                        value={searchText}
+                        onChange={(e) => setSearchText(e.target.value)}
+                        aria-label="Cari role"
+                    />
                 </div>
 
                 <div className="hidden sm:block">
@@ -195,46 +192,46 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
                                 }}
                                 tabIndex={0}
-                                className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panelRoleId === role.id ? 'row-selected' : 'row-interactive'}`}
+                                className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${panelRoleId === role.id ? 'row-selected' : 'row-interactive'}`}
                             >
-                                <td className="px-5 py-3.5">
+                                <td className="px-3.5 py-2.5">
                                     <span className="block min-w-0">
-                                        <span className="flex items-center gap-2 font-medium text-gray-900">
+                                        <span className="flex items-center gap-2 font-semibold text-[13px] text-slate-900">
                                             <span className="truncate">{getRoleLabel(role.name)}</span>
-                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Role Anda</span>}
+                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Role Anda</span>}
                                         </span>
                                         {getRoleDescription(role.name) && (
-                                            <span className="block text-xs text-gray-500 mt-0.5">{getRoleDescription(role.name)}</span>
+                                            <span className="block text-[11px] text-slate-500 mt-0.5">{getRoleDescription(role.name)}</span>
                                         )}
-                                        <span className="block text-xs text-gray-400 truncate mt-0.5">{role.users_count ?? 0} user</span>
+                                        <span className="block text-[11px] text-slate-400 truncate mt-0.5">{role.users_count ?? 0} user</span>
                                     </span>
                                 </td>
-                                <td className="px-5 py-3.5">
+                                <td className="px-3.5 py-2.5">
                                     {modules.length > 0 ? (
                                         <span className="flex flex-wrap gap-1.5">
                                             {modules.slice(0, 3).map((m) => (
-                                                <Badge key={m} color="gray">{m}</Badge>
+                                                <Badge key={m} color="gray" size="sm">{m}</Badge>
                                             ))}
-                                            {modules.length > 3 && <span className="text-xs text-gray-400">+{modules.length - 3}</span>}
+                                            {modules.length > 3 && <span className="text-xs text-slate-500">+{modules.length - 3}</span>}
                                         </span>
                                     ) : (
-                                        <span className="text-sm text-gray-300 italic">Tanpa akses</span>
+                                        <span className="text-sm text-slate-300 italic">Tanpa akses</span>
                                     )}
                                     {scope && (
-                                        <span className="block text-xs text-gray-400 mt-1.5">
+                                        <span className="block text-[11px] text-slate-500 mt-1">
                                             Batasan: {scope.detail} · L{scope.view}/T{scope.create}/U{scope.edit}
                                         </span>
                                     )}
                                 </td>
-                                <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                                    <Badge color="gray">{role.permissions.length} akses</Badge>
+                                <td className="px-3.5 py-2.5 text-right whitespace-nowrap">
+                                    <Badge color="gray" size="sm">{role.permissions.length} akses</Badge>
                                 </td>
                             </tr>
                         );
                     })}
                     {filteredRoles.length === 0 && (
                         <tr>
-                            <td colSpan={3} className="px-5 py-6">
+                            <td colSpan={3} className="px-4 py-6">
                                 <EmptyState variant="search" size="sm" title="Tidak ada role yang cocok" description="Ubah kata kunci pencarian." />
                             </td>
                         </tr>
@@ -251,25 +248,25 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
                             }}
                             tabIndex={0}
-                            className="cursor-pointer rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="cursor-pointer rounded-xl p-4 surface-card card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 <div className="flex-1 min-w-0">
-                                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-gray-900">
+                                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
                                         <span className="truncate">{getRoleLabel(role.name)}</span>
-                                        {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-500">Role Anda</span>}
+                                        {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Role Anda</span>}
                                     </p>
                                     {getRoleDescription(role.name) && (
-                                        <p className="text-xs text-gray-500 mt-0.5">{getRoleDescription(role.name)}</p>
+                                        <p className="text-xs text-slate-500 mt-0.5">{getRoleDescription(role.name)}</p>
                                     )}
-                                    <p className="text-xs text-gray-400 truncate mt-0.5">{role.users_count ?? 0} user · {role.permissions.length} akses</p>
+                                    <p className="text-xs text-slate-400 truncate mt-0.5">{role.users_count ?? 0} user · {role.permissions.length} akses</p>
                                 </div>
                                 <Badge color="gray" size="sm">{role.permissions.length}</Badge>
                             </div>
                         </div>
                     ))}
                     {filteredRoles.length === 0 && (
-                        <div className="rounded-xl border border-[#E2E5EA] bg-white px-5 py-6">
+                        <div className="rounded-xl surface-card px-5 py-6">
                             <EmptyState variant="search" size="sm" title="Tidak ada role yang cocok" description="Ubah kata kunci pencarian." />
                         </div>
                     )}

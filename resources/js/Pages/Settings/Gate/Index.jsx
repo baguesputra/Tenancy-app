@@ -95,15 +95,15 @@ export default function Index({ gateStatus, summary = {}, companies = [], branch
                         >
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 <label className="block">
-                                    <span className="block text-xs text-gray-500 mb-1">Karyawan tiap (mnt)</span>
+                                    <span className="block text-xs text-slate-500 mb-1">Karyawan tiap (mnt)</span>
                                     <TextInput type="number" min="5" max="1440" value={jadwal.data.karyawan_interval_minutes} onChange={(e) => jadwal.setData('karyawan_interval_minutes', e.target.value)} disabled={!canSync} aria-label="Interval karyawan" />
                                 </label>
                                 <label className="block">
-                                    <span className="block text-xs text-gray-500 mb-1">Master jam</span>
+                                    <span className="block text-xs text-slate-500 mb-1">Master jam</span>
                                     <TextInput type="time" value={jadwal.data.master_daily_at} onChange={(e) => jadwal.setData('master_daily_at', e.target.value)} disabled={!canSync} aria-label="Jam master" />
                                 </label>
                                 <label className="block">
-                                    <span className="block text-xs text-gray-500 mb-1">Grace hilang (x)</span>
+                                    <span className="block text-xs text-slate-500 mb-1">Grace hilang (x)</span>
                                     <TextInput type="number" min="1" max="10" value={jadwal.data.grace_miss_count} onChange={(e) => jadwal.setData('grace_miss_count', e.target.value)} disabled={!canSync} aria-label="Grace resign" />
                                 </label>
                                 <div className="flex flex-col gap-1.5 justify-end">
@@ -128,35 +128,35 @@ export default function Index({ gateStatus, summary = {}, companies = [], branch
                                 {jadwal.errors.karyawan_interval_minutes && <p className="text-xs text-red-600">{jadwal.errors.karyawan_interval_minutes}</p>}
                                 {jadwal.errors.master_daily_at && <p className="text-xs text-red-600">{jadwal.errors.master_daily_at}</p>}
                             </div>
-                            <p className="text-[11px] text-gray-400 mt-2">Jalan otomatis dari traffic web (tanpa cron). Sepi traffic = jadwal mundur sampai ada kunjungan.</p>
+                            <p className="text-[11px] text-slate-400 mt-2">Jalan otomatis dari traffic web (tanpa cron). Sepi traffic = jadwal mundur sampai ada kunjungan.</p>
                         </FormSection>
 
                         <FormSection variant="drawer" title="Perusahaan ↔ Cabang">
                             <div className="space-y-1.5">
                                 {companies.map((c) => (
-                                    <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-gray-50/70 px-3 py-2">
-                                        <p className="min-w-0 text-xs text-gray-700 truncate">{c.name} <span className="text-gray-400 font-mono">({c.code ?? '—'})</span></p>
+                                    <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50/70 px-3 py-2">
+                                        <p className="min-w-0 text-xs text-slate-700 truncate">{c.name} <span className="text-slate-400 font-mono">({c.code ?? '—'})</span></p>
                                         <Badge color={c.branch ? 'green' : 'yellow'} size="sm">{c.branch ?? 'belum tertaut'}</Badge>
                                     </div>
                                 ))}
-                                {companies.length === 0 && <p className="text-xs text-gray-400 text-center py-4">{gateStatus?.terhubung ? 'Tidak ada data.' : 'Gate tidak terjangkau — cek token.'}</p>}
+                                {companies.length === 0 && <p className="text-xs text-slate-400 text-center py-4">{gateStatus?.terhubung ? 'Tidak ada data.' : 'Gate tidak terjangkau — cek token.'}</p>}
                             </div>
                         </FormSection>
                     </div>
 
                     <div className="min-w-0 lg:sticky lg:top-[72px]">
                         <FormSection variant="drawer" title={`Riwayat Sinkron${history.length ? ` (${history.length})` : ''}`}>
-                            {history.length === 0 && <p className="py-6 text-center text-xs text-gray-400">Belum ada riwayat sinkron.</p>}
+                            {history.length === 0 && <p className="py-6 text-center text-xs text-slate-400">Belum ada riwayat sinkron.</p>}
                             {history.length > 0 && (
-                                <div className="-mx-4 -mb-4 divide-y divide-gray-100">
+                                <div className="-mx-4 -mb-4 divide-y divide-slate-100">
                                     {history.map((h) => (
                                         <div key={h.id} className="flex items-center justify-between gap-3 px-4 py-3">
                                             <div className="min-w-0">
-                                                <p className="text-xs font-semibold text-gray-900 capitalize">
+                                                <p className="text-xs font-semibold text-slate-900 capitalize">
                                                     {h.kind === 'semua' ? 'Master + Karyawan' : h.kind}{h.is_dry_run ? ' · pratinjau' : ''}{sumber(h)}
                                                 </p>
-                                                <p className="mt-0.5 text-xs text-gray-500 tabular-nums">{ringkas(h)}{h.scope ? ` · ${h.scope}` : ''}</p>
-                                                <p className="mt-0.5 text-[11px] text-gray-400">{h.user?.name ?? '—'} · {h.created_at ? formatDateID(h.created_at) : '—'}</p>
+                                                <p className="mt-0.5 text-xs text-slate-500 tabular-nums">{ringkas(h)}{h.scope ? ` · ${h.scope}` : ''}</p>
+                                                <p className="mt-0.5 text-[11px] text-slate-400">{h.user?.name ?? '—'} · {h.created_at ? formatDateID(h.created_at) : '—'}</p>
                                             </div>
                                             <Badge color={h.count_gagal > 0 ? 'yellow' : 'green'} size="sm">{h.count_gagal > 0 ? `${h.count_gagal} gagal` : 'OK'}</Badge>
                                         </div>

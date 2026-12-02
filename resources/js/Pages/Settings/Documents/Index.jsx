@@ -15,19 +15,19 @@ function UploadRow({ docKey, scope, record }) {
     };
 
     return (
-        <div className="flex flex-col sm:flex-row sm:items-start gap-3 py-3 border-b border-gray-100 last:border-0">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-3 py-3">
             <div className="sm:w-52 shrink-0">
-                <p className="text-sm font-medium text-gray-900">{scope.name}</p>
+                <p className="text-sm font-medium text-slate-900">{scope.name}</p>
                 {record ? (
                     <div className="mt-1.5">
-                        <Badge color="green">Unggahan</Badge>
-                        <p className="text-xs text-gray-700 mt-1.5 truncate font-medium" title={record.original_name}>{record.original_name}</p>
-                        <p className="text-[11px] text-gray-400 mt-0.5">{record.size_kb} KB · {record.uploaded_by ?? '—'} · {record.updated_at ?? '—'}</p>
+                        <Badge color="green" dot size="sm">Unggahan</Badge>
+                        <p className="text-xs text-slate-700 mt-1.5 truncate font-medium" title={record.original_name}>{record.original_name}</p>
+                        <p className="text-[11px] text-slate-500 mt-0.5">{record.size_kb} KB · {record.uploaded_by ?? '—'} · {record.updated_at ?? '—'}</p>
                     </div>
                 ) : (
                     <div className="mt-1.5">
-                        <Badge color="gray">Bawaan</Badge>
-                        <p className="text-[11px] text-gray-400 mt-1.5">Pakai template sistem</p>
+                        <Badge color="gray" size="sm">Bawaan</Badge>
+                        <p className="text-[11px] text-slate-500 mt-1.5">Pakai template sistem</p>
                     </div>
                 )}
             </div>
@@ -37,7 +37,7 @@ function UploadRow({ docKey, scope, record }) {
                     accept=".pdf,.doc,.docx"
                     aria-label={`File ${scope.name}`}
                     onChange={(e) => form.setData('file', e.target.files[0] ?? null)}
-                    className="flex-1 min-w-0 text-xs text-gray-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border file:border-gray-200 file:bg-white file:text-xs file:font-medium file:text-gray-700 hover:file:border-gray-300"
+                    className="flex-1 min-w-0 text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-white file:text-xs file:font-medium file:text-slate-700 hover:file:border-slate-300"
                 />
                 <Button type="submit" loading={form.processing} disabled={!form.data.file} className="!px-3 !py-2 text-xs shrink-0">
                     {record ? 'Ganti' : 'Upload'}
@@ -68,12 +68,12 @@ export default function Index({ docs = [], branches = [], records = {} }) {
                 ) : (
                     <div className="space-y-4">
                         {docs.map((doc) => (
-                            <section key={doc.key} className="rounded-xl border border-[#E2E5EA] bg-white p-4 sm:p-5">
-                                <div className="mb-2 flex flex-wrap items-center gap-2">
-                                    <h3 className="text-sm font-semibold text-gray-900">{doc.label}</h3>
-                                    <Badge color="blue">{doc.trigger}</Badge>
+                            <section key={doc.key} className="rounded-xl surface-card overflow-hidden">
+                                <div className="bg-[#F8FAFC] border-b border-slate-200 px-4 py-3 sm:px-5 flex flex-wrap items-center gap-2">
+                                    <h3 className="text-sm font-semibold text-slate-900">{doc.label}</h3>
+                                    <Badge color="blue" size="sm">{doc.trigger}</Badge>
                                 </div>
-                                <div className="divide-y divide-gray-100">
+                                <div className="px-4 sm:px-5 divide-y divide-slate-100">
                                     {scopes.map((scope) => (
                                         <UploadRow
                                             key={`${doc.key}-${scope.id ?? 'all'}`}

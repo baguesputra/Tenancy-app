@@ -106,7 +106,7 @@ function FileRow({ label, sub = null, type = 'image', onPreview }) {
                 type="button"
                 onClick={onPreview}
                 aria-label={`Preview ${label}`}
-                className="shrink-0 inline-flex items-center min-h-9 px-2.5 rounded-lg text-xs font-medium text-[#0F1E36] border border-slate-200 hover:bg-slate-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36]"
+                className="shrink-0 inline-flex items-center min-h-9 px-2.5 rounded-lg text-xs font-medium text-[#1B365D] border border-slate-200 hover:bg-slate-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D]"
             >
                 Preview
             </button>
@@ -118,7 +118,7 @@ function FileRow({ label, sub = null, type = 'image', onPreview }) {
 function HistoryRow({ item: h }) {
     return (
         <li className="flex items-start gap-2.5 text-xs">
-            <div className="w-2 h-2 rounded-full bg-[#0F1E36] mt-1 shrink-0" aria-hidden="true" />
+            <div className="w-2 h-2 rounded-full bg-[#1B365D] mt-1 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
                 <p className="text-slate-900 font-medium truncate">{ACTION_LABELS[h.action] ?? h.action}</p>
                 {h.to_status && <p className="text-[11px] text-slate-500 truncate">{h.from_status} → {h.to_status}</p>}
@@ -133,7 +133,7 @@ function HistoryRow({ item: h }) {
 // Strip metrik hairline (pola sama dengan halaman fitout & FloorPlan/Index).
 function KpiStrip({ items = [] }) {
     return (
-        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 rounded-lg border border-slate-200 overflow-hidden">
+        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-xl overflow-hidden">
             {items.map((k) => (
                 <div key={k.label} className="bg-white px-4 py-3">
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{k.label}</dt>
@@ -367,7 +367,7 @@ export default function Show({
                         )}
 
                         {/* Riwayat: 5 terbaru + sisanya di <details> (tanpa nested scroll) */}
-                        <div className="bg-white rounded-lg border border-slate-200 p-5">
+                        <div className="rounded-xl surface-card p-5">
                             <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-3">
                                 Riwayat ({history.length})
                             </p>
@@ -380,7 +380,7 @@ export default function Show({
                                     </ol>
                                     {olderHistory.length > 0 && (
                                         <details className="mt-3 group">
-                                            <summary className="flex items-center gap-1.5 cursor-pointer list-none text-xs font-medium text-[#0F1E36] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] rounded">
+                                            <summary className="flex items-center gap-1.5 cursor-pointer list-none text-xs font-medium text-[#1B365D] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D] rounded">
                                                 <IconChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
                                                 Lihat semua ({history.length})
                                             </summary>
@@ -397,7 +397,7 @@ export default function Show({
                     {/* Main Column */}
                     <div className="lg:order-1 min-w-0 space-y-4">
                         {/* Dokumen: File LOO + Dokumen Pendukung digabung */}
-                        <div className="bg-white rounded-lg border border-slate-200 p-5">
+                        <div className="rounded-xl surface-card p-5">
                             <div className="flex items-center justify-between gap-2 mb-1">
                                 <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Dokumen</p>
                                 <span className="text-xs text-slate-500 tabular-nums">
@@ -448,7 +448,7 @@ export default function Show({
                         </div>
 
                         {/* Form Divisi Tab */}
-                        <div className="bg-white rounded-lg border border-slate-200 p-5">
+                        <div className="rounded-xl surface-card p-5">
                             <div className="inline-flex max-w-full rounded-lg border border-slate-200 p-0.5 overflow-x-auto" role="group" aria-label="Form per divisi">
                                 {tabRows.map(({ key, label, state }) => {
                                     const selected = key === activeTab;
@@ -458,9 +458,9 @@ export default function Show({
                                             type="button"
                                             aria-pressed={selected}
                                             onClick={() => setActiveTab(key)}
-                                            className={`flex items-center gap-2 px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] ${
+                                            className={`flex items-center gap-2 px-3 min-h-11 rounded-md text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D] ${
                                                 selected
-                                                    ? 'bg-[#0F1E36] text-white'
+                                                    ? 'bg-[#1B365D] text-white'
                                                     : 'text-slate-600 hover:bg-slate-50'
                                             }`}
                                         >
@@ -531,7 +531,7 @@ export default function Show({
                     <textarea
                         id="cancel-reason"
                         aria-describedby="cancel-reason-hint"
-                        className="w-full border border-slate-200 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] mb-4"
+                        className="w-full border border-slate-200 rounded-lg p-2.5 text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D] mb-4"
                         rows={3}
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}

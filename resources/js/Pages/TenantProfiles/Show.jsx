@@ -157,7 +157,7 @@ function NumberedPagination({ page, totalPages, totalItems, pageSize, onPageChan
                             type="button"
                             onClick={() => onPageChange(p)}
                             className={`flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-semibold transition-colors ${
-                                p === page ? 'bg-[#0F1E36] text-white' : 'text-slate-600 hover:bg-slate-100'
+                                p === page ? 'bg-[#1B365D] text-white' : 'text-slate-600 hover:bg-slate-100'
                             }`}
                         >
                             {p}
@@ -351,8 +351,8 @@ export default function Show({
                 <head>
                     <title>QR Code Unit ${unitCode} - ${tenant.name}</title>
                     <style>
-                        body { font-family: "Inter", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 92vh; margin: 0; color: #0F1E36; }
-                        .card { border: 2px solid #0F1E36; border-radius: 12px; padding: 36px 44px; text-align: center; max-width: 360px; }
+                        body { font-family: "Inter", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 92vh; margin: 0; color: #1B365D; }
+                        .card { border: 2px solid #1B365D; border-radius: 12px; padding: 36px 44px; text-align: center; max-width: 360px; }
                         h2 { margin: 0 0 6px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
                         p.unit { margin: 0 0 16px; font-family: ui-monospace, monospace; font-size: 16px; font-weight: 700; color: #475569; }
                         img { width: 220px; height: 220px; display: block; margin: 0 auto; }
@@ -417,7 +417,7 @@ export default function Show({
                                 />
                             ) : (
                                 <span
-                                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#0F1E36] text-lg font-bold tracking-wider text-white shadow-2xs"
+                                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#1B365D] text-lg font-bold tracking-wider text-white shadow-2xs"
                                     aria-hidden="true"
                                 >
                                     {initials(tenant.name)}
@@ -457,7 +457,7 @@ export default function Show({
                                     href={quickWa}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     title="Hubungi via WhatsApp"
                                 >
                                     <IconWhatsApp className="h-3.5 w-3.5" />
@@ -468,7 +468,7 @@ export default function Show({
                             {quickPhone && (
                                 <a
                                     href={`tel:${quickPhone}`}
-                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     title={`Telepon ${quickPhone}`}
                                 >
                                     <IconPhone className="h-3.5 w-3.5 text-slate-500" />
@@ -480,7 +480,7 @@ export default function Show({
                                 <button
                                     type="button"
                                     onClick={() => setQrModalOpen(true)}
-                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <IconQr className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
                                     <span>QR Unit</span>
@@ -490,7 +490,7 @@ export default function Show({
                             {can('tenants.edit') && (
                                 <Link
                                     href={`/tenants?search=${encodeURIComponent(tenant.name)}`}
-                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#0F1E36] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#1a2f52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1B365D] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#1a2f52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <IconEdit className="h-3.5 w-3.5" aria-hidden="true" />
                                     <span>Kelola Master</span>
@@ -526,10 +526,10 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('inspections')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
                     >
                         {activeTab === 'inspections' && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
                         <div className="flex items-center justify-between gap-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -551,7 +551,7 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('capa')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
                     >
                         {openCapaCount > 0 && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D64545]" />
@@ -577,7 +577,7 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('permits')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#0F1E36]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] flex flex-col justify-between"
+                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
                     >
                         {pendingPermits > 0 && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500" />
@@ -617,22 +617,22 @@ export default function Show({
                                 aria-selected={selected}
                                 aria-controls={`panel-${tab.key}`}
                                 onClick={() => selectTab(tab.key)}
-                                className={`relative inline-flex shrink-0 items-center gap-2 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                    selected ? 'text-[#0F1E36]' : 'text-slate-500 hover:text-slate-800'
+                                className={`relative inline-flex shrink-0 items-center gap-2 py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                    selected ? 'text-[#1B365D]' : 'text-slate-500 hover:text-slate-800'
                                 }`}
                             >
                                 <span>{tab.label}</span>
                                 {tab.count !== undefined && (
                                     <span
                                         className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
-                                            selected ? 'bg-[#0F1E36]/10 text-[#0F1E36]' : 'bg-slate-200/70 text-slate-600'
+                                            selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'bg-slate-200/70 text-slate-600'
                                         }`}
                                     >
                                         {tab.count}
                                     </span>
                                 )}
                                 {tab.alertDot && <span className={`h-1.5 w-1.5 rounded-full ${tab.alertDot}`} aria-hidden="true" />}
-                                {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />}
+                                {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />}
                             </button>
                         );
                     })}
@@ -660,7 +660,7 @@ export default function Show({
                                         <button
                                             type="button"
                                             onClick={() => selectTab('capa')}
-                                            className="font-semibold text-[#D64545] hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                            className="font-semibold text-[#D64545] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                         >
                                             Tinjau CAPA →
                                         </button>
@@ -669,7 +669,7 @@ export default function Show({
                                         <button
                                             type="button"
                                             onClick={() => selectTab('permits')}
-                                            className="font-semibold text-amber-800 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                            className="font-semibold text-amber-800 hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                         >
                                             Tinjau Izin →
                                         </button>
@@ -739,7 +739,7 @@ export default function Show({
                                         </div>
                                         <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                                             <div
-                                                className="h-full rounded-full bg-[#0F1E36] transition-all duration-500 ease-out"
+                                                className="h-full rounded-full bg-[#1B365D] transition-all duration-500 ease-out"
                                                 style={{ width: `${completenessPct}%` }}
                                             />
                                         </div>
@@ -768,14 +768,14 @@ export default function Show({
                                                             ) : field.isTel ? (
                                                                 <a
                                                                     href={`tel:${value}`}
-                                                                    className="font-mono text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                    className="font-mono text-sm font-medium text-[#1B365D] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                                 >
                                                                     {value}
                                                                 </a>
                                                             ) : field.isMail ? (
                                                                 <a
                                                                     href={`mailto:${value}`}
-                                                                    className="block truncate text-sm font-medium text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                    className="block truncate text-sm font-medium text-[#1B365D] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                                 >
                                                                     {value}
                                                                 </a>
@@ -791,7 +791,7 @@ export default function Show({
                                                         <button
                                                             type="button"
                                                             onClick={() => copyText(value, field.key)}
-                                                            className={`mt-1 shrink-0 rounded-lg p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                            className={`mt-1 shrink-0 rounded-lg p-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                                 isCopied
                                                                     ? 'bg-emerald-50 text-emerald-600'
                                                                     : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
@@ -889,9 +889,9 @@ export default function Show({
                                                 <button
                                                     type="button"
                                                     onClick={() => openSidakModal(latestInspection)}
-                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                                 >
-                                                    <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                    <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                         {latestInspection.template_name}
                                                     </p>
                                                     <p className="mt-0.5 text-[11px] text-slate-500">
@@ -920,9 +920,9 @@ export default function Show({
                                                 <button
                                                     type="button"
                                                     onClick={() => openPermitModal(latestPermit)}
-                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                                    className="mt-1.5 block w-full text-left group focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                                 >
-                                                    <p className="truncate font-mono text-xs font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                    <p className="truncate font-mono text-xs font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                         {latestPermit.permit_number}
                                                     </p>
                                                     <p className="mt-0.5 truncate text-[11px] text-slate-500">
@@ -958,8 +958,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setSidakFilter('all'); setSidakPage(1); }}
-                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            sidakFilter === 'all' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            sidakFilter === 'all' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         Semua <span className="ml-1 font-mono text-[10px] text-slate-400">{inspections.length}</span>
@@ -967,8 +967,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setSidakFilter('flagged'); setSidakPage(1); }}
-                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            sidakFilter === 'flagged' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            sidakFilter === 'flagged' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         {flaggedSidak > 0 && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />}
@@ -978,8 +978,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setSidakFilter('completed'); setSidakPage(1); }}
-                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            sidakFilter === 'completed' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            sidakFilter === 'completed' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         Selesai <span className="ml-1 font-mono text-[10px] text-slate-400">{completedSidak}</span>
@@ -1014,15 +1014,15 @@ export default function Show({
                         ) : (
                             <>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left text-sm">
+                                    <table className="w-full border-collapse text-left text-sm table-enterprise-zebra">
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-white">
-                                                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tanggal</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Template</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Petugas</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Hasil Checklist</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
-                                                <th className="w-20 px-5 py-3 text-right"><span className="sr-only">Aksi</span></th>
+                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
+                                                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tanggal</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Template</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Petugas</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Hasil Checklist</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
+                                                <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -1033,12 +1033,12 @@ export default function Show({
                                                     className={`row-interactive group ${i.is_flagged ? 'border-l-2 border-l-rose-400' : ''}`}
                                                     title="Klik baris untuk membuka rincian hasil sidak"
                                                 >
-                                                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-600">
+                                                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-slate-600">
                                                         {i.session_started_at ? formatDateID(i.session_started_at) : '—'}
                                                     </td>
-                                                    <td className="px-4 py-3.5">
+                                                    <td className="px-3.5 py-2.5">
                                                         <div className="flex items-center gap-2">
-                                                            <span className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#0F1E36]">
+                                                            <span className="text-[13px] font-semibold text-slate-900 transition-colors group-hover:text-[#1B365D]">
                                                                 {i.template_name}
                                                             </span>
                                                             {i.is_flagged && (
@@ -1048,13 +1048,13 @@ export default function Show({
                                                             )}
                                                         </div>
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-700">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-[13px] text-slate-700">
                                                         {i.session_officer || '—'}
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-600">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-600">
                                                         <strong className="font-semibold text-slate-900">{i.answered}</strong>/{i.total} Terjawab
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5">
                                                         <Badge
                                                             color={i.session_status === 'in_progress' ? 'yellow' : sidakColor[i.status] ?? 'gray'}
                                                             size="sm"
@@ -1062,8 +1062,8 @@ export default function Show({
                                                             {i.session_status === 'in_progress' ? 'Berlangsung' : sidakLabel[i.status] ?? i.status}
                                                         </Badge>
                                                     </td>
-                                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#0F1E36]">
+                                                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#1B365D]">
                                                             <span>Rincian</span>
                                                             <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                                                         </span>
@@ -1099,7 +1099,7 @@ export default function Show({
                                     {openCapaCount} temuan masih terbuka dari {findings.length} total temuan sidak
                                 </p>
                             </div>
-                            <Link href="/inspection-sessions?tab=capa" className="text-xs font-semibold text-[#0F1E36] hover:underline">
+                            <Link href="/inspection-sessions?tab=capa" className="text-xs font-semibold text-[#1B365D] hover:underline">
                                 Buka Hub CAPA →
                             </Link>
                         </div>
@@ -1131,8 +1131,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setPermitFilter('all'); setPermitPage(1); }}
-                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            permitFilter === 'all' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            permitFilter === 'all' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         Semua <span className="ml-1 font-mono text-[10px] text-slate-400">{permits.length}</span>
@@ -1140,8 +1140,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setPermitFilter('pending'); setPermitPage(1); }}
-                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            permitFilter === 'pending' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            permitFilter === 'pending' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         {pendingPermits > 0 && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />}
@@ -1151,8 +1151,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setPermitFilter('completed'); setPermitPage(1); }}
-                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            permitFilter === 'completed' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            permitFilter === 'completed' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         Disetujui
@@ -1160,8 +1160,8 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => { setPermitFilter('rejected'); setPermitPage(1); }}
-                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                            permitFilter === 'rejected' ? 'bg-white text-[#0F1E36] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
+                                        className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                            permitFilter === 'rejected' ? 'bg-white text-[#1B365D] shadow-2xs' : 'text-slate-600 hover:text-slate-900'
                                         }`}
                                     >
                                         Ditolak
@@ -1196,15 +1196,15 @@ export default function Show({
                         ) : (
                             <>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left text-sm">
+                                    <table className="w-full border-collapse text-left text-sm table-enterprise-zebra">
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-white">
-                                                <th className="px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">No. Izin</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Pekerjaan &amp; Vendor</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Jadwal</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Tenaga Kerja</th>
-                                                <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">Status</th>
-                                                <th className="w-20 px-5 py-3 text-right"><span className="sr-only">Aksi</span></th>
+                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
+                                                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">No. Izin</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Pekerjaan &amp; Vendor</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Jadwal</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tenaga Kerja</th>
+                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
+                                                <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -1215,28 +1215,28 @@ export default function Show({
                                                     className={`row-interactive group ${p.status === 'pending' ? 'border-l-2 border-l-amber-400' : ''}`}
                                                     title="Klik baris untuk membuka rincian surat izin kerja"
                                                 >
-                                                    <td className="whitespace-nowrap px-5 py-3.5 font-mono text-sm font-semibold text-slate-900 group-hover:text-[#0F1E36]">
+                                                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]">
                                                         {p.permit_number}
                                                     </td>
-                                                    <td className="px-4 py-3.5">
-                                                        <div className="text-sm font-semibold text-slate-800">{p.job_type || 'Pekerjaan Umum'}</div>
-                                                        <div className="mt-0.5 max-w-sm truncate text-xs text-slate-500">
+                                                    <td className="px-3.5 py-2.5">
+                                                        <div className="text-[13px] font-semibold text-slate-800">{p.job_type || 'Pekerjaan Umum'}</div>
+                                                        <div className="mt-0.5 max-w-sm truncate text-[11px] text-slate-500">
                                                             {p.is_external ? `Vendor: ${p.contractor_company || 'Eksternal'}` : `PIC: ${p.pic_name || 'Internal'}`}
                                                         </div>
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-xs text-slate-600">
                                                         {formatDateRange(p.work_start_date, p.work_end_date)}
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs text-slate-700">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-xs text-slate-700">
                                                         {p.workers_total ?? 0} Pekerja
                                                     </td>
-                                                    <td className="whitespace-nowrap px-4 py-3.5">
+                                                    <td className="whitespace-nowrap px-3.5 py-2.5">
                                                         <Badge color={permitColor[p.status] ?? 'gray'} size="sm">
                                                             {permitLabel[p.status] ?? p.status}
                                                         </Badge>
                                                     </td>
-                                                    <td className="whitespace-nowrap px-5 py-3.5 text-right">
-                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#0F1E36]">
+                                                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 group-hover:text-[#1B365D]">
                                                             <span>Rincian</span>
                                                             <IconArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                                                         </span>
@@ -1269,7 +1269,7 @@ export default function Show({
                     open={!!modalSidak}
                     onClose={() => setModalSidak(null)}
                     title={`Hasil Sidak — ${modalSidak.template_name}`}
-                    icon={<IconClipboard className="h-4 w-4 text-[#0F1E36]" />}
+                    icon={<IconClipboard className="h-4 w-4 text-[#1B365D]" />}
                     maxWidth="max-w-3xl"
                 >
                     <div className="space-y-4 p-1">
@@ -1295,7 +1295,7 @@ export default function Show({
                                 {can('sidak.view') && (
                                     <Link
                                         href={`/inspections/${modalSidak.id}`}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1E36] transition-colors hover:border-[#0F1E36] hover:bg-[#0F1E36] hover:text-white"
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] transition-colors hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white"
                                     >
                                         <span>Buka Halaman Penuh</span>
                                         <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1322,7 +1322,7 @@ export default function Show({
                     onClose={() => setModalPermit(null)}
                     title={`Surat Izin Kerja — ${modalPermit.permit_number}`}
                     icon={
-                        <svg className="h-4 w-4 text-[#0F1E36]" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">
+                        <svg className="h-4 w-4 text-[#1B365D]" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
                         </svg>
                     }
@@ -1348,7 +1348,7 @@ export default function Show({
                                 {can('permits.view') && (
                                     <Link
                                         href={`/permit-requests/${modalPermit.id}`}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#0F1E36] transition-colors hover:border-[#0F1E36] hover:bg-[#0F1E36] hover:text-white"
+                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] transition-colors hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white"
                                     >
                                         <span>Buka Halaman Penuh</span>
                                         <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1374,7 +1374,7 @@ export default function Show({
                     open={qrModalOpen}
                     onClose={() => setQrModalOpen(false)}
                     title={`QR Code Verifikasi Unit — ${unitCode}`}
-                    icon={<IconBuilding className="h-4 w-4 text-[#0F1E36]" />}
+                    icon={<IconBuilding className="h-4 w-4 text-[#1B365D]" />}
                     maxWidth="max-w-md"
                 >
                     <div className="flex flex-col items-center p-2 text-center">
@@ -1392,7 +1392,7 @@ export default function Show({
                             <a
                                 href={unitQr}
                                 download={`QR-Unit-${unitCode}-${tenant.name}.svg`}
-                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F1E36] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1A2E4C] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1B365D] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#142A4A] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -1403,7 +1403,7 @@ export default function Show({
                             <button
                                 type="button"
                                 onClick={printQr}
-                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -1452,7 +1452,7 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
             ? 'font-semibold text-amber-700'
             : 'text-slate-600';
 
-    const progressColor = progress >= 100 ? 'bg-rose-500' : progress >= 80 ? 'bg-amber-500' : 'bg-[#0F1E36]';
+    const progressColor = progress >= 100 ? 'bg-rose-500' : progress >= 80 ? 'bg-amber-500' : 'bg-[#1B365D]';
 
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -1460,7 +1460,7 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
                 type="button"
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
-                className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                className="flex w-full items-center justify-between gap-3 p-4 text-left transition-colors hover:bg-slate-50/70 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
             >
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1516,7 +1516,7 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
                             href={`/storage/${c.contract_document_path}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                            className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B365D] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconExternalLink className="h-3.5 w-3.5" />
                             <span>Buka Dokumen Perjanjian</span>
@@ -1539,7 +1539,7 @@ function ContactCard({ contact: c, isPrimary = false }) {
         >
             <div className="flex items-start justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0F1E36] text-xs font-bold text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B365D] text-xs font-bold text-white">
                         {initials(c.name)}
                     </div>
                     <div className="min-w-0">
@@ -1567,7 +1567,7 @@ function ContactCard({ contact: c, isPrimary = false }) {
                 {c.phone && (
                     <a
                         href={`tel:${c.phone}`}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         title={`Telepon ${c.phone}`}
                     >
                         <IconPhone className="h-3.5 w-3.5" />
@@ -1579,7 +1579,7 @@ function ContactCard({ contact: c, isPrimary = false }) {
                         href={waLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         title="WhatsApp"
                     >
                         <IconWhatsApp className="h-3.5 w-3.5" />
@@ -1589,7 +1589,7 @@ function ContactCard({ contact: c, isPrimary = false }) {
                 {c.email && (
                     <a
                         href={`mailto:${c.email}`}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         title={`Email ${c.email}`}
                     >
                         <IconMail className="h-3.5 w-3.5" />
@@ -1666,7 +1666,7 @@ function SidakBody({ cached }) {
                                                 href={photo.url}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="rounded-lg focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                className="rounded-lg focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                             >
                                                 <img
                                                     src={photo.url}

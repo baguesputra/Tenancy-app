@@ -11,10 +11,11 @@ import DataTable from '@/Components/DataTable';
 import Pagination from '@/Components/Pagination';
 import SlideOver from '@/Components/SlideOver';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
+import EmptyState from '@/Components/EmptyState';
 import { FilterReset } from '@/Components/FilterBar';
 import PageHeader from '@/Components/Settings/PageHeader';
 import StatTiles from '@/Components/Settings/StatTiles';
-import { IconPlus, IconEdit, IconTrash, IconRefresh } from '@/Components/Icons';
+import { IconPlus, IconEdit, IconTrash, IconRefresh, IconSearch } from '@/Components/Icons';
 
 import initials from '@/utils/initials';
 import { getRoleLabel, getRoleDescription, getRoleColor } from '@/utils/roles';
@@ -166,11 +167,10 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
     ];
 
     const columns = [
-        { key: 'user', label: 'User' },
-        { key: 'role', label: 'Role' },
-        { key: 'org', label: 'Organisasi' },
-        { key: 'company', label: 'Perusahaan' },
-        { key: 'branch', label: 'Cabang', className: 'text-right' },
+        { key: 'user', label: 'User', width: '32%' },
+        { key: 'role', label: 'Role', width: '18%' },
+        { key: 'org', label: 'Organisasi', width: '28%' },
+        { key: 'placement', label: 'Cabang & Perusahaan', width: '22%', align: 'right' },
     ];
 
     return (
@@ -185,28 +185,32 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
 
                 <StatTiles items={stats} />
 
-                <div className="sticky top-16 z-10 mb-4 rounded-xl border border-[#E2E5EA] bg-white/95 p-3 shadow-sm backdrop-blur">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        <div className="relative min-w-0 sm:col-span-2 lg:col-span-3">
-                            <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
+                <div className="surface-toolbar rounded-xl p-2.5 mb-4 space-y-2">
+                    <div className="flex flex-col lg:flex-row gap-2">
+                        <div className="min-w-0 flex-1">
                             <TextInput
+                                leadingIcon={<IconSearch className="w-4 h-4" />}
+                                clearable
+                                onClear={() => setSearchText('')}
                                 placeholder="Cari nama atau NIP..."
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
-                                className="!pl-9"
                                 aria-label="Cari nama atau NIP user"
                             />
                         </div>
-                        <SelectInput value={filters.role ?? ''} onChange={(e) => updateFilter('role', e.target.value)} aria-label="Filter role">
+                        <SelectInput value={filters.role ?? ''} onChange={(e) => updateFilter('role', e.target.value)} className="lg:w-44" aria-label="Filter role">
                             <option value="">Semua Role</option>
                             {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
                         </SelectInput>
-                        <SelectInput value={filters.branch_id ?? ''} onChange={(e) => updateFilter('branch_id', e.target.value)} aria-label="Filter cabang">
+                        <SelectInput value={filters.branch_id ?? ''} onChange={(e) => updateFilter('branch_id', e.target.value)} className="lg:w-52" aria-label="Filter cabang">
                             <option value="">Semua Cabang</option>
                             {branches.map((b) => <option key={b.id} value={b.id}>{b.company_name ?? b.name}</option>)}
                         </SelectInput>
+                        {hasFilter && (
+                            <FilterReset onClick={resetFilters} />
+                        )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <SelectInput value={filters.department_id ?? ''} onChange={(e) => updateFilter('department_id', e.target.value)} aria-label="Filter departemen">
                             <option value="">Semua Departemen</option>
                             {deptOpsiFilter.map((d) => <option key={d.id} value={d.id}>{labelOpsi(departments, d)}</option>)}
@@ -219,9 +223,6 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                             <option value="">Semua Jabatan</option>
                             {posOpsiFilter.map((p) => <option key={p.id} value={p.id}>{labelOpsi(positions, p)}</option>)}
                         </SelectInput>
-                        {hasFilter && (
-                            <FilterReset onClick={resetFilters} />
-                        )}
                     </div>
                 </div>
                 <p aria-live="polite" className="sr-only">{users.total} user ditemukan</p>
@@ -236,47 +237,53 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
                             }}
                             tabIndex={0}
-                            className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${panel?.user?.id === user.id ? 'row-selected' : 'row-interactive'}`}
+                            className={`group focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${panel?.user?.id === user.id ? 'row-selected' : 'row-interactive'}`}
                         >
-                            <td className="px-5 py-3.5">
-                                <div className="flex items-center gap-3 min-w-0">
+                            <td className="px-3.5 py-2.5">
+                                <div className="flex items-center gap-2.5 min-w-0">
                                     {user.photo_url ? (
-                                        <img src={user.photo_url} alt={user.name} className="w-10 h-10 rounded-full object-cover shrink-0" loading="lazy" />
+                                        <img src={user.photo_url} alt={user.name} className="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-200" loading="lazy" />
                                     ) : (
-                                        <span className="w-10 h-10 rounded-full bg-[#0F1E36] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                        <span className="w-8 h-8 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                             {initials(user.name)}
                                         </span>
                                     )}
                                     <span className="min-w-0">
-                                        <span className="block font-medium text-gray-900 truncate">
-                                            {user.name}
-                                            {isSelf(user) && <span className="ml-2 text-[10px] font-semibold text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">Anda</span>}
+                                        <span className="flex items-center gap-1.5 min-w-0">
+                                            <span className="text-[13px] font-semibold text-slate-900 truncate">{user.name}</span>
+                                            {isSelf(user) && <span className="shrink-0 text-[10px] font-semibold text-blue-700 bg-blue-50 ring-1 ring-inset ring-blue-200 rounded-md px-1.5 py-0.5">Anda</span>}
                                         </span>
-                                        <span className="block text-xs text-gray-400 truncate font-mono">{user.employee_number}</span>
+                                        <span className="block text-[11px] text-slate-500 truncate font-mono">{user.employee_number}</span>
                                     </span>
                                 </div>
                             </td>
-                            <td className="px-5 py-3.5">
-                                <Badge color={getRoleColor(user.roles[0]?.name)}>{getRoleLabel(user.roles[0]?.name)}</Badge>
+                            <td className="px-3.5 py-2.5 whitespace-nowrap">
+                                <Badge color={getRoleColor(user.roles[0]?.name)} size="sm">{getRoleLabel(user.roles[0]?.name)}</Badge>
                             </td>
-                            <td className="px-5 py-3.5">
-                                <span className="block text-sm text-gray-700">{user.department?.name ?? '—'}</span>
-                                <span className="block text-xs text-gray-400">{[user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'}</span>
+                            <td className="px-3.5 py-2.5">
+                                <span className="block text-[13px] text-slate-700 truncate">{user.department?.name ?? '—'}</span>
+                                <span className="block text-[11px] text-slate-500 truncate">{[user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'}</span>
                             </td>
-                            <td className="px-5 py-3.5 text-sm text-gray-500">{user.branch?.company_name ?? '—'}</td>
-                            <td className="px-5 py-3.5 text-right text-sm text-gray-500 whitespace-nowrap">{user.branch?.name ?? '—'}</td>
+                            <td className="px-3.5 py-2.5 text-right">
+                                <span className="block text-[13px] font-medium text-slate-800 truncate">{user.branch?.name ?? '—'}</span>
+                                <span className="block text-[11px] text-slate-500 truncate">{user.branch?.company_name ?? '—'}</span>
+                            </td>
                         </tr>
                     ))}
                     {users.data.length === 0 && (
                         <tr>
-                            <td colSpan={5} className="px-5 py-12 text-center">
-                                <p className="text-sm font-medium text-gray-700">Belum ada user ditemukan.</p>
-                                <p className="text-xs text-gray-400 mt-1">{hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}</p>
-                                {hasFilter && (
-                                    <button onClick={resetFilters} className="mt-3 text-sm text-[#0F1E36] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded">
-                                        Reset filter
-                                    </button>
-                                )}
+                            <td colSpan={4} className="px-4 py-6">
+                                <EmptyState
+                                    variant={hasFilter ? 'search' : 'empty'}
+                                    size="sm"
+                                    title="Belum ada user ditemukan."
+                                    description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}
+                                    action={hasFilter ? (
+                                        <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded">
+                                            Reset filter
+                                        </button>
+                                    ) : undefined}
+                                />
                             </td>
                         </tr>
                     )}
@@ -292,42 +299,46 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
                             }}
                             tabIndex={0}
-                            className="cursor-pointer rounded-lg border border-[#E2E5EA] p-4 card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="cursor-pointer rounded-xl p-4 surface-card card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             <div className="flex items-center gap-3 min-w-0">
                                 {user.photo_url ? (
-                                    <img src={user.photo_url} alt={user.name} className="w-10 h-10 rounded-full object-cover shrink-0" loading="lazy" />
+                                    <img src={user.photo_url} alt={user.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-200" loading="lazy" />
                                 ) : (
-                                    <span className="w-10 h-10 rounded-full bg-[#0F1E36] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                    <span className="w-9 h-9 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                         {initials(user.name)}
                                     </span>
                                 )}
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-gray-900 truncate">
+                                    <p className="text-sm font-semibold text-slate-900 truncate">
                                         {user.name}
-                                        {isSelf(user) && <span className="ml-2 text-[10px] font-semibold text-blue-600 bg-blue-50 rounded-full px-2 py-0.5">Anda</span>}
+                                        {isSelf(user) && <span className="ml-2 text-[10px] font-semibold text-blue-700 bg-blue-50 ring-1 ring-inset ring-blue-200 rounded-md px-1.5 py-0.5">Anda</span>}
                                     </p>
-                                    <p className="text-xs text-gray-400 truncate font-mono">{user.employee_number}</p>
+                                    <p className="text-xs text-slate-500 truncate font-mono">{user.employee_number}</p>
                                 </div>
                                 <Badge color={getRoleColor(user.roles[0]?.name)} size="sm">{getRoleLabel(user.roles[0]?.name)}</Badge>
                             </div>
-                            <p className="text-xs text-gray-500 mt-2 truncate">
+                            <p className="text-xs text-slate-500 mt-2 truncate">
                                 {[user.branch?.company_name, user.department?.name, user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'} · {user.branch?.name ?? '—'}
                             </p>
                         </div>
                     ))}
                     {users.data.length === 0 && (
-                        <div className="rounded-xl border border-[#E2E5EA] bg-white px-5 py-12 text-center">
-                            <p className="text-sm font-medium text-gray-700">Belum ada user ditemukan.</p>
-                            <p className="text-xs text-gray-400 mt-1 mb-4">{hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}</p>
-                            {hasFilter ? (
-                                <button onClick={resetFilters} className="text-sm text-[#0F1E36] font-medium hover:underline rounded">Reset filter</button>
-                            ) : (
-                                <Button onClick={openCreate} className="justify-center !py-3 min-h-[48px]">Tambah User</Button>
-                            )}
+                        <div className="rounded-xl surface-card px-5 py-8">
+                            <EmptyState
+                                variant={hasFilter ? 'search' : 'empty'}
+                                size="sm"
+                                title="Belum ada user ditemukan."
+                                description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}
+                                action={hasFilter ? (
+                                    <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline rounded">Reset filter</button>
+                                ) : (
+                                    <Button onClick={openCreate} className="justify-center !py-3 min-h-[48px]">Tambah User</Button>
+                                )}
+                            />
                         </div>
                     )}
-                    <div className="bg-white rounded-xl border border-[#E2E5EA]">
+                    <div className="surface-card rounded-xl overflow-hidden">
                         <Pagination meta={users} links={users.links} />
                     </div>
                 </div>
@@ -358,18 +369,18 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 User dari Gate — identitas & organisasi ikut sync, hanya role yang bisa diubah.
                             </p>
                         )}
-                        <div className="bg-white rounded-xl border border-[#E2E5EA] p-4 mb-3 shadow-sm">
+                        <div className="bg-white rounded-xl border border-slate-200 p-4 mb-3 shadow-sm">
                             <div className="flex items-center gap-4">
                                 {(panel?.user?.photo_url) ? (
                                     <img src={panel.user.photo_url} alt={panel?.user?.name ?? 'Foto user'} className="w-20 h-20 rounded-2xl object-cover shrink-0" />
                                 ) : (
-                                    <span className="w-20 h-20 rounded-2xl bg-[#0F1E36] text-white text-xl font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                    <span className="w-20 h-20 rounded-2xl bg-[#1B365D] text-white text-xl font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                         {initials(data.name || panel?.user?.name || '?')}
                                     </span>
                                 )}
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-base font-semibold text-gray-900 truncate">{data.name?.trim() || panel?.user?.name || 'User baru'}</p>
-                                    <p className="text-xs text-gray-500 mt-0.5 truncate font-mono">{data.employee_number || 'NIP belum diisi'}</p>
+                                    <p className="text-base font-semibold text-slate-900 truncate">{data.name?.trim() || panel?.user?.name || 'User baru'}</p>
+                                    <p className="text-xs text-slate-500 mt-0.5 truncate font-mono">{data.employee_number || 'NIP belum diisi'}</p>
                                     <div className="mt-1.5">
                                         {data.role ? <Badge color={getRoleColor(data.role)}>{getRoleLabel(data.role)}</Badge> : <Badge color="gray">Role belum dipilih</Badge>}
                                     </div>
