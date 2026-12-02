@@ -185,50 +185,51 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
 
                 <StatTiles items={stats} />
 
-                <div className="surface-toolbar rounded-xl p-2.5 mb-4 space-y-2">
-                    <div className="flex flex-col lg:flex-row gap-2">
-                        <div className="min-w-0 flex-1">
-                            <TextInput
-                                leadingIcon={<IconSearch className="w-4 h-4" />}
-                                clearable
-                                onClear={() => setSearchText('')}
-                                placeholder="Cari nama atau NIP..."
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                aria-label="Cari nama atau NIP user"
-                            />
+                <div className="overflow-hidden rounded-lg surface-card">
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 space-y-2">
+                        <div className="flex flex-col lg:flex-row gap-2">
+                            <div className="min-w-0 flex-1">
+                                <TextInput
+                                    leadingIcon={<IconSearch className="w-4 h-4" />}
+                                    clearable
+                                    onClear={() => setSearchText('')}
+                                    placeholder="Cari nama atau NIP..."
+                                    value={searchText}
+                                    onChange={(e) => setSearchText(e.target.value)}
+                                    aria-label="Cari nama atau NIP user"
+                                />
+                            </div>
+                            <SelectInput value={filters.role ?? ''} onChange={(e) => updateFilter('role', e.target.value)} className="lg:w-44" aria-label="Filter role">
+                                <option value="">Semua Role</option>
+                                {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
+                            </SelectInput>
+                            <SelectInput value={filters.branch_id ?? ''} onChange={(e) => updateFilter('branch_id', e.target.value)} className="lg:w-52" aria-label="Filter cabang">
+                                <option value="">Semua Cabang</option>
+                                {branches.map((b) => <option key={b.id} value={b.id}>{b.company_name ?? b.name}</option>)}
+                            </SelectInput>
+                            {hasFilter && (
+                                <FilterReset onClick={resetFilters} />
+                            )}
                         </div>
-                        <SelectInput value={filters.role ?? ''} onChange={(e) => updateFilter('role', e.target.value)} className="lg:w-44" aria-label="Filter role">
-                            <option value="">Semua Role</option>
-                            {roles.map((r) => <option key={r} value={r}>{getRoleLabel(r)}</option>)}
-                        </SelectInput>
-                        <SelectInput value={filters.branch_id ?? ''} onChange={(e) => updateFilter('branch_id', e.target.value)} className="lg:w-52" aria-label="Filter cabang">
-                            <option value="">Semua Cabang</option>
-                            {branches.map((b) => <option key={b.id} value={b.id}>{b.company_name ?? b.name}</option>)}
-                        </SelectInput>
-                        {hasFilter && (
-                            <FilterReset onClick={resetFilters} />
-                        )}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <SelectInput value={filters.department_id ?? ''} onChange={(e) => updateFilter('department_id', e.target.value)} aria-label="Filter departemen">
+                                <option value="">Semua Departemen</option>
+                                {deptOpsiFilter.map((d) => <option key={d.id} value={d.id}>{labelOpsi(departments, d)}</option>)}
+                            </SelectInput>
+                            <SelectInput value={filters.division_id ?? ''} onChange={(e) => updateFilter('division_id', e.target.value)} aria-label="Filter divisi">
+                                <option value="">Semua Divisi</option>
+                                {divOpsiFilter.map((d) => <option key={d.id} value={d.id}>{labelOpsi(divisions, d)}</option>)}
+                            </SelectInput>
+                            <SelectInput value={filters.position_id ?? ''} onChange={(e) => updateFilter('position_id', e.target.value)} aria-label="Filter jabatan">
+                                <option value="">Semua Jabatan</option>
+                                {posOpsiFilter.map((p) => <option key={p.id} value={p.id}>{labelOpsi(positions, p)}</option>)}
+                            </SelectInput>
+                        </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <SelectInput value={filters.department_id ?? ''} onChange={(e) => updateFilter('department_id', e.target.value)} aria-label="Filter departemen">
-                            <option value="">Semua Departemen</option>
-                            {deptOpsiFilter.map((d) => <option key={d.id} value={d.id}>{labelOpsi(departments, d)}</option>)}
-                        </SelectInput>
-                        <SelectInput value={filters.division_id ?? ''} onChange={(e) => updateFilter('division_id', e.target.value)} aria-label="Filter divisi">
-                            <option value="">Semua Divisi</option>
-                            {divOpsiFilter.map((d) => <option key={d.id} value={d.id}>{labelOpsi(divisions, d)}</option>)}
-                        </SelectInput>
-                        <SelectInput value={filters.position_id ?? ''} onChange={(e) => updateFilter('position_id', e.target.value)} aria-label="Filter jabatan">
-                            <option value="">Semua Jabatan</option>
-                            {posOpsiFilter.map((p) => <option key={p.id} value={p.id}>{labelOpsi(positions, p)}</option>)}
-                        </SelectInput>
-                    </div>
-                </div>
-                <p aria-live="polite" className="sr-only">{users.total} user ditemukan</p>
+                    <p aria-live="polite" className="sr-only">{users.total} user ditemukan</p>
 
-                <div className="hidden sm:block">
-                <DataTable columns={columns} footer={<Pagination meta={users} links={users.links} />}>
+                    <div className="hidden sm:block">
+                    <DataTable embedded columns={columns} footer={<Pagination meta={users} links={users.links} />}>
                     {users.data.map((user) => (
                         <tr
                             key={user.id}
@@ -290,56 +291,57 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                 </DataTable>
                 </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {users.data.map((user) => (
-                        <div
-                            key={user.id}
-                            onClick={() => openEdit(user)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
-                            }}
-                            tabIndex={0}
-                            className="cursor-pointer rounded-xl p-4 surface-card card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                {user.photo_url ? (
-                                    <img src={user.photo_url} alt={user.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-200" loading="lazy" />
-                                ) : (
-                                    <span className="w-9 h-9 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
-                                        {initials(user.name)}
-                                    </span>
-                                )}
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900 truncate">
-                                        {user.name}
-                                        {isSelf(user) && <span className="ml-2 text-[10px] font-semibold text-blue-700 bg-blue-50 ring-1 ring-inset ring-blue-200 rounded-md px-1.5 py-0.5">Anda</span>}
-                                    </p>
-                                    <p className="text-xs text-slate-500 truncate font-mono">{user.employee_number}</p>
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {users.data.map((user) => (
+                            <div
+                                key={user.id}
+                                onClick={() => openEdit(user)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(user); }
+                                }}
+                                tabIndex={0}
+                                className="cursor-pointer bg-white px-4 py-3.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    {user.photo_url ? (
+                                        <img src={user.photo_url} alt={user.name} className="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-200" loading="lazy" />
+                                    ) : (
+                                        <span className="w-9 h-9 rounded-lg bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
+                                            {initials(user.name)}
+                                        </span>
+                                    )}
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm font-semibold text-slate-900 truncate">
+                                            {user.name}
+                                            {isSelf(user) && <span className="ml-2 text-[10px] font-semibold text-blue-700 bg-blue-50 ring-1 ring-inset ring-blue-200 rounded-md px-1.5 py-0.5">Anda</span>}
+                                        </p>
+                                        <p className="text-xs text-slate-500 truncate font-mono">{user.employee_number}</p>
+                                    </div>
+                                    <Badge color={getRoleColor(user.roles[0]?.name)} size="sm">{getRoleLabel(user.roles[0]?.name)}</Badge>
                                 </div>
-                                <Badge color={getRoleColor(user.roles[0]?.name)} size="sm">{getRoleLabel(user.roles[0]?.name)}</Badge>
+                                <p className="text-xs text-slate-500 mt-2 truncate">
+                                    {[user.branch?.company_name, user.department?.name, user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'} · {user.branch?.name ?? '—'}
+                                </p>
                             </div>
-                            <p className="text-xs text-slate-500 mt-2 truncate">
-                                {[user.branch?.company_name, user.department?.name, user.division?.name, user.position?.name].filter(Boolean).join(' · ') || '—'} · {user.branch?.name ?? '—'}
-                            </p>
+                        ))}
+                        {users.data.length === 0 && (
+                            <div className="px-5 py-8">
+                                <EmptyState
+                                    variant={hasFilter ? 'search' : 'empty'}
+                                    size="sm"
+                                    title="Belum ada user ditemukan."
+                                    description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}
+                                    action={hasFilter ? (
+                                        <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline rounded">Reset filter</button>
+                                    ) : (
+                                        <Button onClick={openCreate} className="justify-center !py-3 min-h-[48px]">Tambah User</Button>
+                                    )}
+                                />
+                            </div>
+                        )}
+                        <div className="border-t border-[#E4EAF2] bg-white">
+                            <Pagination meta={users} links={users.links} />
                         </div>
-                    ))}
-                    {users.data.length === 0 && (
-                        <div className="rounded-xl surface-card px-5 py-8">
-                            <EmptyState
-                                variant={hasFilter ? 'search' : 'empty'}
-                                size="sm"
-                                title="Belum ada user ditemukan."
-                                description={hasFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Klik Tambah User untuk data pertama.'}
-                                action={hasFilter ? (
-                                    <button onClick={resetFilters} className="text-sm text-[#1B365D] font-medium hover:underline rounded">Reset filter</button>
-                                ) : (
-                                    <Button onClick={openCreate} className="justify-center !py-3 min-h-[48px]">Tambah User</Button>
-                                )}
-                            />
-                        </div>
-                    )}
-                    <div className="surface-card rounded-xl overflow-hidden">
-                        <Pagination meta={users} links={users.links} />
                     </div>
                 </div>
 

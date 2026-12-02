@@ -49,7 +49,7 @@ function ApprovalActionBox({
         <div className={wrapperClassName}>
             {/* Aksi Persetujuan jika giliran user yang login */}
             {isMyTurn && (
-                <div className="mb-5 rounded-xl border border-[#1E2D4A] bg-[#0F1E36] p-4 text-white shadow-sm print:hidden">
+                <div className="mb-5 rounded-xl border border-[#1E2D4A] bg-[#1B365D] p-4 text-white shadow-sm print:hidden">
                     <div className="mb-1.5 flex items-center gap-2">
                         <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
@@ -122,7 +122,7 @@ function ApprovalActionBox({
                         type="button"
                         onClick={completeSecurityCheck}
                         disabled={!allChecked || submittingAction}
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F1E36] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1a2f52] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1a2f52] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span>{submittingAction ? 'Menyimpan…' : 'Konfirmasi Selesai Cek Fisik'}</span>
                         <span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] tabular-nums">
@@ -136,7 +136,7 @@ function ApprovalActionBox({
                                 <button
                                     type="button"
                                     onClick={() => onJumpTab?.('pekerja')}
-                                    className="font-semibold text-[#0F1E36] underline-offset-2 hover:underline"
+                                    className="font-semibold text-[#1B365D] underline-offset-2 hover:underline"
                                 >
                                     {missingWorkers} tenaga kerja
                                 </button>
@@ -145,7 +145,7 @@ function ApprovalActionBox({
                                 <button
                                     type="button"
                                     onClick={() => onJumpTab?.('barang')}
-                                    className="font-semibold text-[#0F1E36] underline-offset-2 hover:underline"
+                                    className="font-semibold text-[#1B365D] underline-offset-2 hover:underline"
                                 >
                                     {missingGoods} material
                                 </button>
@@ -501,7 +501,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             <button
                                 type="button"
                                 onClick={() => setQrModalOpen(true)}
-                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconQr className="h-4 w-4 text-slate-600" aria-hidden="true" />
                                 <span>Kartu Akses QR</span>
@@ -514,7 +514,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             <button
                                 type="button"
                                 onClick={() => setReviseOpen(true)}
-                                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 Ajukan Revisi
                             </button>
@@ -524,7 +524,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             <button
                                 type="button"
                                 onClick={cancelPermit}
-                                className="inline-flex min-h-[38px] items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                className="inline-flex min-h-[38px] items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 Batalkan Permohonan
                             </button>
@@ -540,7 +540,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             {permit.tenant_id && can('tenants.view') ? (
                                 <Link
                                     href={`/tenant-profiles/${permit.tenant_id}/detail`}
-                                    className="text-[#0F1E36] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+                                    className="text-[#1B365D] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                                 >
                                     {locationTitle}
                                 </Link>
@@ -576,7 +576,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                         <dd className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
                             {permit.pic_phone ? (
                                 <>
-                                    <a href={`tel:${permit.pic_phone}`} className="font-mono text-[#0F1E36] hover:underline">
+                                    <a href={`tel:${permit.pic_phone}`} className="font-mono text-[#1B365D] hover:underline">
                                         {permit.pic_phone}
                                     </a>
                                     {picWa && (
@@ -608,7 +608,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                 <dd className="mt-1.5 flex items-center gap-2">
                                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Kemajuan verifikasi fisik">
                                         <div
-                                            className={`h-full ${allChecked ? 'bg-emerald-500' : 'bg-[#0F1E36]'}`}
+                                            className={`h-full ${allChecked ? 'bg-emerald-500' : 'bg-[#1B365D]'}`}
                                             style={{ width: `${pct}%` }}
                                         />
                                     </div>
@@ -686,17 +686,17 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                             role="tab"
                                             aria-selected={selected}
                                             onClick={() => setActiveTab(tab.key)}
-                                            className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
-                                                selected ? 'text-[#0F1E36]' : 'text-slate-500 hover:text-slate-800'
+                                            className={`relative flex shrink-0 items-center gap-2 whitespace-nowrap py-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
+                                                selected ? 'text-[#1B365D]' : 'text-slate-500 hover:text-slate-800'
                                             }`}
                                         >
                                             <span>{tab.label}</span>
                                             {tab.count && (
-                                                <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${selected ? 'bg-[#0F1E36]/10 text-[#0F1E36]' : 'bg-slate-100 text-slate-500'}`}>
+                                                <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'bg-slate-100 text-slate-500'}`}>
                                                     {tab.count}
                                                 </span>
                                             )}
-                                            {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />}
+                                            {selected && <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />}
                                         </button>
                                     );
                                 })}
@@ -839,13 +839,13 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                         <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar tenaga kerja dan status kehadiran lapangan</caption>
                                             <thead>
-                                                <tr className="bg-white text-slate-500 border-b border-slate-200 text-left text-[11px] uppercase tracking-[0.06em] font-semibold">
-                                                    <th scope="col" className="w-12 px-4 py-3">No</th>
-                                                    <th scope="col" className="px-4 py-3">Nama Tenaga Kerja</th>
-                                                    <th scope="col" className="px-4 py-3 text-right">Status Kehadiran Lapangan</th>
+                                                <tr className="bg-white text-[#1B365D]/80 border-b-[1.5px] border-[#CBD7E6] text-left text-[11.5px] tracking-[0.01em] font-semibold">
+                                                    <th scope="col" className="w-12 px-4 py-2.5">No</th>
+                                                    <th scope="col" className="px-4 py-2.5">Nama Tenaga Kerja</th>
+                                                    <th scope="col" className="px-4 py-2.5 text-right">Status Kehadiran Lapangan</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                                 {workers.map((w, idx) => (
                                                     <tr key={w.id} id={`worker-${w.id}`} className="row-interactive">
                                                         <td className="px-4 py-3 text-slate-400 font-mono text-xs">{idx + 1}</td>
@@ -905,7 +905,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                             type="button"
                                                             onClick={() => setPhotoPreview({ photos: ktpPreviewPhotos, index: idx })}
                                                             aria-label={`Perbesar foto KTP Tenaga Kerja #${idx + 1}`}
-                                                            className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                            className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                         >
                                                             <img
                                                                 src={p.photo_url}
@@ -967,16 +967,16 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                             <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar material, peralatan, dan status pemeriksaan fisik</caption>
                                             <thead>
-                                                <tr className="bg-white text-slate-500 border-b border-slate-200 text-left text-[11px] uppercase tracking-[0.06em] font-semibold">
-                                                    <th scope="col" className="w-12 px-4 py-3">No</th>
-                                                    <th scope="col" className="px-4 py-3">Deskripsi Material / Barang</th>
-                                                    <th scope="col" className="px-4 py-3">Kuantitas</th>
-                                                    <th scope="col" className="px-4 py-3">Satuan</th>
-                                                    <th scope="col" className="px-4 py-3">Dokumentasi Fisik</th>
-                                                    <th scope="col" className="px-4 py-3 text-right">Status Pemeriksaan</th>
+                                                <tr className="bg-white text-[#1B365D]/80 border-b-[1.5px] border-[#CBD7E6] text-left text-[11.5px] tracking-[0.01em] font-semibold">
+                                                    <th scope="col" className="w-12 px-4 py-2.5">No</th>
+                                                    <th scope="col" className="px-4 py-2.5">Deskripsi Material / Barang</th>
+                                                    <th scope="col" className="px-4 py-2.5">Kuantitas</th>
+                                                    <th scope="col" className="px-4 py-2.5">Satuan</th>
+                                                    <th scope="col" className="px-4 py-2.5">Dokumentasi Fisik</th>
+                                                    <th scope="col" className="px-4 py-2.5 text-right">Status Pemeriksaan</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                                 {goods.map((g, idx) => {
                                                     const photoIdx = verifiedGoodsWithPhotos.findIndex((item) => item.id === g.id);
                                                     return (
@@ -1002,7 +1002,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                                     type="button"
                                                                     onClick={() => setPhotoPreview({ photos: goodsPreviewPhotos, index: Math.max(0, photoIdx) })}
                                                                     aria-label={`Perbesar dokumentasi ${g.description}`}
-                                                                    className="group inline-block overflow-hidden rounded-lg border border-slate-200 shadow-2xs focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                                    className="group inline-block overflow-hidden rounded-lg border border-slate-200 shadow-2xs focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                                 >
                                                                     <img
                                                                         src={g.photo_url}
@@ -1028,7 +1028,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                                             setExpandedGoodId(expandedGoodId === g.id ? null : g.id);
                                                                             setTimeout(() => document.getElementById('good-verify')?.scrollIntoView({ block: 'nearest' }), 60);
                                                                         }}
-                                                                        className="print:hidden px-3 py-1 bg-[#0369A1]/10 hover:bg-[#0369A1]/20 text-[#0F1E36] rounded-full text-xs font-bold transition"
+                                                                        className="print:hidden px-3 py-1 bg-[#0369A1]/10 hover:bg-[#0369A1]/20 text-[#1B365D] rounded-full text-xs font-bold transition"
                                                                     >
                                                                         {expandedGoodId === g.id ? 'Tutup' : 'Verifikasi Fisik'}
                                                                     </button>
@@ -1065,7 +1065,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                             type="button"
                                                             onClick={() => setPhotoPreview({ photos: goodsPreviewPhotos, index: Math.max(0, photoIdx) })}
                                                             aria-label={`Perbesar dokumentasi ${g.description}`}
-                                                            className="overflow-hidden rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                            className="overflow-hidden rounded-lg border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                         >
                                                             <img
                                                                 src={g.photo_url}
@@ -1085,7 +1085,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                                 setTimeout(() => document.getElementById('good-verify')?.scrollIntoView({ block: 'nearest' }), 60);
                                                             }}
                                                             aria-expanded={expandedGoodId === g.id}
-                                                            className="ml-auto print:hidden px-3 py-1.5 bg-[#0369A1]/10 hover:bg-[#0369A1]/20 text-[#0F1E36] rounded-lg text-xs font-bold transition"
+                                                            className="ml-auto print:hidden px-3 py-1.5 bg-[#0369A1]/10 hover:bg-[#0369A1]/20 text-[#1B365D] rounded-lg text-xs font-bold transition"
                                                         >
                                                             {expandedGoodId === g.id ? 'Tutup' : 'Verifikasi'}
                                                         </button>
@@ -1333,7 +1333,7 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                     <div className="grid grid-cols-2 gap-2 pt-1">
                                         <a
                                             href={`/permit-requests/${permit.id}/qr-label`}
-                                            className="py-2.5 px-3 text-center text-xs font-semibold text-white bg-[#0F1E36] hover:bg-[#1a2f52] rounded-lg transition flex items-center justify-center gap-1.5"
+                                            className="py-2.5 px-3 text-center text-xs font-semibold text-white bg-[#1B365D] hover:bg-[#1a2f52] rounded-lg transition flex items-center justify-center gap-1.5"
                                         >
                                             <IconDownload className="w-4 h-4" aria-hidden="true" />
                                             <span>Unduh Label PDF</span>

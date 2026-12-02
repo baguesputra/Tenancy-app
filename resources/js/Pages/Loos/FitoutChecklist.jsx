@@ -93,13 +93,13 @@ function StateBadge({ state }) {
     return <Badge color={color} size="sm">{label}</Badge>;
 }
 
-// Strip metrik ringkas (hairline `gap-px`) — pola yang sama dengan FloorPlan/Index.
+// Architectural KPI Strip satu baris untuk halaman checklist fitout.
 function KpiStrip({ items = [] }) {
     return (
-        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px bg-[#E2E5EA] rounded-lg border border-[#E2E5EA] overflow-hidden">
+        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-lg overflow-hidden">
             {items.map((k) => (
                 <div key={k.label} className="bg-white px-4 py-3">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">{k.label}</dt>
+                    <dt className="text-xs font-medium text-slate-500">{k.label}</dt>
                     <dd className="mt-1 flex items-baseline gap-1.5">
                         <span className={`${k.small ? 'text-sm font-semibold' : 'font-mono text-xl font-semibold tabular-nums'} ${k.tone ?? 'text-slate-900'}`}>
                             {k.value}
@@ -116,7 +116,7 @@ function KpiStrip({ items = [] }) {
 function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteFor, priceAdjustmentRequired = false }) {
     return (
         <ol
-            className="mt-4 flex flex-col sm:flex-row border border-[#E2E5EA] rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#E2E5EA]"
+            className="mt-4 flex flex-col sm:flex-row surface-card rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2]"
             aria-label="Tahapan checklist"
         >
             {steps.map((step, i) => {
@@ -126,11 +126,11 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                 const active = activeKey === step.key;
                 const partialOpen = priceAdjustmentRequired && step.key !== 'pre_handover' && !locked && !done;
                 const node = done
-                    ? 'bg-[#0F1E36] text-white border-[#0F1E36]'
+                    ? 'bg-[#1B365D] text-white border-[#1B365D]'
                     : locked
                         ? 'bg-slate-50 text-slate-500 border-slate-300'
                         : active
-                            ? 'bg-white text-[#0F1E36] border-[#0F1E36]'
+                            ? 'bg-white text-[#1B365D] border-[#1B365D]'
                             : 'bg-white text-slate-600 border-slate-300';
                 const sub = done
                     ? 'Selesai'
@@ -147,16 +147,16 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                             type="button"
                             onClick={() => onSelect(step.key)}
                             aria-current={active ? 'step' : undefined}
-                            className={`relative flex w-full items-center gap-3 px-4 min-h-16 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F1E36] ${
+                            className={`relative flex w-full items-center gap-3 px-4 min-h-16 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B365D] ${
                                 active ? 'bg-slate-50' : 'bg-white hover:bg-slate-50'
                             }`}
                         >
-                            {active && <span className="absolute inset-y-0 left-0 w-0.5 bg-[#0F1E36]" aria-hidden="true" />}
+                            {active && <span className="absolute inset-y-0 left-0 w-0.5 bg-[#1B365D]" aria-hidden="true" />}
                             <span className={`flex items-center justify-center w-8 h-8 rounded-full border shrink-0 text-xs font-semibold tabular-nums ${node}`} aria-hidden="true">
                                 {done ? <IconCheck className="w-4 h-4" /> : locked ? <IconLock className="w-4 h-4" /> : i + 1}
                             </span>
                             <span className="min-w-0 flex-1">
-                                <span className={`block text-sm truncate ${active ? 'font-semibold text-[#0F1E36]' : 'font-medium text-slate-900'}`}>
+                                <span className={`block text-sm truncate ${active ? 'font-semibold text-[#1B365D]' : 'font-medium text-slate-900'}`}>
                                     {step.railLabel}
                                 </span>
                                 <span className="block text-[11px] text-slate-500 mt-0.5 truncate">{sub}</span>
@@ -247,7 +247,7 @@ function ChecklistPanel({
                                         key={dept}
                                         href={`#${step.sectionKey}-${dept}`}
                                         onClick={(e) => jumpToDept(e, step.sectionKey, dept)}
-                                        className="px-3 min-h-8 inline-flex items-center rounded-full bg-[#0F1E36] text-white text-xs font-medium hover:bg-[#1a2f52] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36]"
+                                        className="px-3 min-h-8 inline-flex items-center rounded-full bg-[#1B365D] text-white text-xs font-medium hover:bg-[#1a2f52] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D]"
                                     >
                                         Isi: {deptLabel(dept)}
                                     </a>
@@ -472,7 +472,7 @@ export default function FitoutChecklist({
         <div className={`mt-6 rounded-lg border p-4 ${gmBlockedByPriceAdjustment && !gmApprovedPost ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <p className="text-sm font-semibold text-[#0F1E36]">Approval Deputy General Manager</p>
+                    <p className="text-sm font-semibold text-[#1B365D]">Approval Deputy General Manager</p>
                     <p className="text-xs text-slate-600 mt-0.5">
                         {gmApprovedPost
                             ? `Telah disetujui oleh ${postSection?.data?.checklist?.footer?.gm_name ?? 'Deputy GM'}.`

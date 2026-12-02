@@ -87,8 +87,8 @@ export default function Index({ templates = [], productCategories = [] }) {
 
                 <div className="space-y-4">
                 {templates.map((t) => (
-                    <section key={t.id} className="overflow-hidden rounded-xl surface-card">
-                        <div className="flex items-start gap-3 bg-[#F8FAFC] border-b border-slate-200 p-4 sm:p-5">
+                    <section key={t.id} className="overflow-hidden rounded-lg surface-card">
+                        <div className="flex items-start gap-3 bg-white border-b border-[#E4EAF2] p-4 sm:p-5">
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <h3 className="text-base font-semibold text-slate-900">{t.name}</h3>
@@ -103,13 +103,13 @@ export default function Index({ templates = [], productCategories = [] }) {
                                 type="button"
                                 onClick={() => openTplEdit(t)}
                                 aria-label="Edit template"
-                                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-slate-200/60 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-[#F2F6FC] hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconEdit className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="divide-y divide-slate-100">
+                        <div className="divide-y divide-[#EBF0F6]">
                             {(t.sections ?? []).map((s) => {
                                 const open = !!openSections[s.id];
                                 const count = (s.items ?? []).length;

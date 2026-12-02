@@ -500,14 +500,14 @@ export default function Show({
                     </div>
                 </header>
 
-                {/* 2. UNIFIED KPI & HEALTH STRIP */}
+                {/* 2. EXECUTIVE KPI & HEALTH STRIP (SINGLE ARCHITECTURAL LEDGER) */}
                 <section
                     aria-label="Ringkasan kesehatan tenant"
-                    className="grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-xl overflow-hidden"
+                    className="grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-lg overflow-hidden"
                 >
                     <div className="bg-white p-4 sm:p-5 flex flex-col justify-between">
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <span className="text-xs font-medium text-slate-500">
                                 Unit &amp; Masa Sewa
                             </span>
                             <IconBuilding className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -526,13 +526,15 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('inspections')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
+                        className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
+                            activeTab === 'inspections' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                        }`}
                     >
                         {activeTab === 'inspections' && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <span className={`text-xs font-medium ${activeTab === 'inspections' ? 'text-[#1B365D] font-semibold' : 'text-slate-500'}`}>
                                 Sidak Berkala
                             </span>
                             <IconClipboard className="h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -551,14 +553,16 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('capa')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
+                        className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
+                            activeTab === 'capa' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                        }`}
                     >
-                        {openCapaCount > 0 && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D64545]" />
+                        {activeTab === 'capa' && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
                         <div className="flex items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                                {openCapaCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />}
+                            <span className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                                {openCapaCount > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#D64545]" aria-hidden="true" />}
                                 <span>Temuan CAPA</span>
                             </span>
                             <IconAlert className={`h-4 w-4 ${openCapaCount > 0 ? 'text-[#D64545]' : 'text-slate-400'}`} aria-hidden="true" />
@@ -577,13 +581,15 @@ export default function Show({
                     <button
                         type="button"
                         onClick={() => selectTab('permits')}
-                        className="relative bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
+                        className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
+                            activeTab === 'permits' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                        }`}
                     >
-                        {pendingPermits > 0 && (
-                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-500" />
+                        {activeTab === 'permits' && (
+                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <span className="text-xs font-medium text-slate-500">
                                 Surat Izin Kerja
                             </span>
                             <IconCalendarEvent className={`h-4 w-4 ${pendingPermits > 0 ? 'text-amber-600' : 'text-slate-400'}`} aria-hidden="true" />
@@ -682,7 +688,7 @@ export default function Show({
                             {/* Left (General / Commercial & Legalitas): 8 col */}
                             <div className="min-w-0 space-y-5 lg:col-span-8">
                                 {/* Section: Kontrak & Unit Sewa */}
-                                <section className="overflow-hidden rounded-xl surface-card">
+                                <section className="overflow-hidden rounded-lg surface-card">
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-4">
                                         <div>
                                             <h2 className="text-sm font-bold text-slate-900 sm:text-base">Kontrak &amp; Unit Sewa</h2>
@@ -726,7 +732,7 @@ export default function Show({
                                 </section>
 
                                 {/* Section: Identitas & Legalitas Perusahaan */}
-                                <section className="overflow-hidden rounded-xl surface-card">
+                                <section className="overflow-hidden rounded-lg surface-card">
                                     <div className="space-y-3 border-b border-slate-200/80 bg-white px-5 py-4">
                                         <div className="flex items-baseline justify-between gap-2">
                                             <div>
@@ -812,7 +818,7 @@ export default function Show({
                             {/* Right (Tactical Field Priority): 4 col sticky */}
                             <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
                                 {/* Narahubung Lapangan */}
-                                <section className="overflow-hidden rounded-xl surface-card">
+                                <section className="overflow-hidden rounded-lg surface-card">
                                     <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
                                         <div>
                                             <h2 className="text-sm font-bold text-slate-900">Narahubung Lapangan</h2>
@@ -867,7 +873,7 @@ export default function Show({
                                 </section>
 
                                 {/* Aktivitas Operasional Terbaru */}
-                                <section className="overflow-hidden rounded-xl surface-card">
+                                <section className="overflow-hidden rounded-lg surface-card">
                                     <div className="border-b border-slate-200/80 bg-white px-5 py-3.5">
                                         <h2 className="text-sm font-bold text-slate-900">Aktivitas Terbaru</h2>
                                         <p className="mt-0.5 text-xs text-slate-500">Sidak dan pengajuan izin terakhir tenant ini.</p>
@@ -942,7 +948,7 @@ export default function Show({
 
                 {/* TAB: SIDAK */}
                 {activeTab === 'inspections' && (
-                    <div role="tabpanel" id="panel-inspections" aria-labelledby="tab-inspections" className="overflow-hidden rounded-xl surface-card">
+                    <div role="tabpanel" id="panel-inspections" aria-labelledby="tab-inspections" className="overflow-hidden rounded-lg surface-card">
                         <div className="space-y-3 border-b border-slate-200/80 bg-white p-4 sm:px-5">
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div>
@@ -951,7 +957,7 @@ export default function Show({
                                 </div>
 
                                 <div
-                                    className="inline-flex w-fit shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+                                    className="inline-flex w-fit shrink-0 items-center rounded-lg segmented-sapphire p-0.5"
                                     role="group"
                                     aria-label="Filter sidak"
                                 >
@@ -1014,18 +1020,18 @@ export default function Show({
                         ) : (
                             <>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left text-sm table-enterprise-zebra">
+                                    <table className="w-full border-collapse text-left text-sm">
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
-                                                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tanggal</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Template</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Petugas</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Hasil Checklist</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
+                                            <tr className="border-b-[1.5px] border-[#CBD7E6] bg-white">
+                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tanggal</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Template</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Petugas</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Hasil Checklist</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
                                                 <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-slate-100">
+                                        <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                             {paginatedInspections.map((i) => (
                                                 <tr
                                                     key={i.id}
@@ -1091,7 +1097,7 @@ export default function Show({
 
                 {/* TAB: CAPA */}
                 {activeTab === 'capa' && (
-                    <div role="tabpanel" id="panel-capa" aria-labelledby="tab-capa" className="overflow-hidden rounded-xl surface-card">
+                    <div role="tabpanel" id="panel-capa" aria-labelledby="tab-capa" className="overflow-hidden rounded-lg surface-card">
                         <div className="flex flex-col justify-between gap-2 border-b border-slate-200/80 bg-white p-4 sm:flex-row sm:items-center sm:px-5">
                             <div>
                                 <h2 className="text-base font-bold text-slate-900">Temuan &amp; Tindak Lanjut (CAPA)</h2>
@@ -1115,7 +1121,7 @@ export default function Show({
 
                 {/* TAB: PERMITS */}
                 {activeTab === 'permits' && (
-                    <div role="tabpanel" id="panel-permits" aria-labelledby="tab-permits" className="overflow-hidden rounded-xl surface-card">
+                    <div role="tabpanel" id="panel-permits" aria-labelledby="tab-permits" className="overflow-hidden rounded-lg surface-card">
                         <div className="space-y-3 border-b border-slate-200/80 bg-white p-4 sm:px-5">
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                                 <div>
@@ -1124,7 +1130,7 @@ export default function Show({
                                 </div>
 
                                 <div
-                                    className="inline-flex w-fit shrink-0 flex-wrap items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+                                    className="inline-flex w-fit shrink-0 flex-wrap items-center rounded-lg segmented-sapphire p-0.5"
                                     role="group"
                                     aria-label="Filter surat izin kerja"
                                 >
@@ -1196,18 +1202,18 @@ export default function Show({
                         ) : (
                             <>
                                 <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left text-sm table-enterprise-zebra">
+                                    <table className="w-full border-collapse text-left text-sm">
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
-                                                <th className="px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">No. Izin</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Pekerjaan &amp; Vendor</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Jadwal</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Tenaga Kerja</th>
-                                                <th className="px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">Status</th>
+                                            <tr className="border-b-[1.5px] border-[#CBD7E6] bg-white">
+                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">No. Izin</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Pekerjaan &amp; Vendor</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Jadwal</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tenaga Kerja</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
                                                 <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-slate-100">
+                                        <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                             {paginatedPermits.map((p) => (
                                                 <tr
                                                     key={p.id}

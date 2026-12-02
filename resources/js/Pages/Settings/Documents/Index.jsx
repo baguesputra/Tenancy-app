@@ -68,12 +68,12 @@ export default function Index({ docs = [], branches = [], records = {} }) {
                 ) : (
                     <div className="space-y-4">
                         {docs.map((doc) => (
-                            <section key={doc.key} className="rounded-xl surface-card overflow-hidden">
-                                <div className="bg-[#F8FAFC] border-b border-slate-200 px-4 py-3 sm:px-5 flex flex-wrap items-center gap-2">
+                            <section key={doc.key} className="rounded-lg surface-card overflow-hidden">
+                                <div className="bg-white border-b border-[#E4EAF2] px-4 py-3.5 sm:px-5 flex flex-wrap items-center gap-2">
                                     <h3 className="text-sm font-semibold text-slate-900">{doc.label}</h3>
                                     <Badge color="blue" size="sm">{doc.trigger}</Badge>
                                 </div>
-                                <div className="px-4 sm:px-5 divide-y divide-slate-100">
+                                <div className="px-4 sm:px-5 divide-y divide-[#EBF0F6]">
                                     {scopes.map((scope) => (
                                         <UploadRow
                                             key={`${doc.key}-${scope.id ?? 'all'}`}

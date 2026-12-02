@@ -117,12 +117,12 @@ export default function Create({ loo = null, branches, tenants, attachments = []
             <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <header className="mb-6">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h1 className="text-xl font-semibold text-gray-900">
+                        <h1 className="text-xl font-semibold text-slate-900">
                             {isEdit ? `Edit ${loo.loo_number}` : 'Buat LOO Baru'}
                         </h1>
                         <Badge color={isEdit ? 'blue' : 'gray'}>{isEdit ? 'Perubahan header' : 'Draft baru'}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-slate-500">
                         Cover LOO hanya untuk internal divisi, Isi LOO untuk Legal + Accounting. Tiap dokumen pendukung boleh diberi keterangan.
                     </p>
                 </header>
@@ -152,7 +152,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                         </FormField>
                                     </div>
 
-                                    <div className="mt-5 rounded-xl border border-[#E2E5EA] bg-gray-50/60 p-4">
+                                    <div className="mt-5 rounded-xl border border-[#DCE4F0] bg-[#F5F8FD]/60 p-4">
                                         <Checkbox
                                             label="Tenant sudah ada di master"
                                             checked={hasExistingTenant}
@@ -162,7 +162,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                 if (!on) setData('tenant_id', '');
                                             }}
                                         />
-                                        <p className="mt-1 pl-7 text-xs text-gray-500">
+                                        <p className="mt-1 pl-7 text-xs text-slate-500">
                                             Centang bila tenant sudah terdaftar. Jika belum, cukup isi nama tenant baru.
                                         </p>
 
@@ -241,7 +241,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                     {rows.length === 0 ? (
                                         <label
                                             htmlFor="loo-attach-empty"
-                                            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-8 text-center transition-colors hover:border-[#0F1E36] hover:bg-gray-100"
+                                            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[#F5F8FD] p-8 text-center transition-colors hover:border-[#1B365D] hover:bg-slate-100"
                                         >
                                             <input
                                                 id="loo-attach-empty"
@@ -254,13 +254,13 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                     setRows([{ uid: nextUid(), id: null, name: null, label: null, size: null, type: 'image', url: null, description: '', file: f, removed: false }]);
                                                 }}
                                             />
-                                            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-gray-400">
+                                            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400">
                                                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                                                 </svg>
                                             </span>
-                                            <span className="text-sm font-medium text-gray-700">Tambahkan dokumen pendukung</span>
-                                            <span className="mt-1 text-xs text-gray-500">PDF, JPG, PNG · maks 10 MB per file</span>
+                                            <span className="text-sm font-medium text-slate-700">Tambahkan dokumen pendukung</span>
+                                            <span className="mt-1 text-xs text-slate-500">PDF, JPG, PNG · maks 10 MB per file</span>
                                         </label>
                                     ) : (
                                         <div className="space-y-3">
@@ -271,15 +271,15 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                 return (
                                                     <div
                                                         key={row.uid}
-                                                        className={`rounded-xl border p-3 transition-colors ${row.removed ? 'border-red-200 bg-red-50/50' : 'border-[#E2E5EA] bg-white'}`}
+                                                        className={`rounded-xl border p-3 transition-colors ${row.removed ? 'border-red-200 bg-red-50/50' : 'border-[#DCE4F0] bg-white'}`}
                                                     >
                                                         {row.removed ? (
                                                             <div className="flex items-center justify-between gap-2">
-                                                                <span className="text-sm text-gray-500 line-through">{row.name ?? row.label}</span>
+                                                                <span className="text-sm text-slate-500 line-through">{row.name ?? row.label}</span>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => patchRow(row.uid, { removed: false })}
-                                                                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#0F1E36] hover:bg-[#0F1E36]/10"
+                                                                    className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-[#1B365D]/10"
                                                                 >
                                                                     Batalkan hapus
                                                                 </button>
@@ -290,14 +290,14 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                                     <div className="mb-3 flex items-center gap-3">
                                                                         <FileBadge type={row.type} />
                                                                         <div className="min-w-0 flex-1">
-                                                                            <p className="truncate text-sm font-medium text-gray-900">{row.name ?? row.label}</p>
-                                                                            <p className="text-xs text-gray-500">{row.size ? formatBytes(row.size) : 'File tersimpan'}</p>
+                                                                            <p className="truncate text-sm font-medium text-slate-900">{row.name ?? row.label}</p>
+                                                                            <p className="text-xs text-slate-500">{row.size ? formatBytes(row.size) : 'File tersimpan'}</p>
                                                                         </div>
                                                                         {row.url && (
                                                                             <button
                                                                                 type="button"
                                                                                 onClick={() => setPreview({ label: row.label ?? row.name, url: row.url, type: row.type })}
-                                                                                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100"
+                                                                                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
                                                                             >
                                                                                 Lihat
                                                                             </button>
@@ -328,7 +328,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                                     <div className="min-w-0 flex-1">
                                                                         <label
                                                                             htmlFor={`attach-desc-${row.uid}`}
-                                                                            className="mb-1 block text-xs font-medium text-gray-700"
+                                                                            className="mb-1 block text-xs font-medium text-slate-700"
                                                                         >
                                                                             Keterangan (opsional)
                                                                         </label>
@@ -372,7 +372,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                             </div>
 
                             {/* Aksi: sticky di layar kecil agar selalu terjangkau */}
-                            <div className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-[#E2E5EA] bg-slate-50/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+                            <div className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-[#DCE4F0] bg-slate-50/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
                                 <div className="flex justify-end gap-2">
                                     <Link href={isEdit ? `/loos/${loo.id}` : '/loos'}>
                                         <Button variant="secondary" type="button">Batal</Button>
@@ -403,7 +403,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
 
 function FileBadge({ type = 'image' }) {
     return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36]/5 text-[#0F1E36]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1B365D]/5 text-[#1B365D]">
             {type === 'pdf' ? (
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
@@ -420,7 +420,7 @@ function FileBadge({ type = 'image' }) {
 function MapRow({ label, state, detail }) {
     const tone = state === 'done'
         ? 'bg-emerald-100 text-emerald-600'
-        : state === 'optional' ? 'bg-gray-100 text-gray-400' : 'bg-amber-100 text-amber-600';
+        : state === 'optional' ? 'bg-slate-100 text-slate-400' : 'bg-amber-100 text-amber-600';
 
     return (
         <li className="flex items-start gap-2.5">
@@ -434,8 +434,8 @@ function MapRow({ label, state, detail }) {
                 )}
             </span>
             <span className="min-w-0">
-                <span className="block text-sm font-medium text-gray-800">{label}</span>
-                {detail && <span className="block text-[11px] text-gray-500">{detail}</span>}
+                <span className="block text-sm font-medium text-slate-800">{label}</span>
+                {detail && <span className="block text-[11px] text-slate-500">{detail}</span>}
             </span>
         </li>
     );
@@ -444,15 +444,15 @@ function MapRow({ label, state, detail }) {
 function FormMap({ infoDone, hasCover, hasIsi, attachCount, isEdit }) {
     return (
         <aside className="lg:sticky lg:top-[72px]" aria-label="Peta form">
-            <div className="rounded-2xl border border-[#E2E5EA] bg-white p-5 shadow-sm">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Peta Form</p>
+            <div className="rounded-xl surface-card p-5">
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Peta Form</p>
                 <ul className="space-y-3.5">
                     <MapRow label="Informasi & Tenant" state={infoDone ? 'done' : 'pending'} detail={infoDone ? 'Lengkap' : 'Pilih cabang & tenant'} />
                     <MapRow label="File LOO Utama" state={hasCover && hasIsi ? 'done' : 'pending'} detail={`Cover ${hasCover ? '✓' : '—'} · Isi ${hasIsi ? '✓' : '—'}`} />
                     <MapRow label="Dokumen Pendukung" state={attachCount > 0 ? 'done' : 'optional'} detail={attachCount > 0 ? `${attachCount} dokumen` : 'Opsional'} />
                 </ul>
-                <div className="mt-4 border-t border-[#E2E5EA] pt-3">
-                    <p className="text-[11px] leading-relaxed text-gray-500">
+                <div className="mt-4 border-t border-[#DCE4F0] pt-3">
+                    <p className="text-[11px] leading-relaxed text-slate-500">
                         File LOO Utama boleh ditambahkan menyusul bila belum tersedia. {isEdit ? 'Perubahan header tidak mengubah tahap LOO.' : 'LOO tersimpan sebagai draft dan menunggu pengisian divisi.'}
                     </p>
                 </div>

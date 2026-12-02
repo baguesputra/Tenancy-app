@@ -305,20 +305,16 @@ export default function Show({
                     </div>
                 </header>
 
-                {/* 2. UNIFIED KPI & PROGRESS STRIP */}
+                {/* 2. EXECUTIVE KPI & PROGRESS STRIP (SINGLE ARCHITECTURAL LEDGER) */}
                 <section
                     aria-label="Ringkasan progres sesi sidak"
-                    className="grid grid-cols-2 lg:grid-cols-12 gap-px surface-strip rounded-xl overflow-hidden"
+                    className="grid grid-cols-2 lg:grid-cols-12 gap-px surface-strip rounded-lg overflow-hidden"
                 >
                     {/* Cell 1: Progres Pemeriksaan */}
                     <div className="relative col-span-2 lg:col-span-5 bg-white p-4 sm:p-5 flex flex-col justify-between">
-                        <span
-                            aria-hidden="true"
-                            className={`absolute inset-x-0 bottom-0 h-0.5 ${progress === 100 && inspections.length > 0 ? 'bg-emerald-600' : 'bg-[#0F766E]'}`}
-                        />
                         <div className="flex items-start justify-between gap-3">
                             <div>
-                                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                <span className="text-xs font-medium text-slate-500">
                                     Progres Pemeriksaan
                                 </span>
                                 <div className="mt-1.5 flex items-baseline gap-2.5">
@@ -335,7 +331,7 @@ export default function Show({
                         </div>
                         <div className="mt-3">
                             <div
-                                className="h-2 overflow-hidden rounded-full bg-slate-200/80"
+                                className="h-1.5 overflow-hidden rounded-full bg-[#E8EEF7]"
                                 role="progressbar"
                                 aria-label="Progres pemeriksaan"
                                 aria-valuenow={progress}
@@ -355,12 +351,14 @@ export default function Show({
                         type="button"
                         onClick={() => setFilter((prev) => (prev === 'draft' ? 'all' : 'draft'))}
                         aria-pressed={filter === 'draft'}
-                        className="relative col-span-1 lg:col-span-2 bg-white p-4 sm:p-5 text-left transition-colors hover:bg-[#1B365D]/[0.045] focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between"
+                        className={`relative col-span-1 lg:col-span-2 p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
+                            filter === 'draft' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                        }`}
                     >
                         {filter === 'draft' && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                         )}
-                        <span className={`text-[11px] font-bold uppercase tracking-wider ${filter === 'draft' ? 'text-[#1B365D]' : 'text-slate-500'}`}>
+                        <span className={`text-xs font-medium ${filter === 'draft' ? 'text-[#1B365D] font-semibold' : 'text-slate-500'}`}>
                             Belum Selesai
                         </span>
                         <div className="mt-2">
@@ -374,7 +372,9 @@ export default function Show({
                     </button>
 
                     {/* Cell 3: Perlu Perhatian & CAPA */}
-                    <div className="relative col-span-1 lg:col-span-3 bg-white p-4 sm:p-5 flex flex-col justify-between">
+                    <div className={`relative col-span-1 lg:col-span-3 p-4 sm:p-5 flex flex-col justify-between ${
+                        filter === 'flagged' ? 'bg-rose-50/40' : 'bg-white'
+                    }`}>
                         {filter === 'flagged' && (
                             <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#D64545]" />
                         )}
@@ -384,8 +384,8 @@ export default function Show({
                             aria-pressed={filter === 'flagged'}
                             className="group text-left focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
                         >
-                            <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${filter === 'flagged' ? 'text-[#D64545]' : 'text-slate-500 group-hover:text-slate-800'}`}>
-                                {flagged > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />}
+                            <span className={`flex items-center gap-1.5 text-xs font-medium ${filter === 'flagged' ? 'text-[#D64545] font-semibold' : 'text-slate-500 group-hover:text-slate-800'}`}>
+                                {flagged > 0 && <span className="h-1.5 w-1.5 rounded-full bg-[#D64545]" aria-hidden="true" />}
                                 <span>Perlu Perhatian</span>
                             </span>
                             <p className={`mt-2 text-2xl font-semibold font-mono tabular-nums leading-none ${flagged > 0 ? 'text-[#D64545]' : 'text-slate-900'}`}>
@@ -412,7 +412,7 @@ export default function Show({
 
                     {/* Cell 4: Durasi & Personil */}
                     <div className="col-span-2 lg:col-span-2 bg-white p-4 sm:p-5 flex flex-col justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-xs font-medium text-slate-500">
                             Durasi &amp; Tim
                         </span>
                         <div className="mt-2">
@@ -433,7 +433,7 @@ export default function Show({
                     {/* Left (Main): Ledger Tenant dalam Sesi */}
                     <section
                         aria-label="Tenant dalam sesi"
-                        className="lg:col-span-8 min-w-0 overflow-hidden rounded-xl surface-card"
+                        className="lg:col-span-8 min-w-0 overflow-hidden rounded-lg surface-card"
                     >
                         <div className="border-b border-slate-200/80 bg-white px-4 py-4 sm:px-5">
                             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -463,7 +463,7 @@ export default function Show({
                                 </div>
 
                                 <div
-                                    className="inline-flex items-center overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/80 p-0.5"
+                                    className="inline-flex items-center overflow-x-auto rounded-lg segmented-sapphire p-0.5"
                                     role="tablist"
                                     aria-label="Filter tenant dalam sesi"
                                 >
@@ -523,17 +523,17 @@ export default function Show({
                                     <table className="w-full text-sm table-enterprise-zebra">
                                         <caption className="sr-only">Daftar pemeriksaan tenant pada sesi sidak</caption>
                                         <thead>
-                                            <tr className="border-b border-slate-200 bg-[#F8FAFC]">
-                                                <th scope="col" className="px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
+                                            <tr className="border-b-[1.5px] border-[#CBD7E6] bg-white">
+                                                <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">
                                                     Tenant
                                                 </th>
-                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">
                                                     Unit
                                                 </th>
-                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">
                                                     Status
                                                 </th>
-                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11px] font-bold uppercase tracking-[0.06em] text-slate-600">
+                                                <th scope="col" className="px-3.5 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">
                                                     Temuan
                                                 </th>
                                                 <th scope="col" className="w-24 px-4 py-2.5 text-right">
@@ -541,7 +541,7 @@ export default function Show({
                                                 </th>
                                             </tr>
                                         </thead>
-                                        <tbody className="divide-y divide-slate-100">
+                                        <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                             {visibleInspections.map((inspection) => {
                                                 const unitCode = inspection.tenant?.active_tenancy?.unit?.unit_code;
                                                 const subMeta = [
@@ -658,7 +658,7 @@ export default function Show({
                     {/* Right Rail: Tim Sidak (+ Tambah Manual ketika aktif) */}
                     <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
                         {/* Card 1: PIC, Tim Sidak & Catatan */}
-                        <section aria-label="Tim dan informasi sesi" className="overflow-hidden rounded-xl surface-card">
+                        <section aria-label="Tim dan informasi sesi" className="overflow-hidden rounded-lg surface-card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
                                 <h2 className="text-sm font-bold text-slate-900">Tim Sidak</h2>
                                 <span className="rounded-full bg-[#1B365D]/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1B365D]">
@@ -788,7 +788,7 @@ export default function Show({
 
                         {/* Card 2 (saat sesi aktif): Tambah Manual */}
                         {canManage && (
-                            <section aria-label="Tambah tenant manual" className="overflow-hidden rounded-xl surface-card">
+                            <section aria-label="Tambah tenant manual" className="overflow-hidden rounded-lg surface-card">
                                 <div className="flex items-start justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
                                     <div>
                                         <h2 className="text-sm font-bold text-slate-900">Tambah Manual</h2>

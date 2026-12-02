@@ -130,15 +130,15 @@ function HistoryRow({ item: h }) {
     );
 }
 
-// Strip metrik hairline (pola sama dengan halaman fitout & FloorPlan/Index).
+// Architectural KPI Strip satu baris pada halaman detail LOO.
 function KpiStrip({ items = [] }) {
     return (
-        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-xl overflow-hidden">
+        <dl className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-px surface-strip rounded-lg overflow-hidden">
             {items.map((k) => (
                 <div key={k.label} className="bg-white px-4 py-3">
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{k.label}</dt>
+                    <dt className="text-xs font-medium text-slate-500">{k.label}</dt>
                     <dd className="mt-1 flex items-baseline gap-1.5">
-                        <span className={`${k.small ? 'text-sm font-semibold' : 'text-xl font-semibold tabular-nums'} text-slate-900 truncate`}>
+                        <span className={`${k.small ? 'text-sm font-semibold' : 'text-xl font-semibold font-mono tabular-nums'} text-slate-900 truncate`}>
                             {k.value}
                         </span>
                         {k.hint && <span className="text-xs text-slate-500 shrink-0">{k.hint}</span>}

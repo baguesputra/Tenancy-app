@@ -167,20 +167,21 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
                 <StatTiles items={stats} />
 
-                <div className="surface-toolbar rounded-xl p-2.5 mb-4">
-                    <TextInput
-                        leadingIcon={<IconSearch className="w-4 h-4" />}
-                        clearable
-                        onClear={() => setSearchText('')}
-                        placeholder="Cari role..."
-                        value={searchText}
-                        onChange={(e) => setSearchText(e.target.value)}
-                        aria-label="Cari role"
-                    />
-                </div>
+                <div className="overflow-hidden rounded-lg surface-card">
+                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                        <TextInput
+                            leadingIcon={<IconSearch className="w-4 h-4" />}
+                            clearable
+                            onClear={() => setSearchText('')}
+                            placeholder="Cari role..."
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            aria-label="Cari role"
+                        />
+                    </div>
 
-                <div className="hidden sm:block">
-                <DataTable columns={columns}>
+                    <div className="hidden sm:block">
+                    <DataTable embedded columns={columns}>
                     {filteredRoles.map((role) => {
                         const modules = roleModules(role);
                         const scope = scopeSummary(role);
@@ -239,37 +240,38 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                 </DataTable>
                 </div>
 
-                <div className="sm:hidden space-y-2.5">
-                    {filteredRoles.map((role) => (
-                        <div
-                            key={role.id}
-                            onClick={() => openPanel(role)}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
-                            }}
-                            tabIndex={0}
-                            className="cursor-pointer rounded-xl p-4 surface-card card-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div className="flex-1 min-w-0">
-                                    <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
-                                        <span className="truncate">{getRoleLabel(role.name)}</span>
-                                        {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Role Anda</span>}
-                                    </p>
-                                    {getRoleDescription(role.name) && (
-                                        <p className="text-xs text-slate-500 mt-0.5">{getRoleDescription(role.name)}</p>
-                                    )}
-                                    <p className="text-xs text-slate-400 truncate mt-0.5">{role.users_count ?? 0} user · {role.permissions.length} akses</p>
+                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                        {filteredRoles.map((role) => (
+                            <div
+                                key={role.id}
+                                onClick={() => openPanel(role)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(role); }
+                                }}
+                                tabIndex={0}
+                                className="cursor-pointer bg-white px-4 py-3.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                            >
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
+                                            <span className="truncate">{getRoleLabel(role.name)}</span>
+                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Role Anda</span>}
+                                        </p>
+                                        {getRoleDescription(role.name) && (
+                                            <p className="text-xs text-slate-500 mt-0.5">{getRoleDescription(role.name)}</p>
+                                        )}
+                                        <p className="text-xs text-slate-400 truncate mt-0.5">{role.users_count ?? 0} user · {role.permissions.length} akses</p>
+                                    </div>
+                                    <Badge color="gray" size="sm">{role.permissions.length}</Badge>
                                 </div>
-                                <Badge color="gray" size="sm">{role.permissions.length}</Badge>
                             </div>
-                        </div>
-                    ))}
-                    {filteredRoles.length === 0 && (
-                        <div className="rounded-xl surface-card px-5 py-6">
-                            <EmptyState variant="search" size="sm" title="Tidak ada role yang cocok" description="Ubah kata kunci pencarian." />
-                        </div>
-                    )}
+                        ))}
+                        {filteredRoles.length === 0 && (
+                            <div className="px-5 py-6">
+                                <EmptyState variant="search" size="sm" title="Tidak ada role yang cocok" description="Ubah kata kunci pencarian." />
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <SlideOver
@@ -295,15 +297,15 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                 >
                     {panelRole && (
                         <>
-                            <div className="rounded-xl border border-[#E2E5EA] bg-white p-4 mb-3 shadow-sm">
-                                <p className="text-xs text-gray-500">Role</p>
+                            <div className="rounded-xl border border-[#DCE4F0] bg-white p-4 mb-3 shadow-sm">
+                                <p className="text-xs text-slate-500">Role</p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                                    <p className="text-base font-semibold text-gray-900 truncate">{getRoleLabel(panelRole.name)}</p>
+                                    <p className="text-base font-semibold text-slate-900 truncate">{getRoleLabel(panelRole.name)}</p>
                                 </div>
                                 {getRoleDescription(panelRole.name) && (
-                                    <p className="text-xs text-gray-600 mt-1">{getRoleDescription(panelRole.name)}</p>
+                                    <p className="text-xs text-slate-600 mt-1">{getRoleDescription(panelRole.name)}</p>
                                 )}
-                                <p className="text-xs text-gray-500 mt-1">{panelRole.users_count ?? 0} user · {selectedCount}/{permissions.length} akses dipilih</p>
+                                <p className="text-xs text-slate-500 mt-1">{panelRole.users_count ?? 0} user · {selectedCount}/{permissions.length} akses dipilih</p>
                             </div>
 
                             {errors.permissions && (
@@ -318,13 +320,13 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                 </p>
                             )}
 
-                            <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-3">
+                            <div className="flex gap-1 segmented-sapphire rounded-xl p-1 mb-3">
                                 {[['permissions', 'Permission'], ['scopes', 'Batasan Master']].map(([key, label]) => (
                                     <button
                                         key={key}
                                         type="button"
                                         onClick={() => setPanelTab(key)}
-                                        className={`flex-1 text-xs font-medium rounded-lg px-3 py-2 transition-colors ${panelTab === key ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+                                        className={`flex-1 text-xs font-medium rounded-lg px-3 py-2 transition-colors ${panelTab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                                     >
                                         {label}
                                     </button>
@@ -333,24 +335,24 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
 
                             {panelTab === 'scopes' ? (
                                 <>
-                                    <p className="text-xs text-gray-500 mb-3">
+                                    <p className="text-xs text-slate-500 mb-3">
                                         Kosong = tanpa batas (lihat semua). Tenancy: 1 baris “Semua kecuali Open Counter”. Marketing: 1 baris “Hanya Open Counter”. Tanpa baris Lihat = data disembunyikan walau permission ada.
                                     </p>
                                     {scopeRows.map((row, idx) => (
-                                        <div key={idx} className="rounded-xl border border-[#E2E5EA] bg-white p-3 mb-2.5">
+                                        <div key={idx} className="rounded-xl border border-[#DCE4F0] bg-white p-3 mb-2.5">
                                             <div className="flex items-center justify-between mb-2">
-                                                <span className="text-xs font-semibold text-gray-700">Kategori {idx + 1}</span>
+                                                <span className="text-xs font-semibold text-slate-700">Kategori {idx + 1}</span>
                                                 {scopeRows.length > 1 && (
                                                     <button type="button" onClick={() => removeScopeRow(idx)} className="text-xs text-red-500 hover:text-red-700 rounded">Hapus</button>
                                                 )}
                                             </div>
-                                            <div className="flex gap-1 bg-gray-100 rounded-lg p-1 mb-2">
+                                            <div className="flex gap-1 segmented-sapphire rounded-lg p-1 mb-2">
                                                 {[['include', 'Hanya ini'], ['exclude', 'Kecuali ini']].map(([key, label]) => (
                                                     <button
                                                         key={key}
                                                         type="button"
                                                         onClick={() => updateScopeRow(idx, 'mode', key)}
-                                                        className={`flex-1 text-xs font-medium rounded-md px-2 py-1.5 transition-colors ${((row.mode || 'include') === key) ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-800'}`}
+                                                        className={`flex-1 text-xs font-medium rounded-md px-2 py-1.5 transition-colors ${((row.mode || 'include') === key) ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
                                                     >
                                                         {label}
                                                     </button>
@@ -359,34 +361,34 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                             <select
                                                 value={row.tenant_category_id}
                                                 onChange={(e) => updateScopeRow(idx, 'tenant_category_id', e.target.value ? Number(e.target.value) : '')}
-                                                className="w-full text-sm border border-[#E2E5EA] rounded-lg px-2.5 py-2 mb-2"
+                                                className="w-full text-sm border border-[#DCE4F0] rounded-lg px-2.5 py-2 mb-2"
                                             >
                                                 {(row.mode || 'include') === 'include' && <option value="">Semua Kategori</option>}
                                                 {(row.mode || 'include') === 'exclude' && <option value="">Pilih kategori...</option>}
                                                 {tenantCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                                             </select>
                                             <div className="space-y-1.5">
-                                                <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-                                                    <span className="text-xs font-medium text-gray-700">Lihat</span>
+                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                    <span className="text-xs font-medium text-slate-700">Lihat</span>
                                                     <Checkbox label="" checked={row.can_view} onChange={() => updateScopeRow(idx, 'can_view', !row.can_view)} aria-label="Boleh lihat" />
                                                 </div>
                                                 {row.can_view && (
                                                     <div className="flex items-center justify-between rounded-lg px-3 py-2 pl-6">
-                                                        <span className="text-xs text-gray-500">Hanya buatan sendiri</span>
+                                                        <span className="text-xs text-slate-500">Hanya buatan sendiri</span>
                                                         <Checkbox label="" checked={row.view_own_only} onChange={() => updateScopeRow(idx, 'view_own_only', !row.view_own_only)} aria-label="Lihat hanya buatan sendiri" />
                                                     </div>
                                                 )}
-                                                <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-                                                    <span className="text-xs font-medium text-gray-700">Tambah</span>
+                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                    <span className="text-xs font-medium text-slate-700">Tambah</span>
                                                     <Checkbox label="" checked={row.can_create} onChange={() => updateScopeRow(idx, 'can_create', !row.can_create)} aria-label="Boleh tambah" />
                                                 </div>
-                                                <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2">
-                                                    <span className="text-xs font-medium text-gray-700">Ubah</span>
+                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                    <span className="text-xs font-medium text-slate-700">Ubah</span>
                                                     <Checkbox label="" checked={row.can_edit} onChange={() => updateScopeRow(idx, 'can_edit', !row.can_edit)} aria-label="Boleh ubah" />
                                                 </div>
                                                 {row.can_edit && (
                                                     <div className="flex items-center justify-between rounded-lg px-3 py-2 pl-6">
-                                                        <span className="text-xs text-gray-500">Hanya buatan sendiri</span>
+                                                        <span className="text-xs text-slate-500">Hanya buatan sendiri</span>
                                                         <Checkbox label="" checked={row.edit_own_only} onChange={() => updateScopeRow(idx, 'edit_own_only', !row.edit_own_only)} aria-label="Ubah hanya buatan sendiri" />
                                                     </div>
                                                 )}
@@ -398,7 +400,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                             ) : (
                             <>
                             <div className="relative mb-3">
-                                <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                                <svg className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                                 <TextInput
@@ -426,8 +428,8 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                         expanded={expanded}
                                         onToggle={() => setCollapsed((prev) => ({ ...prev, [group.key]: expanded }))}
                                     >
-                                        <div className="flex items-center justify-between rounded-lg bg-gray-50 px-3 py-2 mb-2">
-                                            <span className="text-xs font-medium text-gray-700">Pilih semua {group.label}</span>
+                                        <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2 mb-2">
+                                            <span className="text-xs font-medium text-slate-700">Pilih semua {group.label}</span>
                                             <Checkbox
                                                 label=""
                                                 checked={allSelected}
@@ -454,7 +456,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                 );
                             })}
                             {visibleGroups.length === 0 && (
-                                <p className="text-sm text-gray-400 text-center py-8">Tidak ada permission yang cocok.</p>
+                                <p className="text-sm text-slate-400 text-center py-8">Tidak ada permission yang cocok.</p>
                             )}
                             </>
                             )}
