@@ -322,6 +322,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:loos.delete')->post('/loos/{loo}/destroy', [LooController::class, 'destroy'])->name('loos.destroy');
 
     // Notifikasi — semua staff yang login boleh
+    Route::post('/notifications/read-all', function (Request $request) {
+        $notifiable = $request->user();
+        abort_unless($notifiable, 401);
+        $notifiable->unreadNotifications()->update(['read_at' => now()]);
+
+        return back();
+    })->name('notifications.read-all');
+
     Route::post('/notifications/{id}/read', function ($id, Request $request) {
         $notifiable = $request->user();
         abort_unless($notifiable, 401);

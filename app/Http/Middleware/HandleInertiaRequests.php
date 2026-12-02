@@ -40,12 +40,15 @@ class HandleInertiaRequests extends Middleware
                 } : null,
             ],
             'notifications' => fn () => $webUser
-                ? $webUser->unreadNotifications()->latest()->take(5)->get()->map(fn ($n) => [
+                ? $webUser->notifications()->latest()->take(15)->get()->map(fn ($n) => [
                     'id' => $n->id,
-                    'title' => $n->data['title'],
-                    'message' => $n->data['message'],
-                    'url' => $n->data['url'],
+                    'title' => $n->data['title'] ?? '',
+                    'message' => $n->data['message'] ?? '',
+                    'url' => $n->data['url'] ?? null,
+                    'icon' => $n->data['icon'] ?? 'bell',
+                    'read_at' => $n->read_at?->toISOString(),
                     'created_at' => $n->created_at->diffForHumans(),
+                    'created_at_iso' => $n->created_at->toISOString(),
                 ])
                 : [],
             'unreadNotificationsCount' => fn () => $webUser?->unreadNotifications()->count() ?? 0,
