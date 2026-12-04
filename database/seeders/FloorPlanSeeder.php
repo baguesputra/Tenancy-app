@@ -11,32 +11,43 @@ class FloorPlanSeeder extends Seeder
 {
     public function run(): void
     {
+        // Susunan lantai awal dinamis dari Basement hingga Lantai 5; tiap cabang dapat
+        // menambah, mengubah, atau menghapus lantainya sendiri lewat menu Kelola Lantai.
         $floorsConfig = [
-            ['floor' => 'GF', 'name' => 'Ground Floor', 'floor_order' => 1, 'elevation_y' => 0.0],
-            ['floor' => '1',  'name' => 'Lantai 1',     'floor_order' => 2, 'elevation_y' => 4.0],
-            ['floor' => '2',  'name' => 'Lantai 2',     'floor_order' => 3, 'elevation_y' => 8.0],
-            ['floor' => '3',  'name' => 'Lantai 3',     'floor_order' => 4, 'elevation_y' => 12.0],
-            ['floor' => '5',  'name' => 'Lantai 5',     'floor_order' => 5, 'elevation_y' => 16.0],
+            ['floor' => 'B',  'name' => 'Basement',     'floor_order' => -1, 'elevation_y' => -4.0],
+            ['floor' => 'GF', 'name' => 'Ground Floor', 'floor_order' => 0,  'elevation_y' => 0.0],
+            ['floor' => '1',  'name' => 'Lantai 1',     'floor_order' => 1,  'elevation_y' => 4.0],
+            ['floor' => '2',  'name' => 'Lantai 2',     'floor_order' => 2,  'elevation_y' => 8.0],
+            ['floor' => '3',  'name' => 'Lantai 3',     'floor_order' => 3,  'elevation_y' => 12.0],
+            ['floor' => '4',  'name' => 'Lantai 4',     'floor_order' => 4,  'elevation_y' => 16.0],
+            ['floor' => '5',  'name' => 'Lantai 5',     'floor_order' => 5,  'elevation_y' => 20.0],
         ];
 
         $branches = Branch::all();
 
         foreach ($branches as $branch) {
             foreach ($floorsConfig as $cfg) {
-                FloorPlan::updateOrCreate(
-                    [
+                $existing = FloorPlan::where('branch_id', $branch->id)
+                    ->where('floor', $cfg['floor'])
+                    ->first();
+
+                if ($existing) {
+                    $existing->update([
+                        'floor_order' => $cfg['floor_order'],
+                        'elevation_y' => $cfg['elevation_y'],
+                    ]);
+                } else {
+                    FloorPlan::create([
                         'branch_id' => $branch->id,
                         'floor' => $cfg['floor'],
-                    ],
-                    [
                         'name' => $cfg['name'],
                         'floor_order' => $cfg['floor_order'],
                         'elevation_y' => $cfg['elevation_y'],
                         'image_width' => 1000,
                         'image_height' => 600,
                         'is_active' => true,
-                    ]
-                );
+                    ]);
+                }
             }
         }
 
@@ -84,6 +95,7 @@ class FloorPlanSeeder extends Seeder
             foreach ($unitsMap as $unitCode => $pts) {
                 Unit::where('branch_id', 1)
                     ->where('unit_code', $unitCode)
+                    ->whereNull('polygon_points')
                     ->update(['polygon_points' => $pts]);
             }
         }

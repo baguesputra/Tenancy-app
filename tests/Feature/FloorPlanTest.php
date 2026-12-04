@@ -187,4 +187,109 @@ SVG;
             'floor' => 'GF',
         ])->assertForbidden();
     }
+
+    public function test_can_crud_dynamic_floors_including_basement_per_branch(): void
+    {
+        // Tambah Basement dengan floor_order negatif
+        $this->actingAs($this->user)->post('/floor-plans/floors', [
+            'branch_id' => $this->branch->id,
+            'floor' => 'B1',
+            'name' => 'Basement 1',
+            'floor_order' => -1,
+        ])->assertSessionHas('success');
+
+        $basement = FloorPlan::where('branch_id', $this->branch->id)->where('floor', 'B1')->firstOrFail();
+        $this->assertSame(-1, $basement->floor_order);
+        $this->assertSame('-4.00', (string) $basement->elevation_y);
+
+        // Tolak duplikat kode lantai (case-insensitive) pada cabang sama
+        $this->actingAs($this->user)->post('/floor-plans/floors', [
+            'branch_id' => $this->branch->id,
+            'floor' => 'b1',
+            'name' => 'Duplikat Basement',
+            'floor_order' => -2,
+        ])->assertSessionHasErrors('floor');
+
+        // Unit di B1 ikut tersinkron saat kode lantai diubah ke B
+        $unit = Unit::create([
+            'branch_id' => $this->branch->id,
+            'floor' => 'B1',
+            'unit_number' => '01',
+            'unit_code' => 'B1-01',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->user)->put("/floor-plans/floors/{$basement->id}", [
+            'floor' => 'B',
+            'name' => 'Basement',
+            'floor_order' => -1,
+        ])->assertSessionHas('success');
+
+        $this->assertSame('B', $unit->fresh()->floor);
+
+        // Tidak boleh hapus lantai yang masih punya unit aktif
+        $this->actingAs($this->user)->delete("/floor-plans/floors/{$basement->id}")
+            ->assertSessionHasErrors('floor');
+        $this->assertDatabaseHas('floor_plans', ['id' => $basement->id]);
+
+        // Setelah unit nonaktif, lantai boleh dihapus
+        $unit->update(['is_active' => false]);
+        $this->actingAs($this->user)->delete("/floor-plans/floors/{$basement->id}")
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('floor_plans', ['id' => $basement->id]);
+    }
+
+    public function test_floor_management_enforces_rbac_and_branch_isolation(): void
+    {
+        $viewer = User::factory()->create([
+            'branch_id' => $this->branch->id,
+            'is_active' => true,
+        ]);
+        $viewer->givePermissionTo(['units.view']);
+
+        $plan = FloorPlan::where('branch_id', $this->branch->id)->firstOrFail();
+
+        $this->actingAs($viewer)->post('/floor-plans/floors', [
+            'branch_id' => $this->branch->id,
+            'floor' => 'B',
+            'name' => 'Basement',
+            'floor_order' => -1,
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->put("/floor-plans/floors/{$plan->id}", [
+            'floor' => 'GF',
+            'name' => 'Ubah',
+            'floor_order' => 0,
+        ])->assertForbidden();
+
+        $this->actingAs($viewer)->delete("/floor-plans/floors/{$plan->id}")->assertForbidden();
+
+        // Cross-branch isolation
+        $otherBranch = Branch::firstOrCreate(['code' => 'SBY'], ['name' => 'Surabaya', 'is_active' => true]);
+        $otherPlan = FloorPlan::create([
+            'branch_id' => $otherBranch->id,
+            'floor' => 'B',
+            'name' => 'Basement SBY',
+            'floor_order' => -1,
+            'elevation_y' => -4.0,
+            'image_width' => 1000,
+            'image_height' => 600,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->user)->post('/floor-plans/floors', [
+            'branch_id' => $otherBranch->id,
+            'floor' => '1',
+            'name' => 'Lantai 1 SBY',
+            'floor_order' => 1,
+        ])->assertForbidden();
+
+        $this->actingAs($this->user)->put("/floor-plans/floors/{$otherPlan->id}", [
+            'floor' => 'B1',
+            'name' => 'Hijack',
+            'floor_order' => -1,
+        ])->assertForbidden();
+
+        $this->actingAs($this->user)->delete("/floor-plans/floors/{$otherPlan->id}")->assertForbidden();
+    }
 }

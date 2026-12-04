@@ -178,6 +178,9 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:units.edit')->group(function () {
         Route::get('/floor-plans/editor/{floor?}', [FloorPlanController::class, 'editor'])->name('floor-plans.editor');
+        Route::post('/floor-plans/floors', [FloorPlanController::class, 'storeFloor'])->name('floor-plans.floors.store');
+        Route::put('/floor-plans/floors/{floorPlan}', [FloorPlanController::class, 'updateFloor'])->name('floor-plans.floors.update');
+        Route::delete('/floor-plans/floors/{floorPlan}', [FloorPlanController::class, 'destroyFloor'])->name('floor-plans.floors.destroy');
         Route::post('/floor-plans/polygons', [FloorPlanController::class, 'savePolygons'])->name('floor-plans.polygons');
         Route::post('/floor-plans/upload', [FloorPlanController::class, 'uploadPlan'])->name('floor-plans.upload');
         Route::post('/floor-plans/parse-cad', [FloorPlanController::class, 'parseCad'])->name('floor-plans.parse-cad');

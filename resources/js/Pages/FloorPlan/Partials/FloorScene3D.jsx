@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
 import { useFloorMapStore } from '@/Stores/useFloorMapStore';
+import { IconExpand } from '@/Components/Icons';
 import FloorMesh3D from './FloorMesh3D';
 import WalkController from './WalkController';
 
-export default function FloorScene3D({ floorPlans = [], units = [] }) {
+export default function FloorScene3D({
+    floorPlans = [],
+    units = [],
+    onToggleFullscreen,
+    isFullscreen = false,
+}) {
     const {
         activeFloor,
         view3DType,
@@ -23,36 +29,57 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
 
     const [isPointerLocked, setIsPointerLocked] = useState(false);
 
-    // Temukan denah lantai aktif saat ini
-    const currentPlan = floorPlans.find((fp) => fp.floor === activeFloor) || floorPlans[0];
+    // Urutkan lantai secara dinamis dari terbawah (mis. Basement) hingga teratas
+    const sortedPlans = useMemo(
+        () => [...floorPlans].sort((a, b) => (a.floor_order ?? 0) - (b.floor_order ?? 0)),
+        [floorPlans]
+    );
 
-    // Temukan unit yang sedang di-hover untuk HUD
-    const hoveredUnit = units.find((u) => u.id === hoveredUnitId);
+    const currentPlan = sortedPlans.find((fp) => fp.floor === activeFloor) || sortedPlans[0];
+    const hoveredUnit = useMemo(() => units.find((u) => u.id === hoveredUnitId) || null, [units, hoveredUnitId]);
 
-    // Pastikan urutan lantai dari GF (paling bawah) ke lantai 5 (paling atas)
-    const sortedPlans = [...floorPlans].sort((a, b) => a.floor_order - b.floor_order);
-
+    const floorCount = sortedPlans.length;
+    const canShowBuilding = floorCount >= 2;
     const baseFloorHeight = 3.6;
     const gap = buildingMode === 'exploded' ? explodedGap : 0;
+    const totalHeight = Math.max(floorCount - 1, 0) * (baseFloorHeight + gap) + 4;
 
-    // Total ketinggian untuk pilar lift/tangga penghubung vertikal 5 lantai
-    const maxOrder = sortedPlans.length > 0 ? sortedPlans[sortedPlans.length - 1].floor_order : 5;
-    const totalHeight = (maxOrder - 1) * (baseFloorHeight + gap) + 4;
-
-    const isSingleFloor = view3DType === 'single';
+    const isSingleFloor = !canShowBuilding || view3DType === 'single';
     const isWalkMode = isSingleFloor && cameraMode3D === 'walk';
 
-    // Jika user berpindah ke Gedung 5 Lantai saat dalam mode walk, otomatis kembalikan ke orbit
+    // Jika user berpindah ke tampilan Gedung saat mode walk, otomatis kembali ke orbit
     useEffect(() => {
-        if (view3DType === 'building' && cameraMode3D === 'walk') {
+        if (!isSingleFloor && cameraMode3D === 'walk') {
             setCameraMode3D('orbit');
         }
-    }, [view3DType, cameraMode3D, setCameraMode3D]);
+    }, [isSingleFloor, cameraMode3D, setCameraMode3D]);
+
+    // Jika cabang hanya punya < 2 lantai, pastikan tetap di mode single
+    useEffect(() => {
+        if (!canShowBuilding && view3DType === 'building') {
+            setView3DType('single');
+        }
+    }, [canShowBuilding, view3DType, setView3DType]);
+
+    if (!currentPlan) {
+        return (
+            <div className="relative w-full h-full bg-gradient-to-b from-[#0B172B] to-[#0A1426] flex items-center justify-center p-6 text-center">
+                <div className="max-w-sm rounded-lg border border-white/10 bg-[#0F213E]/90 px-6 py-5">
+                    <p className="text-sm font-semibold text-white">Belum Ada Lantai untuk Ditampilkan</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                        Tambahkan konfigurasi lantai melalui tombol Kelola Lantai agar tampilan 3D aktif.
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
+    const pillGroup = 'inline-flex items-center p-0.5 bg-[#0B192E]/90 backdrop-blur-xs border border-white/15 rounded-lg text-[11.5px] font-semibold';
 
     return (
         <div
             id="floor-scene-container"
-            className="relative w-full h-[620px] bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl overflow-hidden border border-slate-800 shadow-inner select-none cursor-default"
+            className="relative w-full h-full bg-gradient-to-b from-[#0B172B] via-[#0F1F3A] to-[#0A1426] overflow-hidden select-none cursor-default"
         >
             {/* Crosshair di tengah layar untuk Mode Jalan (FPS) */}
             {isWalkMode && (
@@ -60,65 +87,82 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                     <div className="relative flex items-center justify-center">
                         <div className="w-4 h-0.5 bg-white/80 shadow-xs" />
                         <div className="h-4 w-0.5 bg-white/80 shadow-xs absolute" />
-                        <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 absolute" />
+                        <div className="w-1.5 h-1.5 rounded-full bg-sky-400 absolute" />
                     </div>
 
-                    {/* HUD Target Unit di bawah crosshair */}
                     {hoveredUnit && (
-                        <div className="absolute top-[54%] bg-slate-900/90 backdrop-blur border border-indigo-500/50 text-white text-[11px] px-3 py-1 rounded-full shadow-lg flex items-center gap-2">
-                            <span className="font-bold text-indigo-300">{hoveredUnit.unit_code}</span>
-                            <span className="text-slate-300">
-                                {hoveredUnit.tenant?.name ? hoveredUnit.tenant.name : 'Unit Kosong'}
+                        <div className="absolute top-[54%] bg-[#0B192E]/95 backdrop-blur border border-sky-400/40 text-white text-[11px] px-3 py-1 rounded-full shadow-lg flex items-center gap-2">
+                            <span className="font-mono font-bold text-sky-300">{hoveredUnit.unit_code}</span>
+                            <span className="text-slate-200">
+                                {hoveredUnit.tenant?.name || hoveredUnit.internal_department || hoveredUnit.status}
                             </span>
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-200">
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-200">
                                 {hoveredUnit.status}
                             </span>
-                            <span className="text-[10px] text-slate-400">• Klik untuk detail</span>
+                            <span className="text-[10px] text-slate-400">· Klik detail</span>
                         </div>
                     )}
                 </div>
             )}
 
-            {/* Panel kontrol 3D di sudut kanan atas viewport */}
-            <div className="absolute top-4 right-4 z-20 flex flex-col items-end gap-2 max-w-[calc(100%-2rem)]">
-                {/* Cakupan tampilan: per lantai vs gedung utuh */}
-                <div role="group" aria-label="Cakupan tampilan 3D" className="inline-flex p-1 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg shadow-md text-xs font-semibold">
-                    <button
-                        type="button"
-                        aria-pressed={isSingleFloor}
-                        onClick={() => setView3DType('single')}
-                        className={`px-3 py-1.5 rounded-md transition-colors ${
-                            isSingleFloor
-                                ? 'bg-[#0369A1] text-white'
-                                : 'text-slate-300 hover:text-white'
-                        }`}
-                    >
-                        Lantai {activeFloor}
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={!isSingleFloor}
-                        onClick={() => setView3DType('building')}
-                        className={`px-3 py-1.5 rounded-md transition-colors ${
-                            !isSingleFloor
-                                ? 'bg-[#0369A1] text-white'
-                                : 'text-slate-300 hover:text-white'
-                        }`}
-                    >
-                        Gedung 5 Lantai
-                    </button>
+            {/* Hover HUD Ringkas saat mode Orbit (selaras dengan Hover HUD 2D) */}
+            {!isWalkMode && hoveredUnit && (
+                <div className="pointer-events-none absolute bottom-12 left-3 z-20 max-w-xs rounded-lg border border-white/15 bg-[#0B192E]/92 backdrop-blur-xs px-3 py-2 text-white shadow-lg">
+                    <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-sky-300">{hoveredUnit.unit_code}</span>
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200">
+                            Lt. {hoveredUnit.floor}
+                        </span>
+                        <span className="ml-auto text-[10.5px] font-medium text-slate-300">{hoveredUnit.status}</span>
+                    </div>
+                    <div className="mt-0.5 text-xs font-medium text-white truncate">
+                        {hoveredUnit.tenant?.name || hoveredUnit.internal_department || 'Unit Kosong / Siap Sewa'}
+                    </div>
                 </div>
+            )}
+
+            {/* Panel kontrol 3D terstruktur (kanan atas) */}
+            <div className="absolute top-3 right-3 z-20 flex flex-wrap items-center justify-end gap-1.5 max-w-[calc(100%-1.5rem)]">
+                {/* Cakupan tampilan: Lantai aktif vs Seluruh Gedung dinamis */}
+                {canShowBuilding && (
+                    <div role="group" aria-label="Cakupan tampilan 3D" className={pillGroup}>
+                        <button
+                            type="button"
+                            aria-pressed={isSingleFloor}
+                            onClick={() => setView3DType('single')}
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                                isSingleFloor
+                                    ? 'bg-[#2563EB] text-white'
+                                    : 'text-slate-300 hover:text-white'
+                            }`}
+                        >
+                            Lantai {currentPlan.floor}
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={!isSingleFloor}
+                            onClick={() => setView3DType('building')}
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
+                                !isSingleFloor
+                                    ? 'bg-[#2563EB] text-white'
+                                    : 'text-slate-300 hover:text-white'
+                            }`}
+                        >
+                            Gedung ({floorCount} Lt)
+                        </button>
+                    </div>
+                )}
 
                 {/* Mode kamera (hanya pada tampilan per lantai) */}
                 {isSingleFloor && (
-                    <div role="group" aria-label="Mode kamera" className="inline-flex p-1 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg shadow-md text-xs font-semibold">
+                    <div role="group" aria-label="Mode kamera" className={pillGroup}>
                         <button
                             type="button"
                             aria-pressed={cameraMode3D === 'orbit'}
                             onClick={() => setCameraMode3D('orbit')}
-                            className={`px-3 py-1.5 rounded-md transition-colors ${
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
                                 cameraMode3D === 'orbit'
-                                    ? 'bg-slate-600 text-white'
+                                    ? 'bg-white/15 text-white'
                                     : 'text-slate-300 hover:text-white'
                             }`}
                         >
@@ -128,7 +172,7 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                             type="button"
                             aria-pressed={cameraMode3D === 'walk'}
                             onClick={() => setCameraMode3D('walk')}
-                            className={`px-3 py-1.5 rounded-md transition-colors ${
+                            className={`px-2.5 py-1 rounded-md transition-colors ${
                                 cameraMode3D === 'walk'
                                     ? 'bg-emerald-600 text-white'
                                     : 'text-slate-300 hover:text-white'
@@ -141,50 +185,33 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
 
                 {/* Bentuk tampilan gedung (hanya pada mode gedung) */}
                 {!isSingleFloor && (
-                    <div role="group" aria-label="Bentuk tampilan gedung" className="inline-flex p-1 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg shadow-md text-xs font-semibold">
-                        <button
-                            type="button"
-                            aria-pressed={buildingMode === 'stacked'}
-                            onClick={() => setBuildingMode('stacked')}
-                            className={`px-3 py-1.5 rounded-md transition-colors ${
-                                buildingMode === 'stacked'
-                                    ? 'bg-slate-600 text-white'
-                                    : 'text-slate-300 hover:text-white'
-                            }`}
-                        >
-                            Gedung Utuh
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={buildingMode === 'exploded'}
-                            onClick={() => setBuildingMode('exploded')}
-                            className={`px-3 py-1.5 rounded-md transition-colors ${
-                                buildingMode === 'exploded'
-                                    ? 'bg-slate-600 text-white'
-                                    : 'text-slate-300 hover:text-white'
-                            }`}
-                        >
-                            Exploded
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={buildingMode === 'isolated'}
-                            onClick={() => setBuildingMode('isolated')}
-                            className={`px-3 py-1.5 rounded-md transition-colors ${
-                                buildingMode === 'isolated'
-                                    ? 'bg-slate-600 text-white'
-                                    : 'text-slate-300 hover:text-white'
-                            }`}
-                        >
-                            Fokus Lantai
-                        </button>
+                    <div role="group" aria-label="Bentuk tampilan gedung" className={pillGroup}>
+                        {[
+                            { key: 'stacked', label: 'Utuh' },
+                            { key: 'exploded', label: 'Renggang' },
+                            { key: 'isolated', label: 'Fokus' },
+                        ].map((m) => (
+                            <button
+                                key={m.key}
+                                type="button"
+                                aria-pressed={buildingMode === m.key}
+                                onClick={() => setBuildingMode(m.key)}
+                                className={`px-2.5 py-1 rounded-md transition-colors ${
+                                    buildingMode === m.key
+                                        ? 'bg-white/15 text-white'
+                                        : 'text-slate-300 hover:text-white'
+                                }`}
+                            >
+                                {m.label}
+                            </button>
+                        ))}
                     </div>
                 )}
 
-                {/* Jarak renggang (hanya pada mode exploded) */}
+                {/* Slider jarak renggang */}
                 {!isSingleFloor && buildingMode === 'exploded' && (
-                    <div className="flex items-center gap-2 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-lg px-3 py-1.5 shadow-md">
-                        <label htmlFor="exploded-gap" className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="inline-flex items-center gap-2 bg-[#0B192E]/90 backdrop-blur-xs border border-white/15 rounded-lg px-2.5 py-1">
+                        <label htmlFor="exploded-gap" className="text-[10.5px] font-medium text-slate-300">
                             Jarak
                         </label>
                         <input
@@ -195,12 +222,25 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                             step="0.5"
                             value={explodedGap}
                             onChange={(e) => setExplodedGap(parseFloat(e.target.value))}
-                            className="w-24 accent-[#38bdf8] cursor-pointer"
+                            className="w-20 accent-[#38bdf8] cursor-pointer"
                         />
-                        <span className="text-[11px] text-slate-300 tabular-nums w-6 text-right" aria-hidden="true">
+                        <span className="font-mono text-[11px] text-slate-200 tabular-nums w-5 text-right" aria-hidden="true">
                             {explodedGap}
                         </span>
                     </div>
+                )}
+
+                {/* Tombol layar penuh */}
+                {onToggleFullscreen && (
+                    <button
+                        type="button"
+                        onClick={onToggleFullscreen}
+                        aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+                        title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
+                        className="h-[30px] w-[30px] flex items-center justify-center rounded-lg bg-[#0B192E]/90 border border-white/15 text-slate-300 hover:text-white hover:border-white/30 transition-colors"
+                    >
+                        <IconExpand className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                 )}
             </div>
 
@@ -209,34 +249,32 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                 shadows
                 dpr={[1, 1.75]}
                 camera={{
-                    position: isWalkMode ? [0, 1.6, 5] : [34, 28, 44],
+                    position: isWalkMode ? [0, 1.6, 5] : [36, Math.max(28, floorCount * 4.5), 46],
                     fov: isWalkMode ? 65 : 42,
                 }}
                 onPointerMissed={() => setSelectedUnitId(null)}
             >
-                {/* Pencahayaan */}
-                <ambientLight intensity={isWalkMode ? 0.95 : 0.8} />
+                <ambientLight intensity={isWalkMode ? 0.95 : 0.85} />
                 <directionalLight
-                    position={[25, 50, 30]}
-                    intensity={1.4}
+                    position={[25, 55, 30]}
+                    intensity={1.35}
                     castShadow
                     shadow-mapSize={[1024, 1024]}
                 />
-                <pointLight position={[-20, 20, -20]} intensity={0.5} />
+                <pointLight position={[-20, 24, -20]} intensity={0.45} />
 
-                {/* Grid Dasar Tanah */}
                 <Grid
                     position={[0, -0.16, 0]}
-                    args={[100, 100]}
+                    args={[110, 110]}
                     sectionSize={10}
                     cellSize={2}
-                    cellColor="#334155"
-                    sectionColor="#475569"
-                    fadeDistance={80}
+                    cellColor="#1e3a5f"
+                    sectionColor="#2d4f7c"
+                    fadeDistance={90}
                     fadeStrength={1.5}
                 />
 
-                {/* Tampilan 1: Mode Per-Lantai Saja (Single Floor View dengan Tekstur Denah) */}
+                {/* Mode 1: Single Floor 3D */}
                 {isSingleFloor && currentPlan && (
                     <FloorMesh3D
                         key={`single-${currentPlan.id}`}
@@ -248,10 +286,10 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                     />
                 )}
 
-                {/* Tampilan 2: Mode Gedung 5 Lantai Bertumpuk (Building View) */}
+                {/* Mode 2: Multi-Floor Building 3D Dinamis (berapapun jumlah lantainya, termasuk Basement) */}
                 {!isSingleFloor && (
                     <>
-                        {/* 4 Pilar Shaft Lift / Tangga Penghubung Vertikal 5 Lantai */}
+                        {/* 4 Pilar Shaft Lift Vertikal mengikuti total tinggi dinamis gedung */}
                         {[
                             [-20, -11],
                             [20, -11],
@@ -259,20 +297,19 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                             [20, 11],
                         ].map(([x, z], idx) => (
                             <mesh key={idx} position={[x, totalHeight / 2 - 0.1, z]}>
-                                <boxGeometry args={[1.5, totalHeight, 1.5]} />
+                                <boxGeometry args={[1.4, totalHeight, 1.4]} />
                                 <meshStandardMaterial
                                     color="#38bdf8"
                                     transparent
-                                    opacity={0.35}
-                                    metalness={0.8}
-                                    roughness={0.2}
+                                    opacity={0.28}
+                                    metalness={0.75}
+                                    roughness={0.25}
                                 />
                             </mesh>
                         ))}
 
-                        {/* Model Tiap Lantai (5 Lantai Bertumpuk) */}
-                        {sortedPlans.map((fp) => {
-                            const elevationY = (fp.floor_order - 1) * (baseFloorHeight + gap);
+                        {sortedPlans.map((fp, idx) => {
+                            const elevationY = idx * (baseFloorHeight + gap);
                             const isActive = activeFloor === fp.floor;
 
                             return (
@@ -289,7 +326,6 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                     </>
                 )}
 
-                {/* Kontrol Kamera: Mode Jalan (First-Person Walk) vs Mode Orbit */}
                 {isWalkMode ? (
                     <WalkController
                         currentPlan={currentPlan}
@@ -300,56 +336,47 @@ export default function FloorScene3D({ floorPlans = [], units = [] }) {
                     <OrbitControls
                         enableDamping
                         dampingFactor={0.08}
-                        maxPolarAngle={Math.PI / 2 - 0.05} // cegah kamera tembus ke bawah tanah
+                        maxPolarAngle={Math.PI / 2 - 0.05}
                         minDistance={8}
-                        maxDistance={120}
+                        maxDistance={150}
                         target={
                             isSingleFloor
                                 ? [target3D[0] || 0, 0, target3D[2] || 0]
-                                : [0, buildingMode === 'exploded' ? totalHeight / 2 : 7, 0]
+                                : [0, Math.max((totalHeight - 4) / 2, 2), 0]
                         }
                     />
                 )}
             </Canvas>
 
-            {/* Petunjuk Navigasi di Bagian Bawah */}
-            <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
-                {isWalkMode ? (
-                    <div className="pointer-events-auto text-[11px] bg-slate-900/90 backdrop-blur px-3.5 py-2 rounded-lg border border-emerald-500/40 text-slate-300 shadow-lg flex items-center gap-3">
-                        <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                        <div>
-                            {isPointerLocked ? (
-                                <span>
-                                    <strong className="text-white">WASD:</strong> Jalan •{' '}
-                                    <strong className="text-white">SHIFT:</strong> Lari •{' '}
-                                    <strong className="text-white">Mouse:</strong> Menoleh •{' '}
-                                    <strong className="text-white">Klik:</strong> Pilih Unit Tenant •{' '}
-                                    <strong className="text-white">ESC:</strong> Buka Kursor
-                                </span>
-                            ) : (
-                                <span className="text-emerald-300 font-semibold">
-                                    Klik di dalam area denah untuk mengunci mouse &amp; mulai berjalan
-                                </span>
-                            )}
-                        </div>
+            {/* Status bar ringkas hanya saat Mode Jalan */}
+            {isWalkMode && (
+                <div className="absolute bottom-3 left-3 right-3 z-20 flex items-center justify-between gap-2 pointer-events-none">
+                    <div className="pointer-events-auto text-[11px] bg-[#0B192E]/92 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-emerald-500/35 text-slate-300 shadow-lg flex items-center gap-2.5">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                        {isPointerLocked ? (
+                            <span>
+                                <strong className="text-white">WASD</strong> Jalan ·{' '}
+                                <strong className="text-white">SHIFT</strong> Lari ·{' '}
+                                <strong className="text-white">Mouse</strong> Menoleh ·{' '}
+                                <strong className="text-white">Klik</strong> Detail ·{' '}
+                                <strong className="text-white">ESC</strong> Lepas
+                            </span>
+                        ) : (
+                            <span className="text-emerald-300 font-medium">
+                                Klik area 3D untuk mengunci kursor &amp; mulai berjalan
+                            </span>
+                        )}
                     </div>
-                ) : (
-                    <div className="text-[11px] text-slate-400 bg-slate-900/80 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-800">
-                        <span className="text-white font-medium">Navigasi Orbit:</span> Klik kiri + geser untuk memutar • Scroll untuk zoom • Klik kanan untuk pan • Klik unit untuk melihat data tenant
-                    </div>
-                )}
 
-                {/* Tombol Cepat Kembali ke Orbit saat di Mode Jalan */}
-                {isWalkMode && (
                     <button
                         type="button"
                         onClick={() => setCameraMode3D('orbit')}
-                        className="pointer-events-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold border border-slate-700 shadow-md transition"
+                        className="pointer-events-auto px-3 py-1.5 bg-[#0B192E]/92 hover:bg-[#152B4D] text-white rounded-lg text-[11.5px] font-semibold border border-white/15 shadow-md transition-colors"
                     >
                         Kembali ke Orbit
                     </button>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 }

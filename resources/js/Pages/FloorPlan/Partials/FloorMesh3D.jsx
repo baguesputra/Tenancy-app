@@ -1,11 +1,48 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { useFloorMapStore } from '@/Stores/useFloorMapStore';
-import { STATUS_COLORS } from '../utils/geometry';
+import { isBasementFloor, matchesUnitSearch, STATUS_COLORS } from '../utils/geometry';
 
 // Scale factor: memetakan koordinat 1000px ke 40 unit di 3D world space
 const SCALE = 0.04;
 const UNIT_HEIGHT = 1.35;
+
+// Helper: buat tekstur plat nama lantai pada tepi slab 3D
+function createFloorPlateTexture(floorCode, floorName, isActive, isBasement) {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 384;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+
+    ctx.clearRect(0, 0, 384, 96);
+    ctx.fillStyle = isActive ? '#1B365D' : isBasement ? '#334155' : '#1E293B';
+    if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(4, 4, 376, 88, 16);
+        ctx.fill();
+        ctx.strokeStyle = isActive ? '#60A5FA' : '#64748B';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+    } else {
+        ctx.fillRect(4, 4, 376, 88);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 34px system-ui, -apple-system, sans-serif';
+    const label = floorName && floorName.toUpperCase() !== String(floorCode).toUpperCase()
+        ? `${floorCode} · ${floorName}`
+        : `Lantai ${floorCode}`;
+    const clipped = label.length > 20 ? `${label.slice(0, 18)}…` : label;
+    ctx.fillText(clipped, 192, 49);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+}
 
 // Helper: buat tekstur papan nama / signboard billboard 3D dengan logo & teks unit
 function createSignboardTexture(unitCode, tenantName, logoUrl) {
@@ -18,26 +55,24 @@ function createSignboardTexture(unitCode, tenantName, logoUrl) {
     const renderCard = (img = null) => {
         ctx.clearRect(0, 0, 512, 256);
 
-        // Card background putih bersih dengan border rounded
         ctx.fillStyle = '#ffffff';
         if (ctx.roundRect) {
             ctx.beginPath();
-            ctx.roundRect(8, 8, 496, 240, 24);
+            ctx.roundRect(8, 8, 496, 240, 20);
             ctx.fill();
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#1B365D';
+            ctx.lineWidth = 5;
             ctx.stroke();
         } else {
             ctx.fillRect(8, 8, 496, 240);
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#1B365D';
+            ctx.lineWidth = 5;
             ctx.strokeRect(8, 8, 496, 240);
         }
 
         if (img) {
-            // Gambar logo tenant di bagian atas card
             const maxLogoW = 320;
-            const maxLogoH = 120;
+            const maxLogoH = 116;
             const aspect = (img.naturalWidth || img.width) / (img.naturalHeight || img.height || 1);
             let drawW = maxLogoW;
             let drawH = drawW / aspect;
@@ -50,37 +85,35 @@ function createSignboardTexture(unitCode, tenantName, logoUrl) {
 
             try {
                 ctx.drawImage(img, drawX, drawY, drawW, drawH);
-            } catch (e) {}
+            } catch (_e) {
+                // Abaikan error CORS gambar logo
+            }
 
-            // Kode Unit tebal & besar di bawah logo
             ctx.textAlign = 'center';
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 38px system-ui, -apple-system, sans-serif';
-            ctx.fillText(unitCode || '', 256, 186);
+            ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
+            ctx.fillText(unitCode || '', 256, 184);
 
-            // Nama Tenant di baris terbawah
             if (tenantName) {
                 ctx.fillStyle = '#475569';
                 ctx.font = '600 24px system-ui, -apple-system, sans-serif';
                 const display = tenantName.length > 20 ? `${tenantName.slice(0, 18)}…` : tenantName;
-                ctx.fillText(display, 256, 224);
+                ctx.fillText(display, 256, 222);
             }
         } else {
-            // Unit tanpa logo: Teks kode unit ekstra besar & nama tenant
             ctx.textAlign = 'center';
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 56px system-ui, -apple-system, sans-serif';
+            ctx.font = 'bold 54px system-ui, -apple-system, sans-serif';
             ctx.fillText(unitCode || '', 256, 108);
 
             ctx.fillStyle = '#334155';
-            ctx.font = '600 32px system-ui, -apple-system, sans-serif';
+            ctx.font = '600 30px system-ui, -apple-system, sans-serif';
             const display = tenantName && tenantName !== '-' ? tenantName : 'Unit Kosong';
             const truncated = display.length > 22 ? `${display.slice(0, 20)}…` : display;
-            ctx.fillText(truncated, 256, 172);
+            ctx.fillText(truncated, 256, 170);
 
-            // Garis aksen bawah
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(100, 200, 312, 6);
+            ctx.fillStyle = '#cbd7e6';
+            ctx.fillRect(108, 198, 296, 5);
         }
     };
 
@@ -97,9 +130,7 @@ function createSignboardTexture(unitCode, tenantName, logoUrl) {
             renderCard(img);
             texture.needsUpdate = true;
         };
-        img.onerror = () => {
-            // Tetap gunakan layout teks jika logo gagal dimuat
-        };
+        img.onerror = () => {};
         img.src = logoUrl;
     }
 
@@ -117,21 +148,21 @@ function createRoofLabelTexture(unitCode, tenantName) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     if (ctx.roundRect) {
         ctx.beginPath();
-        ctx.roundRect(4, 4, 248, 120, 16);
+        ctx.roundRect(4, 4, 248, 120, 14);
         ctx.fill();
-        ctx.strokeStyle = '#334155';
+        ctx.strokeStyle = '#1B365D';
         ctx.lineWidth = 4;
         ctx.stroke();
     } else {
         ctx.fillRect(4, 4, 248, 120);
-        ctx.strokeStyle = '#334155';
+        ctx.strokeStyle = '#1B365D';
         ctx.lineWidth = 4;
         ctx.strokeRect(4, 4, 248, 120);
     }
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 38px system-ui, -apple-system, sans-serif';
+    ctx.font = 'bold 36px system-ui, -apple-system, sans-serif';
     ctx.fillText(unitCode || '', 128, tenantName ? 54 : 76);
 
     if (tenantName) {
@@ -165,11 +196,11 @@ export default function FloorMesh3D({
 
     const isIsolated = buildingMode === 'isolated';
     const isDimmedFloor = !isSingleFloor && isIsolated && !isActiveFloor;
+    const basement = isBasementFloor(plan);
 
     const imgW = plan?.image_width || 1000;
     const imgH = plan?.image_height || 600;
 
-    // Ground plane ukuran lantai proporsional
     const planeW = imgW * SCALE + 4;
     const planeH = imgH * SCALE + 2;
 
@@ -179,7 +210,18 @@ export default function FloorMesh3D({
         [units, planFloor]
     );
 
-    // Tekstur denah dasar (JPG/PNG/SVG) untuk mode Per-Lantai
+    const floorPlateTex = useMemo(
+        () => createFloorPlateTexture(plan?.floor || '', plan?.name || '', isActiveFloor, basement),
+        [plan?.floor, plan?.name, isActiveFloor, basement]
+    );
+
+    useEffect(() => {
+        return () => {
+            if (floorPlateTex) floorPlateTex.dispose();
+        };
+    }, [floorPlateTex]);
+
+    // Tekstur denah dasar untuk mode Single Floor
     const [floorTexture, setFloorTexture] = useState(null);
 
     useEffect(() => {
@@ -206,20 +248,15 @@ export default function FloorMesh3D({
                 setFloorTexture(tex);
             },
             undefined,
-            () => {
-                setFloorTexture(null);
-            }
+            () => setFloorTexture(null)
         );
 
         return () => {
             isCancelled = true;
-            if (loadedTex) {
-                loadedTex.dispose();
-            }
+            if (loadedTex) loadedTex.dispose();
         };
     }, [plan?.image_url]);
 
-    // Bangun geometri 3D Extrude & Signboard Billboard dengan useMemo
     const unitGeometries = useMemo(() => {
         return floorUnits
             .filter((u) => Array.isArray(u.polygon_points) && u.polygon_points.length >= 3)
@@ -227,7 +264,6 @@ export default function FloorMesh3D({
                 const pts = u.polygon_points;
                 const shape = new THREE.Shape();
 
-                // Hitung koordinat 3D terpusat pada (0, 0)
                 const xs = pts.map((pt) => (pt[0] - imgW / 2) * SCALE);
                 const zs = pts.map((pt) => (pt[1] - imgH / 2) * SCALE);
 
@@ -239,16 +275,14 @@ export default function FloorMesh3D({
                 });
                 shape.closePath();
 
-                const extrudeSettings = {
+                const geometry = new THREE.ExtrudeGeometry(shape, {
                     steps: 1,
                     depth: UNIT_HEIGHT,
                     bevelEnabled: true,
                     bevelThickness: 0.04,
                     bevelSize: 0.03,
                     bevelSegments: 2,
-                };
-
-                const geometry = new THREE.ExtrudeGeometry(shape, extrudeSettings);
+                });
                 geometry.rotateX(-Math.PI / 2);
 
                 const minX = Math.min(...xs);
@@ -261,18 +295,14 @@ export default function FloorMesh3D({
                 const boxCenterX = (minX + maxX) / 2;
                 const boxCenterZ = (minZ + maxZ) / 2;
 
-                const signboardTex = createSignboardTexture(
-                    u.unit_code,
-                    u.tenant?.name,
-                    u.tenant?.logo_url
-                );
-
-                const roofTex = createRoofLabelTexture(u.unit_code, u.tenant?.name);
+                const displayLabel = u.tenant?.name || u.internal_department || null;
+                const signboardTex = createSignboardTexture(u.unit_code, displayLabel, u.tenant?.logo_url);
+                const roofTex = createRoofLabelTexture(u.unit_code, displayLabel);
 
                 return {
+                    unit: u,
                     id: u.id,
                     code: u.unit_code,
-                    tenantName: u.tenant?.name,
                     status: u.status,
                     customColor: u.custom_color,
                     geometry,
@@ -286,7 +316,6 @@ export default function FloorMesh3D({
             });
     }, [floorUnits, imgW, imgH]);
 
-    // Bersihkan memori GPU saat unmount / geometry berubah (Cegah Memory Leak)
     useEffect(() => {
         return () => {
             unitGeometries.forEach((ug) => {
@@ -297,21 +326,25 @@ export default function FloorMesh3D({
         };
     }, [unitGeometries]);
 
+    const slabColor = basement
+        ? (isActiveFloor ? '#cbd5e1' : '#94a3b8')
+        : (isActiveFloor ? '#f4f7fb' : '#dbe4f0');
+
     return (
         <group position={[0, elevationY, 0]}>
-            {/* Lantai / Slab Dasar */}
+            {/* Lantai / Slab Dasar (warna sedikit berbeda untuk Basement agar langsung dikenali) */}
             <mesh position={[0, isSingleFloor ? -0.15 : -0.05, 0]} receiveShadow>
-                <boxGeometry args={[planeW, isSingleFloor ? 0.3 : 0.1, planeH]} />
+                <boxGeometry args={[planeW, isSingleFloor ? 0.3 : 0.12, planeH]} />
                 <meshStandardMaterial
-                    color={isActiveFloor ? '#f8fafc' : '#e2e8f0'}
-                    roughness={0.7}
-                    metalness={0.1}
+                    color={slabColor}
+                    roughness={0.75}
+                    metalness={0.08}
                     transparent={isDimmedFloor}
-                    opacity={isDimmedFloor ? 0.2 : 0.9}
+                    opacity={isDimmedFloor ? 0.18 : 0.94}
                 />
             </mesh>
 
-            {/* Tekstur Denah Lantai (Gambar JPG/PNG/SVG yang diunggah) pada mode Single Floor */}
+            {/* Tekstur Denah Dasar (jika diunggah) */}
             {isSingleFloor && floorTexture && (
                 <mesh
                     position={[0, 0.02, 0]}
@@ -320,44 +353,45 @@ export default function FloorMesh3D({
                     raycast={() => null}
                 >
                     <planeGeometry args={[planeW - 2, planeH - 2]} />
-                    <meshBasicMaterial map={floorTexture} transparent opacity={0.88} />
+                    <meshBasicMaterial map={floorTexture} transparent opacity={0.9} />
                 </mesh>
             )}
 
-            {/* Garis Koridor Default jika belum ada gambar denah pada mode Single Floor */}
+            {/* Koridor Default hanya jika belum ada gambar denah */}
             {isSingleFloor && !floorTexture && (
                 <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
                     <planeGeometry args={[planeW - 4, 3.2]} />
-                    <meshBasicMaterial color="#e2e8f0" transparent opacity={0.6} />
+                    <meshBasicMaterial color="#cbd7e6" transparent opacity={0.55} />
                 </mesh>
             )}
 
-            {/* Label Plat Nama Lantai */}
-            <mesh position={[-planeW / 2 + 3, 0.4, planeH / 2 + 0.5]}>
-                <boxGeometry args={[4, 0.4, 0.1]} />
-                <meshBasicMaterial color={isActiveFloor ? '#4f46e5' : '#64748b'} />
-            </mesh>
+            {/* Plat Nama Lantai 3D Berteks (menggantikan balok ungu polos) */}
+            {floorPlateTex && !isDimmedFloor && (
+                <sprite
+                    position={[-planeW / 2 + 4.2, 0.75, planeH / 2 + 0.9]}
+                    scale={[5.6, 1.4, 1]}
+                    raycast={() => null}
+                >
+                    <spriteMaterial map={floorPlateTex} transparent depthWrite={false} />
+                </sprite>
+            )}
 
-            {/* Unit Tenant 3D: Visual Extruded Polygon + Invisible Collider + Interactive Billboard Signboard */}
+            {/* Unit Tenant 3D */}
             {unitGeometries.map((ug) => {
                 const isSelected = selectedUnitId === ug.id;
                 const isHovered = hoveredUnitId === ug.id;
                 const statusCfg = STATUS_COLORS[ug.status] || STATUS_COLORS.Kosong;
 
                 const matchesFilter = filterStatus === 'all' || ug.status === filterStatus;
-                const matchesSearch =
-                    !searchQuery ||
-                    ug.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                    ug.tenantName?.toLowerCase().includes(searchQuery.toLowerCase());
+                const matchesSearch = matchesUnitSearch(ug.unit, searchQuery);
                 const isUnitDimmed = isDimmedFloor || !matchesFilter || !matchesSearch;
 
                 let meshColor = ug.customColor ? ug.customColor : statusCfg.hex;
-                if (isSelected) meshColor = 0x4f46e5;
-                else if (isHovered) meshColor = 0x1e293b;
+                if (isSelected) meshColor = 0x2563eb;
+                else if (isHovered) meshColor = 0x1b365d;
 
                 return (
                     <group key={ug.id}>
-                        {/* 1. Visual Extruded Polygon Mesh (raycast={() => null} menghemat kalkulasi GPU) */}
                         <mesh
                             geometry={ug.geometry}
                             castShadow={!isUnitDimmed}
@@ -366,14 +400,13 @@ export default function FloorMesh3D({
                         >
                             <meshStandardMaterial
                                 color={meshColor}
-                                roughness={0.4}
-                                metalness={0.2}
+                                roughness={0.42}
+                                metalness={0.18}
                                 transparent
-                                opacity={isUnitDimmed ? 0.15 : isSelected ? 0.95 : 0.75}
+                                opacity={isUnitDimmed ? 0.14 : isSelected ? 0.95 : 0.78}
                             />
                         </mesh>
 
-                        {/* 2. Invisible Bounding Box Collider O(1) untuk klik & hover badan unit */}
                         <mesh
                             position={[ug.boxCenterX, UNIT_HEIGHT / 2, ug.boxCenterZ]}
                             userData={{ id: ug.id, code: ug.code }}
@@ -385,15 +418,12 @@ export default function FloorMesh3D({
                                 e.stopPropagation();
                                 setHoveredUnitId(ug.id);
                             }}
-                            onPointerOut={() => {
-                                setHoveredUnitId(null);
-                            }}
+                            onPointerOut={() => setHoveredUnitId(null)}
                         >
                             <boxGeometry args={[ug.boxW, UNIT_HEIGHT, ug.boxD]} />
                             <meshBasicMaterial visible={false} />
                         </mesh>
 
-                        {/* 3. Tiang Penyangga Papan Signboard */}
                         {!isUnitDimmed && (
                             <mesh
                                 position={[ug.boxCenterX, UNIT_HEIGHT + 0.5, ug.boxCenterZ]}
@@ -404,7 +434,6 @@ export default function FloorMesh3D({
                             </mesh>
                         )}
 
-                        {/* 4. Interactive Billboard Signboard (Sprite): Selalu menghadap kamera baik Orbit maupun Walk Mode */}
                         {ug.signboardTex && !isUnitDimmed && (
                             <sprite
                                 position={[ug.boxCenterX, UNIT_HEIGHT + 1.15, ug.boxCenterZ]}
@@ -417,20 +446,17 @@ export default function FloorMesh3D({
                                     e.stopPropagation();
                                     setHoveredUnitId(ug.id);
                                 }}
-                                onPointerOut={() => {
-                                    setHoveredUnitId(null);
-                                }}
+                                onPointerOut={() => setHoveredUnitId(null)}
                             >
                                 <spriteMaterial
                                     map={ug.signboardTex}
-                                    transparent={true}
+                                    transparent
                                     depthWrite={false}
                                     opacity={isSelected ? 1 : 0.94}
                                 />
                             </sprite>
                         )}
 
-                        {/* 5. Label Atap Datar (Tampak atas pada mode Orbit) */}
                         {ug.roofTex && !isUnitDimmed && (
                             <mesh
                                 position={[ug.boxCenterX, UNIT_HEIGHT + 0.015, ug.boxCenterZ]}
@@ -443,11 +469,7 @@ export default function FloorMesh3D({
                                         Math.min(ug.boxD * 0.85, 1.6),
                                     ]}
                                 />
-                                <meshBasicMaterial
-                                    map={ug.roofTex}
-                                    transparent
-                                    depthWrite={false}
-                                />
+                                <meshBasicMaterial map={ug.roofTex} transparent depthWrite={false} />
                             </mesh>
                         )}
                     </group>

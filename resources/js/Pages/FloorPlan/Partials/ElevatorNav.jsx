@@ -1,72 +1,252 @@
+import { useMemo } from 'react';
 import { useFloorMapStore } from '@/Stores/useFloorMapStore';
+import { IconLayers } from '@/Components/Icons';
+import { isBasementFloor, matchesUnitSearch } from '../utils/geometry';
 
-export default function ElevatorNav({ floorPlans = [], units = [] }) {
-    const { activeFloor, setActiveFloor } = useFloorMapStore();
+/**
+ * Rail Pemilih Lantai Terdok (Docked Floor Stack Rail).
+ * Tidak lagi mengambang di atas peta — seluruh lantai ditampilkan dinamis dari `floor_order`
+ * tertinggi ke terendah (termasuk pemisah otomatis untuk level Basement).
+ */
+export default function ElevatorNav({
+    floorPlans = [],
+    units = [],
+    canManageFloors = false,
+    onOpenFloorManager,
+}) {
+    const { activeFloor, setActiveFloor, filterStatus, searchQuery } = useFloorMapStore();
 
-    // Urutkan dari lantai teratas ke Ground Floor, seperti panel lift
-    const sortedPlans = [...floorPlans].sort((a, b) => b.floor_order - a.floor_order);
+    const sortedPlans = useMemo(
+        () => [...floorPlans].sort((a, b) => (b.floor_order ?? 0) - (a.floor_order ?? 0)),
+        [floorPlans]
+    );
+
+    const hasFilter = filterStatus !== 'all' || searchQuery.trim().length > 0;
+
+    // Hitung metrik okupansi (khusus unit sewa) dan jumlah kecocokan pencarian per lantai
+    const floorStats = useMemo(() => {
+        const map = new Map();
+        for (const fp of sortedPlans) {
+            const flUnits = units.filter((u) => u.floor === fp.floor);
+            const leasable = flUnits.filter((u) => u.usage_type === 'tenant');
+            const occupied = leasable.filter((u) => u.status === 'Aktif').length;
+            const totalLeasable = leasable.length;
+            const pct = totalLeasable > 0 ? Math.round((occupied / totalLeasable) * 100) : 0;
+
+            const matchCount = hasFilter
+                ? flUnits.filter((u) => {
+                    const okStatus = filterStatus === 'all' || u.status === filterStatus;
+                    return okStatus && matchesUnitSearch(u, searchQuery);
+                }).length
+                : 0;
+
+            map.set(fp.floor, {
+                total: flUnits.length,
+                totalLeasable,
+                occupied,
+                pct,
+                matchCount,
+            });
+        }
+        return map;
+    }, [sortedPlans, units, hasFilter, filterStatus, searchQuery]);
+
+    // Temukan indeks pertama level basement agar dapat diberi garis pemisah permukaan tanah
+    const firstBasementIdx = useMemo(() => {
+        const idx = sortedPlans.findIndex((fp) => isBasementFloor(fp));
+        return idx > 0 ? idx : -1;
+    }, [sortedPlans]);
+
+    if (sortedPlans.length === 0) {
+        return (
+            <aside
+                aria-label="Pilih lantai"
+                className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E4EAF2] bg-white p-3 flex flex-col justify-between"
+            >
+                <div className="text-center py-6 px-2">
+                    <p className="text-xs font-semibold text-slate-700">Belum ada lantai</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                        Tambahkan lantai bangunan untuk cabang ini.
+                    </p>
+                    {canManageFloors && onOpenFloorManager && (
+                        <button
+                            type="button"
+                            onClick={onOpenFloorManager}
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D] px-2.5 py-1.5 text-[11px] font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
+                        >
+                            <IconLayers className="w-3.5 h-3.5" aria-hidden="true" />
+                            Tambah Lantai
+                        </button>
+                    )}
+                </div>
+            </aside>
+        );
+    }
 
     return (
         <aside
             aria-label="Pilih lantai"
-            className="w-14 sm:w-44 flex flex-col bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-lg p-1.5 gap-1"
+            className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E4EAF2] bg-white flex flex-col min-h-0"
         >
-            <div className="px-1.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
-                Lantai
+            {/* Header rail desktop */}
+            <div className="hidden lg:flex items-center justify-between px-3.5 py-2.5 border-b border-[#EBF0F6] shrink-0">
+                <span className="text-[11px] font-semibold text-[#1B365D]/80 tracking-[0.01em]">
+                    Lantai Gedung
+                </span>
+                <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400">
+                    {sortedPlans.length} lt
+                </span>
             </div>
 
-            {sortedPlans.map((fp) => {
-                const isActive = activeFloor === fp.floor;
-                const floorUnits = units.filter((u) => u.floor === fp.floor);
-                const occupied = floorUnits.filter((u) => u.status === 'Aktif').length;
-                const pct = floorUnits.length ? Math.round((occupied / floorUnits.length) * 100) : 0;
+            {/* Strip horizontal di mobile/tablet (< lg) */}
+            <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar px-3 py-2">
+                {sortedPlans.map((fp) => {
+                    const isActive = activeFloor === fp.floor;
+                    const st = floorStats.get(fp.floor) || { total: 0, totalLeasable: 0, occupied: 0, pct: 0, matchCount: 0 };
+                    const basement = isBasementFloor(fp);
 
-                return (
-                    <button
-                        key={fp.id}
-                        type="button"
-                        onClick={() => setActiveFloor(fp.floor)}
-                        aria-current={isActive ? 'true' : undefined}
-                        aria-label={`Lantai ${fp.floor} — ${fp.name}, ${occupied} dari ${floorUnits.length} unit terisi`}
-                        className={`group w-full px-1.5 sm:px-2 py-2 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36] ${
-                            isActive
-                                ? 'bg-[#0F1E36] text-white'
-                                : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                    >
-                        <span className="flex items-center gap-2 sm:gap-2.5">
-                            <span
-                                className={`w-7 h-7 shrink-0 flex items-center justify-center rounded-md text-xs font-bold ${
+                    return (
+                        <button
+                            key={fp.id}
+                            type="button"
+                            onClick={() => setActiveFloor(fp.floor)}
+                            aria-current={isActive ? 'true' : undefined}
+                            className={`shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
+                                isActive
+                                    ? 'border-[#1B365D] bg-[#1B365D] text-white'
+                                    : basement
+                                        ? 'border-[#D8E1EC] bg-[#F7F9FC] text-slate-700 hover:border-[#9FB3CC]'
+                                        : 'border-[#D8E1EC] bg-white text-slate-700 hover:border-[#9FB3CC]'
+                            }`}
+                        >
+                            <span className="font-mono">{fp.floor}</span>
+                            <span className={`text-[11px] font-normal ${isActive ? 'text-white/80' : 'text-slate-500'}`}>
+                                {fp.name}
+                            </span>
+                            {hasFilter && st.matchCount > 0 && (
+                                <span
+                                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums leading-none ${
+                                        isActive ? 'bg-white/20 text-white' : 'bg-[#1B365D] text-white'
+                                    }`}
+                                >
+                                    {st.matchCount}
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* Stack vertikal presisi di desktop (>= lg) */}
+            <div className="hidden lg:flex flex-col flex-1 min-h-0 overflow-y-auto thin-scrollbar-light py-1.5">
+                {sortedPlans.map((fp, idx) => {
+                    const isActive = activeFloor === fp.floor;
+                    const st = floorStats.get(fp.floor) || { total: 0, totalLeasable: 0, occupied: 0, pct: 0, matchCount: 0 };
+                    const basement = isBasementFloor(fp);
+
+                    const subtitle = st.totalLeasable > 0
+                        ? `${st.occupied}/${st.totalLeasable} sewa`
+                        : st.total > 0
+                            ? `${st.total} non-sewa`
+                            : 'Belum ada unit';
+
+                    return (
+                        <div key={fp.id}>
+                            {idx === firstBasementIdx && (
+                                <div className="mx-3 my-1.5 flex items-center gap-2" aria-hidden="true">
+                                    <span className="h-px flex-1 bg-[#D8E1EC]" />
+                                    <span className="text-[10px] font-medium text-slate-400">
+                                        Bawah Tanah
+                                    </span>
+                                    <span className="h-px flex-1 bg-[#D8E1EC]" />
+                                </div>
+                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => setActiveFloor(fp.floor)}
+                                aria-current={isActive ? 'true' : undefined}
+                                aria-label={`Lantai ${fp.floor} — ${fp.name}, ${subtitle}`}
+                                className={`group relative w-full px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                     isActive
-                                        ? 'bg-white/15 text-white'
-                                        : 'bg-slate-100 text-slate-700 group-hover:bg-white'
+                                        ? 'bg-[#EEF3FA] text-[#1B365D] shadow-[inset_3px_0_0_0_#1B365D]'
+                                        : 'text-slate-700 hover:bg-[#F7F9FC]'
                                 }`}
                             >
-                                {fp.floor}
-                            </span>
-                            <span className="hidden sm:block min-w-0 flex-1">
-                                <span className={`block text-xs font-semibold truncate ${isActive ? 'text-white' : 'text-slate-800'}`}>
-                                    {fp.name}
-                                </span>
-                                <span className={`block text-[10px] tabular-nums ${isActive ? 'text-white/60' : 'text-slate-400'}`}>
-                                    {occupied}/{floorUnits.length} terisi
-                                </span>
-                            </span>
-                        </span>
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <span
+                                        className={`h-7 min-w-[30px] px-1.5 shrink-0 flex items-center justify-center rounded-md font-mono text-[11px] font-bold transition-colors ${
+                                            isActive
+                                                ? 'bg-[#1B365D] text-white'
+                                                : basement
+                                                    ? 'bg-slate-200/80 text-slate-700 group-hover:bg-slate-200'
+                                                    : 'bg-[#EEF3FA] text-[#1B365D] group-hover:bg-[#E2EBF6]'
+                                        }`}
+                                    >
+                                        {fp.floor}
+                                    </span>
 
-                        {/* Bar okupansi mini per lantai */}
-                        <span
-                            className={`mt-1.5 block h-1 w-full rounded-full ${isActive ? 'bg-white/15' : 'bg-slate-100'}`}
-                            aria-hidden="true"
-                        >
-                            <span
-                                className={`block h-full rounded-full ${isActive ? 'bg-emerald-300' : 'bg-emerald-500'}`}
-                                style={{ width: `${pct}%` }}
-                            />
-                        </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                            <span className={`text-xs truncate ${isActive ? 'font-semibold text-[#1B365D]' : 'font-medium text-slate-800'}`}>
+                                                {fp.name}
+                                            </span>
+                                            {hasFilter && st.matchCount > 0 ? (
+                                                <span
+                                                    title={`${st.matchCount} unit cocok di lantai ini`}
+                                                    className="shrink-0 rounded-full bg-[#1B365D] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums leading-none text-white"
+                                                >
+                                                    {st.matchCount}
+                                                </span>
+                                            ) : st.totalLeasable > 0 ? (
+                                                <span className={`shrink-0 font-mono text-[10px] tabular-nums ${isActive ? 'font-semibold text-[#1B365D]' : 'text-slate-400'}`}>
+                                                    {st.pct}%
+                                                </span>
+                                            ) : null}
+                                        </div>
+
+                                        <div className="mt-1 flex items-center gap-2">
+                                            <span className={`text-[10.5px] tabular-nums truncate ${isActive ? 'text-[#1B365D]/75' : 'text-slate-400'}`}>
+                                                {subtitle}
+                                            </span>
+                                        </div>
+
+                                        {st.totalLeasable > 0 && (
+                                            <span
+                                                className={`mt-1.5 block h-1 w-full overflow-hidden rounded-full ${
+                                                    isActive ? 'bg-[#1B365D]/15' : 'bg-slate-100'
+                                                }`}
+                                                aria-hidden="true"
+                                            >
+                                                <span
+                                                    className={`block h-full rounded-full transition-all duration-200 ${
+                                                        isActive ? 'bg-[#1B365D]' : 'bg-emerald-500'
+                                                    }`}
+                                                    style={{ width: `${st.pct}%` }}
+                                                />
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* Footer aksi cepat kelola lantai (desktop) */}
+            {canManageFloors && onOpenFloorManager && (
+                <div className="hidden lg:block border-t border-[#EBF0F6] p-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={onOpenFloorManager}
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                    >
+                        <IconLayers className="w-3.5 h-3.5" aria-hidden="true" />
+                        Kelola Lantai
                     </button>
-                );
-            })}
+                </div>
+            )}
         </aside>
     );
 }

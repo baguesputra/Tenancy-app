@@ -10,6 +10,7 @@ use App\Models\Unit;
 use App\Services\BranchScopeService;
 use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -31,9 +32,13 @@ class FloorPlanController extends Controller
         $floorPlans = FloorPlan::where('branch_id', $branchId)
             ->where('is_active', true)
             ->orderBy('floor_order')
+            ->orderBy('id')
             ->get();
 
-        $activeFloor = $request->floor ?? ($floorPlans->first()?->floor ?? 'GF');
+        $requestedFloor = $request->floor;
+        $activeFloor = ($requestedFloor && $floorPlans->contains('floor', $requestedFloor))
+            ? $requestedFloor
+            : ($floorPlans->firstWhere('floor', 'GF')?->floor ?? $floorPlans->first()?->floor ?? '');
 
         // Unit ID dengan LOO berjalan
         $looUnitIds = Loo::where('branch_id', $branchId)
@@ -55,7 +60,7 @@ class FloorPlanController extends Controller
             ->flip()
             ->toArray();
 
-        // Load units for all 5 floors (needed for 3D multi-floor building view & 2D quick switch)
+        // Muat seluruh unit aktif cabang untuk tampilan 3D gedung dinamis & perpindahan 2D cepat
         $allUnits = Unit::where('branch_id', $branchId)
             ->where('is_active', true)
             ->with([
@@ -121,6 +126,14 @@ class FloorPlanController extends Controller
         $internalUnits = $allUnits->where('status', 'Internal')->count();
         $commonUnits = $allUnits->where('status', 'Fasilitas')->count();
 
+        $registeredFloors = $floorPlans->pluck('floor')->map(fn ($f) => strtolower(trim((string) $f)))->all();
+        $missingUnitFloors = $allUnits
+            ->pluck('floor')
+            ->filter(fn ($f) => is_string($f) && trim($f) !== '')
+            ->unique()
+            ->filter(fn ($f) => ! in_array(strtolower(trim($f)), $registeredFloors, true))
+            ->values();
+
         return Inertia::render('FloorPlan/Index', [
             'branches' => $branches,
             'activeBranchId' => $branchId,
@@ -128,6 +141,7 @@ class FloorPlanController extends Controller
             'floorPlans' => $floorPlans,
             'activeFloor' => $activeFloor,
             'units' => $allUnits,
+            'missingUnitFloors' => $missingUnitFloors,
             'summary' => [
                 'total' => $totalUnits,
                 'occupied' => $occupiedUnits,
@@ -138,6 +152,136 @@ class FloorPlanController extends Controller
                 'common' => $commonUnits,
             ],
         ]);
+    }
+
+    public function storeFloor(Request $request)
+    {
+        $validated = $request->validate([
+            'branch_id' => 'required|exists:branches,id',
+            'floor' => 'required|string|max:20',
+            'name' => 'required|string|max:100',
+            'floor_order' => 'required|integer|min:-20|max:100',
+            'elevation_y' => 'nullable|numeric|min:-100|max:500',
+        ]);
+
+        $user = $request->user();
+        $branchId = (int) $validated['branch_id'];
+        abort_unless(
+            $branchId === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses untuk mengelola lantai cabang ini.'
+        );
+
+        $floorCode = trim($validated['floor']);
+        $exists = FloorPlan::where('branch_id', $branchId)
+            ->whereRaw('LOWER(floor) = ?', [strtolower($floorCode)])
+            ->exists();
+
+        if ($exists) {
+            return back()->withErrors([
+                'floor' => "Kode lantai \"{$floorCode}\" sudah terdaftar di cabang ini.",
+            ]);
+        }
+
+        $floorOrder = (int) $validated['floor_order'];
+        $elevationY = isset($validated['elevation_y']) && $validated['elevation_y'] !== ''
+            ? (float) $validated['elevation_y']
+            : ($floorOrder * 4.0);
+
+        FloorPlan::create([
+            'branch_id' => $branchId,
+            'floor' => $floorCode,
+            'name' => trim($validated['name']),
+            'floor_order' => $floorOrder,
+            'elevation_y' => $elevationY,
+            'image_width' => 1000,
+            'image_height' => 600,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', "Lantai {$floorCode} ({$validated['name']}) berhasil ditambahkan.");
+    }
+
+    public function updateFloor(Request $request, FloorPlan $floorPlan)
+    {
+        $user = $request->user();
+        abort_unless(
+            (int) $floorPlan->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses untuk mengubah lantai cabang ini.'
+        );
+
+        $validated = $request->validate([
+            'floor' => 'required|string|max:20',
+            'name' => 'required|string|max:100',
+            'floor_order' => 'required|integer|min:-20|max:100',
+            'elevation_y' => 'nullable|numeric|min:-100|max:500',
+        ]);
+
+        $floorCode = trim($validated['floor']);
+        $exists = FloorPlan::where('branch_id', $floorPlan->branch_id)
+            ->where('id', '!=', $floorPlan->id)
+            ->whereRaw('LOWER(floor) = ?', [strtolower($floorCode)])
+            ->exists();
+
+        if ($exists) {
+            return back()->withErrors([
+                'floor' => "Kode lantai \"{$floorCode}\" sudah digunakan lantai lain di cabang ini.",
+            ]);
+        }
+
+        $oldFloor = $floorPlan->floor;
+        $floorOrder = (int) $validated['floor_order'];
+        $elevationY = isset($validated['elevation_y']) && $validated['elevation_y'] !== ''
+            ? (float) $validated['elevation_y']
+            : ($floorOrder * 4.0);
+
+        DB::transaction(function () use ($floorPlan, $oldFloor, $floorCode, $validated, $floorOrder, $elevationY) {
+            $floorPlan->update([
+                'floor' => $floorCode,
+                'name' => trim($validated['name']),
+                'floor_order' => $floorOrder,
+                'elevation_y' => $elevationY,
+            ]);
+
+            if ($oldFloor !== $floorCode) {
+                Unit::where('branch_id', $floorPlan->branch_id)
+                    ->where('floor', $oldFloor)
+                    ->update(['floor' => $floorCode]);
+            }
+        });
+
+        return back()->with('success', "Lantai {$floorCode} berhasil diperbarui.");
+    }
+
+    public function destroyFloor(Request $request, FloorPlan $floorPlan)
+    {
+        $user = $request->user();
+        abort_unless(
+            (int) $floorPlan->branch_id === (int) $user->branch_id || $user->canViewAllBranches(),
+            403,
+            'Anda tidak memiliki akses untuk menghapus lantai cabang ini.'
+        );
+
+        $unitCount = Unit::where('branch_id', $floorPlan->branch_id)
+            ->where('floor', $floorPlan->floor)
+            ->where('is_active', true)
+            ->count();
+
+        if ($unitCount > 0) {
+            return back()->withErrors([
+                'floor' => "Lantai {$floorPlan->floor} masih memiliki {$unitCount} unit aktif. Pindahkan atau nonaktifkan unit terlebih dahulu.",
+            ]);
+        }
+
+        if ($floorPlan->image_path && Storage::disk('public')->exists($floorPlan->image_path)) {
+            Storage::disk('public')->delete($floorPlan->image_path);
+        }
+
+        $code = $floorPlan->floor;
+        $floorPlan->delete();
+
+        return back()->with('success', "Lantai {$code} berhasil dihapus.");
     }
 
     public function editor(Request $request, $floor = null)
@@ -154,9 +298,13 @@ class FloorPlanController extends Controller
         $floorPlans = FloorPlan::where('branch_id', $branchId)
             ->where('is_active', true)
             ->orderBy('floor_order')
+            ->orderBy('id')
             ->get();
 
-        $activeFloor = $floor ?? ($request->floor ?? ($floorPlans->first()?->floor ?? 'GF'));
+        $requestedFloor = $floor ?? $request->floor;
+        $activeFloor = ($requestedFloor && $floorPlans->contains('floor', $requestedFloor))
+            ? $requestedFloor
+            : ($floorPlans->firstWhere('floor', 'GF')?->floor ?? $floorPlans->first()?->floor ?? '');
         $currentPlan = $floorPlans->firstWhere('floor', $activeFloor);
 
         $units = Unit::where('branch_id', $branchId)
