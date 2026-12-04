@@ -540,6 +540,10 @@ class LooController extends Controller
             abort(422, 'Form Pengukuran Ulang sudah disubmit dan bersifat final sehingga tidak dapat diubah kembali.');
         }
 
+        if ($key === 'legalitas' && $current?->is_submitted) {
+            abort(422, 'Section Legalitas sudah disubmit dan bersifat final sehingga tidak dapat diubah kembali.');
+        }
+
         if ($key === 'biaya_termin' && $request->boolean('submit') && $this->progress->needsPriceAdjustment($loo)) {
             abort(422, 'LOO sedang menunggu konfirmasi Penyesuaian Harga. Gunakan tombol Simpan & Konfirmasi Penyesuaian Harga.');
         }

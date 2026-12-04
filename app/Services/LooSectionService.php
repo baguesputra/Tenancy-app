@@ -377,6 +377,14 @@ class LooSectionService
             return $input[$name]->store("loos/{$loo->id}/sections", 'public');
         }
 
+        if (filter_var($input["{$name}_remove"] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            if ($current) {
+                Storage::disk('public')->delete($current);
+            }
+
+            return null;
+        }
+
         return $current;
     }
 

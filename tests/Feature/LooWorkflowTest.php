@@ -149,7 +149,7 @@ class LooWorkflowTest extends TestCase
     public function test_tiap_simpanan_draft_dan_submit_tercatat_di_riwayat(): void
     {
         $loo = $this->makeLoo();
-        $this->submitDivisions($loo);
+        $this->seedSubmitted($loo, 'biaya_termin');
         $legal = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit']);
 
         // Dua draft lalu satu submit pada section yang sama.
@@ -157,6 +157,8 @@ class LooWorkflowTest extends TestCase
             $this->actingAs($legal)
                 ->post("/loos/{$loo->id}/sections/legalitas", [
                     'entity_name' => 'PT A',
+                    'pic_legal_name' => 'Siti',
+                    'pic_legal_phone' => '08111',
                     ...($submit ? ['submit' => '1'] : []),
                 ])
                 ->assertRedirect();
@@ -1557,6 +1559,93 @@ class LooWorkflowTest extends TestCase
         $this->actingAs($tenantStaff)
             ->get("/loos/{$loo->id}/sections/legalitas/file?path=".urlencode($ktpPath))
             ->assertNotFound();
+    }
+
+    public function test_legalitas_draft_can_replace_and_delete_uploaded_files(): void
+    {
+        Storage::fake('public');
+
+        $loo = $this->makeLoo();
+        $legal = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit']);
+
+        $this->actingAs($legal)
+            ->post("/loos/{$loo->id}/sections/legalitas", [
+                'entity_name' => 'PT Legal Awal',
+                'pic_legal_name' => 'Siti',
+                'pic_legal_phone' => '08111',
+                'npwp' => UploadedFile::fake()->create('npwp-1.pdf', 10, 'application/pdf'),
+                'nib' => UploadedFile::fake()->create('nib-1.jpg', 10, 'image/jpeg'),
+                'submit' => '0',
+            ])
+            ->assertRedirect();
+
+        $section = $loo->sections()->where('section_key', 'legalitas')->firstOrFail();
+        $oldNpwp = $section->data['npwp'];
+        $oldNib = $section->data['nib'];
+        $this->assertFalse((bool) $section->is_submitted);
+        Storage::disk('public')->assertExists($oldNpwp);
+        Storage::disk('public')->assertExists($oldNib);
+
+        // Simpan draft kedua: ganti NIB dengan file baru & hapus NPWP.
+        $this->actingAs($legal)
+            ->post("/loos/{$loo->id}/sections/legalitas", [
+                'entity_name' => 'PT Legal Awal',
+                'pic_legal_name' => 'Siti',
+                'pic_legal_phone' => '08111',
+                'npwp_remove' => '1',
+                'nib' => UploadedFile::fake()->create('nib-2.pdf', 10, 'application/pdf'),
+                'submit' => '0',
+            ])
+            ->assertRedirect();
+
+        $updatedData = $section->fresh()->data;
+        $this->assertNull($updatedData['npwp']);
+        $this->assertNotNull($updatedData['nib']);
+        $this->assertNotSame($oldNib, $updatedData['nib']);
+        Storage::disk('public')->assertMissing($oldNpwp);
+        Storage::disk('public')->assertMissing($oldNib);
+        Storage::disk('public')->assertExists($updatedData['nib']);
+    }
+
+    public function test_legalitas_is_locked_after_submit_while_files_remain_previewable(): void
+    {
+        Storage::fake('public');
+
+        $loo = $this->makeLoo();
+        $legal = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit']);
+
+        $this->actingAs($legal)
+            ->post("/loos/{$loo->id}/sections/legalitas", [
+                'entity_name' => 'PT Legal Final',
+                'pic_legal_name' => 'Budi',
+                'pic_legal_phone' => '08222',
+                'npwp' => UploadedFile::fake()->create('npwp-final.pdf', 10, 'application/pdf'),
+                'submit' => '1',
+            ])
+            ->assertRedirect();
+
+        $section = $loo->sections()->where('section_key', 'legalitas')->firstOrFail();
+        $this->assertTrue((bool) $section->is_submitted);
+        $storedNpwp = $section->data['npwp'];
+
+        // Setelah submit, simpan draft, ganti/hapus file, atau submit ulang ditolak 422.
+        $this->actingAs($legal)
+            ->post("/loos/{$loo->id}/sections/legalitas", [
+                'entity_name' => 'PT Coba Ubah',
+                'pic_legal_name' => 'Budi',
+                'pic_legal_phone' => '08222',
+                'npwp_remove' => '1',
+                'submit' => '0',
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame('PT Legal Final', $section->fresh()->data['entity_name']);
+        $this->assertSame($storedNpwp, $section->fresh()->data['npwp']);
+
+        // Dokumen yang sudah diunggah tetap bisa dipratinjau.
+        $this->actingAs($legal)
+            ->get("/loos/{$loo->id}/sections/legalitas/file?path=".urlencode($storedNpwp))
+            ->assertOk();
     }
 
     private function userOnBranch(string $roleName, int $branchId, array $permissions): User

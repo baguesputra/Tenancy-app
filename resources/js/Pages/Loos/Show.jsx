@@ -2,12 +2,13 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
-import { IconChevronDown, IconCheck, IconFileText } from '@/Components/Icons';
+import { IconChevronDown, IconCheck, IconFileText, IconLock } from '@/Components/Icons';
 import LooAccountingForm from '@/Components/Loo/LooAccountingForm';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
 import LooStatusCard from '@/Components/Loo/LooStatusCard';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import Modal from '@/Components/Modal';
+import useCan from '@/hooks/useCan';
 import { formatDateTimeShortID } from '@/utils/format';
 import { LOO_STATUS_COLORS } from '@/Constants/looMeta';
 
@@ -167,6 +168,7 @@ export default function Show({
     unitGroupName = null,
 }) {
     const { url } = usePage();
+    const { can } = useCan();
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState(null);
     const [docsOpen, setDocsOpen] = useState(false);
@@ -503,43 +505,100 @@ export default function Show({
 
                             {current && (
                                 <div className="mt-4">
-                                    {current.editable && !terminal ? (
-                                        current.key === 'biaya_termin' ? (
-                                            <LooAccountingForm
-                                                looId={loo.id}
-                                                section={current.row}
-                                                priceAdjustment={priceAdjustment}
-                                                submitting={submitting}
-                                                onSubmit={submitSection('biaya_termin')}
-                                                onConfirmPriceAdjustment={confirmPriceAdjustment}
-                                            />
-                                        ) : (
-                                            <LooSectionForm
-                                                looId={loo.id}
-                                                sectionKey={current.key}
-                                                config={current.cfg}
-                                                section={current.row}
-                                                options={options}
-                                                submitting={submitting}
-                                                onSubmit={submitSection(current.key)}
-                                            />
-                                        )
-                                    ) : readOnlySections[current.key] ? (
-                                        <LooSectionForm
-                                            looId={loo.id}
-                                            sectionKey={current.key}
-                                            config={current.cfg}
-                                            section={current.row}
-                                            options={options}
-                                            previewFields={readOnlySections[current.key]}
-                                        />
-                                    ) : (
-                                        <p className="text-sm text-gray-500 py-4 text-center">
-                                            {terminal
-                                                ? 'LOO sudah selesai atau dibatalkan.'
-                                                : 'Anda tidak memiliki izin mengisi form divisi ini.'}
-                                        </p>
-                                    )}
+                                    {(() => {
+                                        const isLegalSubmitted = current.key === 'legalitas' && Boolean(current.row?.is_submitted);
+                                        const canViewLockedLegal = current.key === 'legalitas'
+                                            && !readOnlySections[current.key]
+                                            && (current.editable || (can('loos.legal_edit') && Boolean(current.row)));
+
+                                        if (current.editable && !terminal) {
+                                            if (current.key === 'biaya_termin') {
+                                                return (
+                                                    <LooAccountingForm
+                                                        looId={loo.id}
+                                                        section={current.row}
+                                                        priceAdjustment={priceAdjustment}
+                                                        submitting={submitting}
+                                                        onSubmit={submitSection('biaya_termin')}
+                                                        onConfirmPriceAdjustment={confirmPriceAdjustment}
+                                                    />
+                                                );
+                                            }
+                                            if (isLegalSubmitted) {
+                                                return (
+                                                    <div className="space-y-4">
+                                                        <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center gap-2.5">
+                                                            <IconLock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                                            <span>
+                                                                <strong>Section Legalitas sudah disubmit dan dikunci (final).</strong> Seluruh data dan dokumen hanya dapat dilihat atau dipratinjau.
+                                                            </span>
+                                                        </div>
+                                                        <LooSectionForm
+                                                            looId={loo.id}
+                                                            sectionKey={current.key}
+                                                            config={current.cfg}
+                                                            section={current.row}
+                                                            options={options}
+                                                            readOnly
+                                                        />
+                                                    </div>
+                                                );
+                                            }
+                                            return (
+                                                <LooSectionForm
+                                                    looId={loo.id}
+                                                    sectionKey={current.key}
+                                                    config={current.cfg}
+                                                    section={current.row}
+                                                    options={options}
+                                                    submitting={submitting}
+                                                    onSubmit={submitSection(current.key)}
+                                                />
+                                            );
+                                        }
+
+                                        if (readOnlySections[current.key]) {
+                                            return (
+                                                <LooSectionForm
+                                                    looId={loo.id}
+                                                    sectionKey={current.key}
+                                                    config={current.cfg}
+                                                    section={current.row}
+                                                    options={options}
+                                                    previewFields={readOnlySections[current.key]}
+                                                />
+                                            );
+                                        }
+
+                                        if (terminal && canViewLockedLegal) {
+                                            return (
+                                                <div className="space-y-4">
+                                                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center gap-2.5">
+                                                        <IconLock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                                        <span>
+                                                            LOO sudah selesai atau dibatalkan. Data dan dokumen Legalitas hanya dapat dilihat atau dipratinjau.
+                                                        </span>
+                                                    </div>
+                                                    <LooSectionForm
+                                                        looId={loo.id}
+                                                        sectionKey={current.key}
+                                                        config={current.cfg}
+                                                        section={current.row}
+                                                        options={options}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            );
+                                        }
+
+                                        return (
+                                            <p className="text-sm text-gray-500 py-4 text-center">
+                                                {terminal
+                                                    ? 'LOO sudah selesai atau dibatalkan.'
+                                                    : 'Anda tidak memiliki izin mengisi form divisi ini.'}
+                                            </p>
+                                        );
+                                    })()}
                                 </div>
                             )}
                         </div>

@@ -36,10 +36,13 @@ export default function FileInput({
     loading = false,
     accept,
     maxSize,
-    file = null,
+    file = undefined,
     currentFile = null,
     onClear = null,
     onPreview = null,
+    readOnly = false,
+    canDeleteCurrent = false,
+    replaceLabel = 'Ganti',
     label,
     hint,
     compact = false,
@@ -51,7 +54,8 @@ export default function FileInput({
     const [picked, setPicked] = useState([]);
     const [dragging, setDragging] = useState(false);
 
-    const selected = file ? [file] : picked;
+    const isControlled = file !== undefined;
+    const selected = isControlled ? (file ? [file] : []) : picked;
     const hasSelected = selected.length > 0;
     const displayName = hasSelected ? selected[0].name : (currentFile?.name ?? '');
     const size = hasSelected ? selected[0].size : (currentFile?.size ?? null);
@@ -71,7 +75,9 @@ export default function FileInput({
     const pick = () => inputRef.current?.click();
 
     const handleChange = (e) => {
-        setPicked(Array.from(e.target.files ?? []));
+        const nextFiles = Array.from(e.target.files ?? []);
+        if (nextFiles.length === 0) return;
+        setPicked(nextFiles);
         props.onChange?.(e);
     };
 
@@ -122,7 +128,38 @@ export default function FileInput({
                 <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>
             )}
 
-            {hasSelected || currentFile ? (
+            {readOnly ? (
+                hasSelected || currentFile ? (
+                    <div className="flex items-center gap-3 rounded-lg border border-[#E2E5EA] bg-slate-50/70 p-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36]/5 text-[#0F1E36]">
+                            <FileIcon kind={kind} />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            {onPreview ? (
+                                <button type="button" onClick={onPreview} aria-label={`Pratinjau ${displayName}`} className="block max-w-full truncate text-left text-sm font-medium text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]">
+                                    {displayName}
+                                </button>
+                            ) : (
+                                <p className="truncate text-sm font-medium text-gray-900">{displayName}</p>
+                            )}
+                            <p className="truncate text-xs text-gray-500">Dokumen tersimpan</p>
+                        </div>
+                        {onPreview && (
+                            <button
+                                type="button"
+                                onClick={onPreview}
+                                className={`${iconButton} border border-[#D8E1EC] bg-white text-[#1B365D] hover:bg-slate-50`}
+                            >
+                                Preview
+                            </button>
+                        )}
+                    </div>
+                ) : (
+                    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-400">
+                        Tidak ada dokumen yang diunggah.
+                    </div>
+                )
+            ) : hasSelected || currentFile ? (
                 <div className="flex items-center gap-3 rounded-lg border border-[#E2E5EA] bg-white p-3">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36]/5 text-[#0F1E36]">
                         {hasSelected && multiple ? <UploadIcon className="h-4 w-4" /> : <FileIcon kind={kind} />}
@@ -144,6 +181,15 @@ export default function FileInput({
                         </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
+                        {onPreview && (
+                            <button
+                                type="button"
+                                onClick={onPreview}
+                                className={`${iconButton} border border-[#D8E1EC] bg-white text-[#1B365D] hover:bg-slate-50`}
+                            >
+                                Preview
+                            </button>
+                        )}
                         {hasSelected ? (
                             <>
                                 <button
@@ -168,8 +214,17 @@ export default function FileInput({
                                     onClick={pick}
                                     className={`${iconButton} text-[#0F1E36] hover:bg-[#0F1E36]/10`}
                                 >
-                                    Ganti
+                                    {replaceLabel}
                                 </button>
+                                {canDeleteCurrent && (
+                                    <button
+                                        type="button"
+                                        onClick={handleClear}
+                                        className={`${iconButton} text-red-600 hover:bg-red-50`}
+                                    >
+                                        Hapus
+                                    </button>
+                                )}
                             </>
                         )}
                     </div>

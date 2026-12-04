@@ -61,7 +61,21 @@ function fetchUnitOptions(looId) {
     };
 }
 
-function Field({ field, value, error, onChange, options, looId, sectionKey }) {
+function Field({
+    field,
+    value,
+    error,
+    onChange,
+    options,
+    looId,
+    sectionKey,
+    readOnly = false,
+    savedFilePath = null,
+    fileRemoved = false,
+    onSelectFile = null,
+    onRemoveFile = null,
+    onUndoRemoveFile = null,
+}) {
     const common = { error };
     const sourceOptions = field.source ? (options?.[field.source] ?? []) : null;
 
@@ -167,9 +181,23 @@ function Field({ field, value, error, onChange, options, looId, sectionKey }) {
         case 'checklist_table':
             return <ChecklistTable field={field} value={value} onChange={onChange} />;
         case 'file':
-            return <FileField field={field} value={value} onChange={onChange} looId={looId} sectionKey={sectionKey} />;
+            return (
+                <FileField
+                    field={field}
+                    value={value}
+                    savedPath={savedFilePath}
+                    removed={fileRemoved}
+                    readOnly={readOnly}
+                    onSelectFile={onSelectFile}
+                    onRemoveFile={onRemoveFile}
+                    onUndoRemoveFile={onUndoRemoveFile}
+                    onChange={onChange}
+                    looId={looId}
+                    sectionKey={sectionKey}
+                />
+            );
         case 'file_multiple':
-            return <FileMultipleField field={field} value={value} onChange={onChange} looId={looId} sectionKey={sectionKey} />;
+            return <FileMultipleField field={field} value={value} onChange={onChange} looId={looId} sectionKey={sectionKey} readOnly={readOnly} />;
         default:
             return <TextInput {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
     }
@@ -183,21 +211,58 @@ function sectionFileUrl(looId, sectionKey, path) {
     return `/loos/${looId}/sections/${sectionKey}/file?path=${encodeURIComponent(path)}`;
 }
 
-function FileField({ field, value, onChange, looId, sectionKey }) {
+function FileField({
+    field,
+    value,
+    savedPath = null,
+    removed = false,
+    readOnly = false,
+    onSelectFile = null,
+    onRemoveFile = null,
+    onUndoRemoveFile = null,
+    onChange,
+    looId,
+    sectionKey,
+}) {
     const [preview, setPreview] = useState(null);
-    const [stored] = useState(() => typeof value === 'string' && value !== '' ? value : null);
     const selected = value instanceof File ? value : null;
+    const stored = !removed
+        ? (typeof savedPath === 'string' && savedPath !== ''
+            ? savedPath
+            : (typeof value === 'string' && value !== '' ? value : null))
+        : null;
     const name = selected?.name ?? stored?.split('/').pop() ?? '';
-    const openPreview = () => {
-        if (selected) {
-            setPreview({ url: URL.createObjectURL(selected), label: selected.name, type: filePreviewType(selected.name), temporary: true });
-        } else if (stored) {
-            setPreview({ url: sectionFileUrl(looId, sectionKey, stored), label: name, type: filePreviewType(stored) });
-        }
-    };
+
     const closePreview = () => {
         if (preview?.temporary) URL.revokeObjectURL(preview.url);
         setPreview(null);
+    };
+
+    useEffect(() => {
+        return () => {
+            if (preview?.temporary) URL.revokeObjectURL(preview.url);
+        };
+    }, [preview]);
+
+    const openPreview = () => {
+        if (preview?.temporary) URL.revokeObjectURL(preview.url);
+        if (selected) {
+            setPreview({ url: URL.createObjectURL(selected), label: selected.name, type: filePreviewType(selected.name), temporary: true });
+        } else if (stored && looId && sectionKey) {
+            setPreview({ url: sectionFileUrl(looId, sectionKey, stored), label: name, type: filePreviewType(stored), temporary: false });
+        }
+    };
+
+    const handleFileChange = (e) => {
+        const nextFile = e.target.files?.[0];
+        if (!nextFile) return;
+        if (onSelectFile) onSelectFile(nextFile);
+        else onChange?.(nextFile);
+    };
+
+    const handleClear = () => {
+        if (onRemoveFile) onRemoveFile();
+        else onChange?.(null);
     };
 
     return (
@@ -208,14 +273,34 @@ function FileField({ field, value, onChange, looId, sectionKey }) {
                 maxSize={(field.max_kb ?? 0) * 1024}
                 file={selected}
                 currentFile={stored ? { name: stored.split('/').pop(), type: filePreviewType(stored) } : null}
-                onPreview={selected || stored ? openPreview : null}
-                onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+                onPreview={selected || (stored && looId && sectionKey) ? openPreview : null}
+                readOnly={readOnly}
+                canDeleteCurrent={!readOnly && Boolean(stored)}
+                replaceLabel="Pilih ulang"
+                onClear={handleClear}
+                onChange={handleFileChange}
             />
+            {!readOnly && removed && savedPath && !selected && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/75 px-3 py-1.5 text-xs text-amber-900">
+                    <span className="truncate">
+                        File <strong>{savedPath.split('/').pop()}</strong> akan dihapus saat Simpan Draft.
+                    </span>
+                    {onUndoRemoveFile && (
+                        <button
+                            type="button"
+                            onClick={onUndoRemoveFile}
+                            className="shrink-0 font-semibold text-[#1B365D] hover:underline"
+                        >
+                            Batal hapus
+                        </button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }
 
-function FileMultipleField({ field, value, onChange, looId, sectionKey }) {
+function FileMultipleField({ field, value, onChange, looId, sectionKey, readOnly = false }) {
     const [previews, setPreviews] = useState(value ?? []);
     const [preview, setPreview] = useState(null);
     const storedPreviews = previews.filter((path) => typeof path === 'string');
@@ -224,24 +309,32 @@ function FileMultipleField({ field, value, onChange, looId, sectionKey }) {
 
     return (
         <div className="space-y-2">
-            {storedPreviews.length > 0 && (
+            {storedPreviews.length > 0 ? (
                 <ul className="space-y-1">
                     {storedPreviews.map((p) => (
                         <li key={p} className="flex items-center justify-between gap-2 text-xs">
                             <button type="button" onClick={() => setPreview(p)} className="min-w-0 truncate text-left text-[#0F1E36] underline">{p.split('/').pop()}</button>
-                            <button type="button" className="text-red-500 shrink-0" onClick={() => onChange(previews.filter((item) => item !== p))}>Hapus</button>
+                            {!readOnly && (
+                                <button type="button" className="text-red-500 shrink-0" onClick={() => onChange(previews.filter((item) => item !== p))}>Hapus</button>
+                            )}
                         </li>
                     ))}
                 </ul>
-            )}
+            ) : readOnly ? (
+                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-400">
+                    Tidak ada dokumen yang diunggah.
+                </div>
+            ) : null}
             {preview && (
                 <FilePreviewModal open onClose={() => setPreview(null)} label={preview.split('/').pop()} url={sectionFileUrl(looId, sectionKey, preview)} type={filePreviewType(preview)} />
             )}
-            <FileInput
-                multiple
-                accept={field.accept}
-                onChange={(e) => onChange([...storedPreviews, ...Array.from(e.target.files ?? [])])}
-            />
+            {!readOnly && (
+                <FileInput
+                    multiple
+                    accept={field.accept}
+                    onChange={(e) => onChange([...storedPreviews, ...Array.from(e.target.files ?? [])])}
+                />
+            )}
         </div>
     );
 }
@@ -974,7 +1067,7 @@ export default function LooSectionForm({
     useEffect(() => {
         setData(buildInitialData(section?.data ?? {}));
         setFiles({});
-    }, [section?.id, section?.filled_at, section?.data]);
+    }, [section?.id, section?.filled_at, section?.submitted_at, section?.data]);
 
     const patchData = (patch) => setData((prev) => ({ ...prev, ...patch }));
 
@@ -1008,9 +1101,49 @@ export default function LooSectionForm({
 
     const setValue = (name, value) => {
         setData((prev) => ({ ...prev, [name]: value }));
-        if (value instanceof File || Array.isArray(value) && value[0] instanceof File) {
+        if (value instanceof File || (Array.isArray(value) && value.some((v) => v instanceof File))) {
             setFiles((prev) => ({ ...prev, [name]: value }));
+        } else if (value === null || value === undefined) {
+            setFiles((prev) => {
+                if (!(name in prev)) return prev;
+                const next = { ...prev };
+                delete next[name];
+                return next;
+            });
         }
+    };
+
+    const selectSingleFile = (name, nextFile) => {
+        setData((prev) => {
+            const next = { ...prev, [name]: nextFile };
+            delete next[`${name}_remove`];
+            return next;
+        });
+        setFiles((prev) => ({ ...prev, [name]: nextFile }));
+    };
+
+    const removeSingleFile = (name) => {
+        setFiles((prev) => {
+            if (!(name in prev)) return prev;
+            const next = { ...prev };
+            delete next[name];
+            return next;
+        });
+        const hasPersisted = typeof initial[name] === 'string' && initial[name] !== '';
+        setData((prev) => {
+            const next = { ...prev, [name]: null };
+            if (hasPersisted) next[`${name}_remove`] = '1';
+            else delete next[`${name}_remove`];
+            return next;
+        });
+    };
+
+    const undoRemoveSingleFile = (name) => {
+        setData((prev) => {
+            const next = { ...prev, [name]: initial[name] ?? null };
+            delete next[`${name}_remove`];
+            return next;
+        });
     };
 
     // Pilih area gabungan → unit anggota otomatis terisi dan dikunci.
@@ -1162,11 +1295,18 @@ export default function LooSectionForm({
                         );
                     }
 
+                    const isFileField = field.type === 'file' || field.type === 'file_multiple';
+                    const isInteractiveReadOnly = isChecklistTable || isFileField;
+                    const savedFilePath = typeof initial[field.name] === 'string' && initial[field.name] !== ''
+                        ? initial[field.name]
+                        : null;
+                    const fileRemoved = data[`${field.name}_remove`] === '1';
+
                     return (
                         <div
                             key={field.name}
-                            inert={isChecklistTable ? undefined : locked}
-                            className={`${spanClass(field)} ${!isChecklistTable && locked ? 'opacity-70' : ''}`}
+                            inert={isInteractiveReadOnly ? undefined : locked}
+                            className={`${spanClass(field)} ${!isInteractiveReadOnly && locked ? 'opacity-70' : ''}`}
                         >
                             <FormField
                                 label={field.label}
@@ -1194,7 +1334,20 @@ export default function LooSectionForm({
                                         onGmAcknowledge={onGmAcknowledge}
                                     />
                                 ) : (
-                                    <Field field={field} value={data[field.name]} onChange={changeField(field)} options={options} looId={looId} sectionKey={sectionKey} />
+                                    <Field
+                                        field={field}
+                                        value={data[field.name]}
+                                        onChange={changeField(field)}
+                                        options={options}
+                                        looId={looId}
+                                        sectionKey={sectionKey}
+                                        readOnly={locked}
+                                        savedFilePath={savedFilePath}
+                                        fileRemoved={fileRemoved}
+                                        onSelectFile={(f) => selectSingleFile(field.name, f)}
+                                        onRemoveFile={() => removeSingleFile(field.name)}
+                                        onUndoRemoveFile={() => undoRemoveSingleFile(field.name)}
+                                    />
                                 )}
                             </FormField>
                         </div>
