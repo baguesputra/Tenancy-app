@@ -75,14 +75,14 @@ class NavBadgeService
             $permitIds = $pendingApprovals->pluck('approvable_id')->unique()->values();
             $validPermits = $this->permitVisibility->applyView(
                 PermitRequest::whereIn('id', $permitIds)
-                    ->whereNotIn('status', ['rejected', 'cancelled']),
+                    ->whereNotIn('status', ['rejected', 'cancelled', 'expired', 'closed']),
                 $user
-            )->get(['id', 'branch_id'])->keyBy('id');
+            )->get(['id', 'branch_id', 'work_end_date', 'work_end_time'])->keyBy('id');
 
             $branchScoped = ! $user->canViewAllBranches();
             $candidateApprovals = $pendingApprovals->filter(function (Approval $approval) use ($validPermits, $user, $branchScoped) {
                 $permit = $validPermits->get($approval->approvable_id);
-                if (! $permit) {
+                if (! $permit || $permit->is_expired) {
                     return false;
                 }
                 if ($approval->step_key === 'branch_manager' && $branchScoped && (int) $user->branch_id !== (int) $permit->branch_id) {
@@ -111,7 +111,9 @@ class NavBadgeService
         return $this->permitVisibility->applyView(
             PermitRequest::where('status', 'pending'),
             $user
-        )->count();
+        )->get(['id', 'work_end_date', 'work_end_time'])
+            ->reject(fn (PermitRequest $permit) => $permit->is_expired)
+            ->count();
     }
 
     private function countLoos(User $user): int

@@ -17,4 +17,6 @@ export const PERMIT_STATUS_META = {
     completed: { label: 'Selesai', color: 'green' },
     rejected: { label: 'Ditolak', color: 'red' },
     cancelled: { label: 'Dibatalkan', color: 'red' },
+    expired: { label: 'Kedaluwarsa', color: 'gray' },
+    closed: { label: 'Ditutup', color: 'slate' },
 };

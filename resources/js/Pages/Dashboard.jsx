@@ -53,6 +53,8 @@ const statusConfig = {
     active: { label: 'Aktif', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
     rejected: { label: 'Ditolak', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
     cancelled: { label: 'Dibatalkan', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    expired: { label: 'Kedaluwarsa', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    closed: { label: 'Ditutup', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
     draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
     ended: { label: 'Berakhir', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
     terminated: { label: 'Diakhiri', cls: 'bg-rose-50 text-rose-800 border-rose-200' },

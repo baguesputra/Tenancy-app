@@ -14,6 +14,7 @@ use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\DashboardCalendarService;
+use App\Services\PermitRequestService;
 use App\Services\PermitRequestVisibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -32,6 +33,7 @@ class DashboardController extends Controller
     public function __construct(
         private PermitRequestVisibilityService $permitVisibility,
         private DashboardCalendarService $calendarService,
+        private PermitRequestService $permitService,
     ) {}
 
     public function index(Request $request)
@@ -54,12 +56,23 @@ class DashboardController extends Controller
 
         // Memoisasi per-request agar lazy props `stats`, `actionNeeded`, & `actionCounts`
         // memanggil `buildActionQueue` paling banyak 1x saat full load, dan 0x saat partial calendar.
+        $overdueSynced = false;
+        $syncOverdue = function () use (&$overdueSynced, $effectiveBranchId) {
+            if (! $overdueSynced) {
+                $overdueSynced = true;
+                $this->permitService->expireOverdue($effectiveBranchId);
+            }
+        };
+
         $actionQueueCache = null;
-        $getActionQueue = function () use (&$actionQueueCache, $user, $branchScoped, $effectiveBranchId) {
+        $getActionQueue = function () use (&$actionQueueCache, $user, $branchScoped, $effectiveBranchId, $syncOverdue) {
+            $syncOverdue();
+
             return $actionQueueCache ??= $this->buildActionQueue($user, $branchScoped, $effectiveBranchId);
         };
 
-        $getStats = function () use ($user, $branchScoped, $effectiveBranchId, $canViewSidak, $getActionQueue) {
+        $getStats = function () use ($user, $branchScoped, $effectiveBranchId, $canViewSidak, $getActionQueue, $syncOverdue) {
+            $syncOverdue();
             $statsKey = implode('.', [
                 'dashboard.stats.v2',
                 $branchScoped ? 'b'.$effectiveBranchId : 'all',
@@ -367,7 +380,7 @@ class DashboardController extends Controller
 
             $validPermits = $this->permitVisibility->applyView(
                 PermitRequest::whereIn('id', $permitIds)
-                    ->whereNotIn('status', ['rejected', 'cancelled'])
+                    ->whereNotIn('status', ['rejected', 'cancelled', 'expired', 'closed'])
                     ->when($branchScoped, fn ($q) => $q->where('branch_id', $effectiveBranchId)),
                 $user
             )->get()->keyBy('id');
@@ -382,7 +395,7 @@ class DashboardController extends Controller
                 $canApproveTenantManager,
             ) {
                 $permit = $validPermits->get($a->approvable_id);
-                if (! $permit) {
+                if (! $permit || $permit->is_expired) {
                     return false;
                 }
 

@@ -17,6 +17,7 @@ class PermitRequest extends Model
 
     protected $fillable = [
         'id', 'permit_number', 'activity_types', 'request_date',
+        'parent_permit_id', 'root_permit_id', 'extension_number', 'extension_note',
         'tenant_id', 'branch_id', 'store_name_snapshot', 'floor_snapshot', 'block_snapshot', 'unit_number_snapshot',
         'pic_name', 'pic_phone',
         'is_external', 'contractor_company', 'contractor_pic', 'contractor_address', 'contractor_phone',
@@ -25,7 +26,7 @@ class PermitRequest extends Model
         'event_name', 'event_area',
         'vehicle_plate', 'vehicle_type', 'applicant_name', 'applicant_position',
         'requested_by_type', 'requested_by_id',
-        'status',
+        'status', 'expired_at', 'closed_by', 'closed_at', 'closed_reason',
         'barcode_token',
         'is_flagged',
         'customer_form_data',
@@ -44,6 +45,9 @@ class PermitRequest extends Model
             'work_end_date' => 'date',
             'work_start_time' => 'datetime:H:i',
             'work_end_time' => 'datetime:H:i',
+            'extension_number' => 'integer',
+            'expired_at' => 'datetime',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -143,15 +147,93 @@ class PermitRequest extends Model
         return $this->belongsTo(Branch::class);
     }
 
+    public function parentPermit()
+    {
+        return $this->belongsTo(self::class, 'parent_permit_id');
+    }
+
+    public function rootPermit()
+    {
+        return $this->belongsTo(self::class, 'root_permit_id');
+    }
+
+    public function childExtensions()
+    {
+        return $this->hasMany(self::class, 'parent_permit_id')->orderBy('extension_number');
+    }
+
+    public function closedBy()
+    {
+        return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    public function isExtendableType(): bool
+    {
+        $types = $this->activity_types ?? [];
+        if ($types === []) {
+            return false;
+        }
+
+        return empty(array_intersect(
+            ['event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'],
+            $types
+        ));
+    }
+
+    public function isAwaitingSecurityOnly(): bool
+    {
+        if ($this->status !== 'pending') {
+            return false;
+        }
+
+        $approvals = $this->relationLoaded('approvals')
+            ? $this->approvals->sortBy('order')->values()
+            : $this->approvals()->orderBy('order')->get();
+
+        if ($approvals->contains(fn ($a) => $a->status === 'rejected')) {
+            return false;
+        }
+
+        $currentStep = $approvals->firstWhere('status', 'pending');
+
+        return $currentStep !== null && $currentStep->step_key === 'security';
+    }
+
+    public function isExpiredAtSecurity(): bool
+    {
+        return $this->isAwaitingSecurityOnly() && $this->is_expired;
+    }
+
+    public function extensionChain(): \Illuminate\Support\Collection
+    {
+        $rootId = $this->root_permit_id ?? $this->id;
+
+        return self::query()
+            ->where(fn ($q) => $q->where('id', $rootId)->orWhere('root_permit_id', $rootId))
+            ->orderBy('extension_number')
+            ->orderBy('created_at')
+            ->get([
+                'id',
+                'permit_number',
+                'status',
+                'extension_number',
+                'work_start_date',
+                'work_end_date',
+                'parent_permit_id',
+                'extension_note',
+            ]);
+    }
+
     protected static function booted(): void
     {
         static::created(function (PermitRequest $permit) {
-            if (! $permit->scannableCode) {
-                ScannableCode::create([
+            if (! $permit->scannableCode()->exists()) {
+                $code = ScannableCode::create([
                     'token' => (string) Str::uuid(),
                     'scannable_type' => static::class,
                     'scannable_id' => $permit->id,
                 ]);
+                $permit->setRelation('scannableCode', $code);
                 // Optionally sync barcode_token
                 // $permit->update(['barcode_token' => $permit->scannableCode->token]);
             }

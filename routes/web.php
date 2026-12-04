@@ -257,6 +257,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/permit-requests/create', [PermitRequestController::class, 'create'])->name('permit-requests.create');
         Route::post('/permit-requests', [PermitRequestController::class, 'store'])->name('permit-requests.store')->middleware('permit.time-lock');
         Route::post('/permit-requests/{permitRequest}/cancel', [PermitRequestController::class, 'cancel'])->name('permit-requests.cancel');
+        Route::post('/permit-requests/{permitRequest}/extend', [PermitRequestController::class, 'extend'])->name('permit-requests.extend');
+        Route::post('/permit-requests/{permitRequest}/close', [PermitRequestController::class, 'close'])->name('permit-requests.close');
     });
 
     Route::middleware('can:permits.view')->get('/permit-requests/{permitRequest}/pdf', [PermitRequestController::class, 'pdf'])->name('permit-requests.pdf');

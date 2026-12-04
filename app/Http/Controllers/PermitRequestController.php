@@ -147,7 +147,20 @@ class PermitRequestController extends Controller
                 ->where('previous_approvals.status', 'pending')
                 ->whereColumn('previous_approvals.order', '<', 'approvals.order'));
 
-        return $query->where('status', 'pending')->where(function ($outer) use ($currentApproval, $user, $flags) {
+        $now = now();
+        $today = $now->toDateString();
+        $nowTime = $now->format('H:i:s');
+
+        return $query->where('status', 'pending')
+            ->where(function (Builder $dateQuery) use ($today, $nowTime) {
+                $dateQuery->whereNull('work_end_date')
+                    ->orWhereDate('work_end_date', '>', $today)
+                    ->orWhere(function (Builder $sameDay) use ($today, $nowTime) {
+                        $sameDay->whereDate('work_end_date', $today)
+                            ->where(fn (Builder $timeQuery) => $timeQuery->whereNull('work_end_time')->orWhereTime('work_end_time', '>=', $nowTime));
+                    });
+            })
+            ->where(function ($outer) use ($currentApproval, $user, $flags) {
             if ($flags['is_manager']) {
                 $outer->where(function ($branch) use ($currentApproval, $user) {
                     $branch->where('permit_requests.branch_id', $user->branch_id)
@@ -175,7 +188,7 @@ class PermitRequestController extends Controller
 
     private function isStepMyTurn($currentStep, PermitRequest $permit, User $user, array $flags): bool
     {
-        if (! $currentStep) {
+        if (! $currentStep || $permit->status !== 'pending' || $permit->is_expired) {
             return false;
         }
 
@@ -201,6 +214,7 @@ class PermitRequestController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $this->service->expireOverdue($user->canViewAllBranches() ? null : $user->branch_id);
         $flags = $this->userApprovalFlags($user);
         $isMarketing = $this->visibility->isMarketingLocked($user);
         $hiddenCategories = $this->visibility->hiddenCategories($user);
@@ -229,6 +243,8 @@ class PermitRequestController extends Controller
                     'completed' => (int) ($statusCounts['completed'] ?? 0),
                     'rejected' => (int) ($statusCounts['rejected'] ?? 0),
                     'cancelled' => (int) ($statusCounts['cancelled'] ?? 0),
+                    'expired' => (int) ($statusCounts['expired'] ?? 0),
+                    'closed' => (int) ($statusCounts['closed'] ?? 0),
                 ],
                 'my_turn' => $myTurnCount,
             ];
@@ -253,6 +269,8 @@ class PermitRequestController extends Controller
                     'completed' => (int) ($statusCounts['completed'] ?? 0),
                     'rejected' => (int) ($statusCounts['rejected'] ?? 0),
                     'cancelled' => (int) ($statusCounts['cancelled'] ?? 0),
+                    'expired' => (int) ($statusCounts['expired'] ?? 0),
+                    'closed' => (int) ($statusCounts['closed'] ?? 0),
                 ],
                 'my_turn' => $myTurnCount,
             ];
@@ -267,6 +285,9 @@ class PermitRequestController extends Controller
 
             $permit->current_step_label = $currentStep?->label;
             $permit->is_my_turn = $this->isStepMyTurn($currentStep, $permit, $user, $flags);
+            $permit->is_expired = $permit->is_expired;
+            $permit->is_expired_at_security = $permit->isExpiredAtSecurity();
+            $permit->extension_number = (int) ($permit->extension_number ?? 0);
             $permit->step_progress = $permit->approvals->map(fn ($a) => [
                 'status' => $a->status,
                 'label' => $a->label,
@@ -613,7 +634,16 @@ class PermitRequestController extends Controller
         $user = $request->user();
         abort_unless($this->visibility->canView($user, $permitRequest), 403);
 
-        $permitRequest->load(['tenant', 'requestedBy', 'workers', 'goods', 'ktpPhotos', 'accompanyingDepartments', 'approvals.department', 'approvals.approvedBy', 'revisions.revisedBy']);
+        $this->service->expireOverdue($permitRequest->branch_id);
+        $permitRequest->refresh();
+
+        $permitRequest->load([
+            'tenant', 'requestedBy', 'workers', 'goods', 'ktpPhotos',
+            'accompanyingDepartments', 'approvals.department', 'approvals.approvedBy',
+            'revisions.revisedBy', 'parentPermit:id,permit_number,extension_number',
+            'childExtensions:id,parent_permit_id,permit_number,status,extension_number',
+            'closedBy:id,name',
+        ]);
         $permitRequest->revisions->each(fn ($revision) => $revision->revised_by_name = $revision->revisedBy?->name ?? '—');
         $flags = $this->userApprovalFlags($user);
         $permitRequest->currentUserDepartmentId = $user->department_id;
@@ -627,17 +657,56 @@ class PermitRequestController extends Controller
             ? $requestedBy->name
             : ($permitRequest->tenant->name ?? '—');
 
+        $isExpired = $permitRequest->is_expired;
+        $isExpiredAtSecurity = $permitRequest->isExpiredAtSecurity();
+        $canManage = $this->canManageForm($user, $permitRequest);
+
+        $canExtend = $user->can('permits.create')
+            && $canManage
+            && $permitRequest->isExtendableType()
+            && $permitRequest->childExtensions->isEmpty()
+            && ($permitRequest->status === 'completed' || $permitRequest->isAwaitingSecurityOnly());
+
+        $canClose = $user->can('permits.create')
+            && $canManage
+            && $permitRequest->isAwaitingSecurityOnly();
+
+        $chain = $permitRequest->extensionChain()->map(fn (PermitRequest $item) => [
+            'id' => $item->id,
+            'permit_number' => $item->permit_number,
+            'status' => $item->status,
+            'extension_number' => (int) ($item->extension_number ?? 0),
+            'work_start_date' => $item->work_start_date?->toDateString(),
+            'work_end_date' => $item->work_end_date?->toDateString(),
+            'extension_note' => $item->extension_note,
+            'is_current' => (string) $item->id === (string) $permitRequest->id,
+        ])->values();
+
+        $nextExtension = $permitRequest->childExtensions->first();
+
         return Inertia::render('PermitRequests/Show', [
             'permit' => $permitRequest,
+            'is_expired' => $isExpired,
+            'is_expired_at_security' => $isExpiredAtSecurity,
             'can_revise' => $user->can('permits.revise')
+                && ! $isExpired
                 && ($this->isCustomerForm($permitRequest)
                     ? in_array($permitRequest->status, ['pending', 'completed'], true)
                     : $permitRequest->status === 'pending' && ! $this->isParkirForm($permitRequest))
-                && $this->canManageForm($user, $permitRequest),
+                && $canManage,
             'can_cancel' => $permitRequest->status === 'pending'
+                && ! $isExpired
                 && (string) $permitRequest->requested_by_id === (string) $user->id
                 && ($permitRequest->requested_by_type ?? null) === User::class
-                && $this->canManageForm($user, $permitRequest),
+                && $canManage,
+            'can_extend' => $canExtend,
+            'can_close' => $canClose,
+            'extend_defaults' => $canExtend ? $this->service->defaultExtensionDates($permitRequest) : null,
+            'extension_chain' => $chain,
+            'next_extension' => $nextExtension ? [
+                'id' => $nextExtension->id,
+                'permit_number' => $nextExtension->permit_number,
+            ] : null,
             'share' => $this->publicShare($permitRequest),
             'doc_files' => [
                 'peraturan-fitout' => $this->staticDocFormat($permitRequest, 'peraturan-fitout'),
@@ -671,9 +740,11 @@ class PermitRequestController extends Controller
     {
         $permitRequest->loadMissing(['approvals' => fn ($q) => $q->orderBy('order')]);
 
+        $isInactive = in_array($permitRequest->status, ['rejected', 'cancelled', 'expired', 'closed'], true);
         $bsStep = $permitRequest->approvals->firstWhere('step_key', 'bs');
-        $showQr = $permitRequest->status === 'completed'
-            || ($bsStep && $bsStep->status === 'approved' && $permitRequest->status !== 'rejected');
+        $showQr = ! $isInactive && ! $permitRequest->is_expired
+            && ($permitRequest->status === 'completed'
+                || ($bsStep && $bsStep->status === 'approved'));
 
         if (! $showQr || ! $permitRequest->scan_url) {
             return null;
@@ -696,10 +767,12 @@ class PermitRequestController extends Controller
 
         $permitRequest->load(['tenant', 'scannableCode', 'approvals' => fn ($q) => $q->orderBy('order')]);
 
+        $isInactive = in_array($permitRequest->status, ['rejected', 'cancelled', 'expired', 'closed'], true);
         $bsStep = $permitRequest->approvals->firstWhere('step_key', 'bs');
-        $showQr = $permitRequest->status === 'completed'
-            || ($bsStep && $bsStep->status === 'approved' && $permitRequest->status !== 'rejected');
-        abort_unless($showQr, 403, 'QR belum tersedia — tunggu seluruh approval selesai.');
+        $showQr = ! $isInactive && ! $permitRequest->is_expired
+            && ($permitRequest->status === 'completed'
+                || ($bsStep && $bsStep->status === 'approved'));
+        abort_unless($showQr, 403, 'QR belum tersedia atau surat izin sudah kedaluwarsa/ditutup.');
 
         if (! $permitRequest->scannableCode) {
             $permitRequest->setRelation('scannableCode', ScannableCode::create([
@@ -781,6 +854,8 @@ class PermitRequestController extends Controller
             'approved' => 'Disetujui',
             'rejected' => 'Ditolak',
             'cancelled' => 'Dibatalkan',
+            'expired' => 'Kedaluwarsa',
+            'closed' => 'Ditutup',
         ];
 
         $approvals = $permitRequest->approvals;
@@ -1364,5 +1439,45 @@ class PermitRequestController extends Controller
         $this->service->cancel($permitRequest);
 
         return redirect()->route('permit-requests.index')->with('success', 'Surat izin dibatalkan.');
+    }
+
+    public function extend(PermitRequest $permitRequest, Request $request)
+    {
+        abort_unless($this->visibility->canView($request->user(), $permitRequest), 403);
+        abort_unless($this->canManageForm($request->user(), $permitRequest), 403, 'Anda tidak berwenang memperpanjang surat izin jenis ini.');
+
+        $validated = $request->validate([
+            'work_start_date' => 'required|date',
+            'work_end_date' => 'required|date|after_or_equal:work_start_date',
+            'work_start_time' => 'nullable|date_format:H:i',
+            'work_end_time' => 'nullable|date_format:H:i',
+            'extension_note' => 'required|string|min:5|max:1000',
+        ], [
+            'work_end_date.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'extension_note.required' => 'Keterangan perpanjangan wajib diisi.',
+            'extension_note.min' => 'Keterangan perpanjangan minimal 5 karakter.',
+        ]);
+
+        $child = $this->service->extend($permitRequest, $validated, $request->user());
+
+        return redirect()->route('permit-requests.show', $child->id)
+            ->with('success', "Perpanjangan surat izin berhasil diterbitkan ({$child->permit_number}).");
+    }
+
+    public function close(PermitRequest $permitRequest, Request $request)
+    {
+        abort_unless($this->visibility->canView($request->user(), $permitRequest), 403);
+        abort_unless($this->canManageForm($request->user(), $permitRequest), 403, 'Anda tidak berwenang menutup surat izin jenis ini.');
+
+        $validated = $request->validate([
+            'reason' => 'required|string|min:5|max:500',
+        ], [
+            'reason.required' => 'Alasan penutupan surat izin wajib diisi.',
+            'reason.min' => 'Alasan penutupan minimal 5 karakter.',
+        ]);
+
+        $this->service->close($permitRequest, $request->user(), $validated['reason']);
+
+        return back()->with('success', 'Surat izin berhasil ditutup.');
     }
 }

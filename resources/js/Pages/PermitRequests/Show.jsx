@@ -5,12 +5,15 @@ import { PERMIT_CATEGORY_META, PERMIT_STATUS_META } from '@/Constants/permitMeta
 import Badge from '@/Components/Badge';
 import ConfirmModal from '@/Components/ConfirmModal';
 import DropdownMenu from '@/Components/DropdownMenu';
+import Textarea from '@/Components/Form/Textarea';
+import Button from '@/Components/Form/Button';
 import Modal from '@/Components/Modal';
+import ExtendPermitModal from '@/Components/Permits/ExtendPermitModal';
 import FitoutStatementModal from '@/Components/Permits/FitoutStatementModal';
 import ReviseModal, { RevisionTimeline } from '@/Components/Permits/ReviseModal';
 import GoodPhotoCapture from '@/Components/Security/GoodPhotoCapture';
 import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
-import { IconAlert, IconCheck, IconDocument, IconDownload, IconQr, IconTrash, IconX } from '@/Components/Icons';
+import { IconAlert, IconArrowRight, IconCheck, IconDocument, IconDownload, IconQr, IconRefresh, IconTrash, IconX } from '@/Components/Icons';
 import { formatDateID, formatDateRange, formatDateTimeID, formatTimeRange } from '@/utils/format';
 import useCan from '@/hooks/useCan';
 
@@ -29,8 +32,18 @@ const statusColor = {
     approved: 'green',
     rejected: 'red',
     cancelled: PERMIT_STATUS_META.cancelled.color,
+    expired: PERMIT_STATUS_META.expired.color,
+    closed: PERMIT_STATUS_META.closed.color,
 };
-const statusLabel = { pending: 'Menunggu Persetujuan', completed: 'Selesai', approved: 'Disetujui', rejected: 'Ditolak', cancelled: 'Dibatalkan' };
+const statusLabel = {
+    pending: 'Menunggu Persetujuan',
+    completed: 'Selesai',
+    approved: 'Disetujui',
+    rejected: 'Ditolak',
+    cancelled: 'Dibatalkan',
+    expired: 'Kedaluwarsa',
+    closed: 'Ditutup',
+};
 const approvalLabel = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak' };
 
 // Box aksi persetujuan + cek fisik: dipakai di kolom kanan (desktop sticky)
@@ -184,13 +197,32 @@ function ApprovalStepNode({ status }) {
     );
 }
 
-export default function Show({ permit, can_revise, can_cancel, share, docFiles = {}, doc_files = {} }) {
+export default function Show({
+    permit,
+    is_expired = false,
+    is_expired_at_security = false,
+    can_revise,
+    can_cancel,
+    can_extend = false,
+    can_close = false,
+    extend_defaults = null,
+    extension_chain = [],
+    next_extension = null,
+    share,
+    docFiles = {},
+    doc_files = {},
+}) {
     const activeDocFiles = docFiles && Object.keys(docFiles).length ? docFiles : doc_files;
     const { can } = useCan();
 
     const [rejectingId, setRejectingId] = useState(null);
     const [reason, setReason] = useState('');
     const [reviseOpen, setReviseOpen] = useState(false);
+    const [extendOpen, setExtendOpen] = useState(false);
+    const [closeOpen, setCloseOpen] = useState(false);
+    const [closeReason, setCloseReason] = useState('');
+    const [closeError, setCloseError] = useState('');
+    const [closingPermit, setClosingPermit] = useState(false);
     const [fitoutModal, setFitoutModal] = useState(null);
     const [qrModalOpen, setQrModalOpen] = useState(false);
     const [activeTab, setActiveTab] = useState('detail'); // 'detail' | 'pekerja' | 'barang' | 'all'
@@ -319,8 +351,31 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
 
     const securityStep = permit.approvals?.find((a) => a.step_key === 'security');
     const canCompleteSecurityCheck = can('permits.inspect')
+        && permit.status === 'pending'
+        && !is_expired
         && securityStep?.status === 'pending'
         && securityStep?.department_id === permit.currentUserDepartmentId;
+
+    const submitClosePermit = (e) => {
+        e.preventDefault();
+        if (closeReason.trim().length < 5) {
+            setCloseError('Alasan penutupan minimal 5 karakter.');
+            return;
+        }
+        setCloseError('');
+        setClosingPermit(true);
+        router.post(`/permit-requests/${permit.id}/close`, { reason: closeReason.trim() }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setCloseOpen(false);
+                setCloseReason('');
+            },
+            onError: (errs) => {
+                setCloseError(errs.reason || errs.permit || 'Gagal menutup surat izin.');
+            },
+            onFinish: () => setClosingPermit(false),
+        });
+    };
 
     const isLegacyWorkers = workers.length > 0;
     const ktpPhotos = permit.ktp_photos ?? [];
@@ -385,6 +440,8 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
     // Cek apakah ada langkah persetujuan yang sedang menunggu giliran user yang login
     const currentStep = permit.approvals?.find((a) => a.status === 'pending');
     const isMyTurn = Boolean(
+        permit.status === 'pending' &&
+        !is_expired &&
         currentStep &&
         currentStep.step_key !== 'security' &&
         (
@@ -471,9 +528,15 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                 {permit.permit_number}
                             </h1>
                             <Badge color={category.color} size="sm">{category.label}</Badge>
+                            {permit.extension_number > 0 && (
+                                <Badge color="indigo" size="sm">Perpanjangan #{permit.extension_number}</Badge>
+                            )}
                             <Badge color={statusColor[permit.status] ?? 'gray'} size="sm">
                                 {statusLabel[permit.status] ?? permit.status}
                             </Badge>
+                            {is_expired_at_security && (
+                                <Badge color="amber" size="sm" dot>Lewat Jadwal</Badge>
+                            )}
                             {permit.is_flagged && (
                                 <Badge color="red" size="sm">Catatan Ketidaksesuaian</Badge>
                             )}
@@ -520,6 +583,27 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             </button>
                         )}
 
+                        {can_extend && (
+                            <button
+                                type="button"
+                                onClick={() => setExtendOpen(true)}
+                                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 text-xs font-semibold text-white shadow-2xs transition hover:bg-[#152B4A] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                            >
+                                <IconRefresh className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Perpanjang Surat</span>
+                            </button>
+                        )}
+
+                        {can_close && (
+                            <button
+                                type="button"
+                                onClick={() => { setCloseReason(''); setCloseError(''); setCloseOpen(true); }}
+                                className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                            >
+                                Tutup Surat
+                            </button>
+                        )}
+
                         {can_cancel && (
                             <button
                                 type="button"
@@ -531,6 +615,61 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                         )}
                     </div>
                 </header>
+
+                {/* 1B. Rangkaian Perpanjangan (Linked History Chain) */}
+                {extension_chain.length > 1 && (
+                    <section aria-label="Rangkaian perpanjangan surat izin" className="rounded-xl surface-card px-4 py-3 print:hidden">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Rangkaian Perpanjangan ({extension_chain.length} Surat)
+                            </span>
+                            <span className="text-[11px] text-slate-400">
+                                Riwayat &amp; cek fisik Security terhubung berurutan
+                            </span>
+                        </div>
+                        <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
+                            {extension_chain.map((node, index) => {
+                                const nodeMeta = PERMIT_STATUS_META[node.status] ?? { label: node.status, color: 'gray' };
+                                const nodeSchedule = node.work_start_date ? formatDateRange(node.work_start_date, node.work_end_date) : '—';
+                                const tag = node.extension_number === 0 ? 'Asli' : `#${node.extension_number}`;
+
+                                return (
+                                    <div key={node.id} className="flex items-center gap-2 shrink-0">
+                                        {index > 0 && (
+                                            <IconArrowRight className="h-3.5 w-3.5 text-slate-300 shrink-0" aria-hidden="true" />
+                                        )}
+                                        {node.is_current ? (
+                                            <div className="rounded-lg border border-[#1B365D] bg-[#1B365D]/5 px-3 py-2 min-w-[185px]">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono text-xs font-bold text-[#1B365D]">{node.permit_number}</span>
+                                                    <span className="rounded bg-[#1B365D] px-1.5 py-0.5 text-[10px] font-bold text-white">{tag}</span>
+                                                </div>
+                                                <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+                                                    <span className="truncate">{nodeSchedule}</span>
+                                                    <Badge color={nodeMeta.color} size="sm">{nodeMeta.label}</Badge>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <Link
+                                                href={`/permit-requests/${node.id}`}
+                                                className="block rounded-lg border border-slate-200 bg-white px-3 py-2 min-w-[185px] transition-colors hover:border-[#1B365D]/40 hover:bg-slate-50"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono text-xs font-semibold text-slate-800">{node.permit_number}</span>
+                                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{tag}</span>
+                                                </div>
+                                                <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                                                    <span className="truncate">{nodeSchedule}</span>
+                                                    <Badge color={nodeMeta.color} size="sm">{nodeMeta.label}</Badge>
+                                                </div>
+                                            </Link>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
 
                 {/* 2. Strip ringkasan */}
                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip lg:grid-cols-4 print:grid-cols-4">
@@ -627,6 +766,85 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                         )}
                     </div>
                 </dl>
+
+                {/* Banner Status Kedaluwarsa / Penutupan / Tindak Lanjut Security */}
+                {is_expired_at_security && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3.5 sm:p-4 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3 print:hidden">
+                        <div className="flex items-start gap-3">
+                            <IconAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+                            <div>
+                                <strong className="font-semibold block mb-0.5">Jadwal Surat Izin Telah Berakhir — Menunggu Tindak Lanjut</strong>
+                                <span className="text-amber-900 leading-relaxed">
+                                    Kode QR sudah kedaluwarsa dan cek fisik Security terkunci. Terbitkan surat perpanjangan jika kegiatan/pekerjaan belum selesai, atau tutup surat bila sudah tidak diperlukan.
+                                </span>
+                            </div>
+                        </div>
+                        {(can_extend || can_close) && (
+                            <div className="flex flex-wrap items-center gap-2 shrink-0 sm:ml-4">
+                                {can_extend && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setExtendOpen(true)}
+                                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#152B4A]"
+                                    >
+                                        <IconRefresh className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Perpanjang Surat</span>
+                                    </button>
+                                )}
+                                {can_close && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setCloseReason(''); setCloseError(''); setCloseOpen(true); }}
+                                        className="inline-flex items-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100/70"
+                                    >
+                                        Tutup Surat
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {permit.status === 'expired' && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs text-slate-700 flex items-start gap-3">
+                        <IconAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                            <div>
+                                <strong className="font-semibold text-slate-900 block mb-0.5">Surat Izin Kedaluwarsa Otomatis</strong>
+                                <span className="leading-relaxed">
+                                    Jadwal surat izin ini telah terlewati sebelum persetujuan selesai sehingga tidak lagi berada dalam antrean persetujuan aktif
+                                    {permit.expired_at ? ` (${formatDateTimeID(permit.expired_at)})` : ''}.
+                                </span>
+                            </div>
+                    </div>
+                )}
+
+                {permit.status === 'closed' && (
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-start gap-3">
+                            <IconAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
+                            <div>
+                                <strong className="font-semibold text-slate-900 block mb-0.5">Surat Izin Ditutup</strong>
+                                <span className="leading-relaxed block">
+                                    {permit.closed_reason || 'Surat izin telah ditutup.'}
+                                </span>
+                                {(permit.closed_by?.name || permit.closed_at) && (
+                                    <span className="text-[11px] text-slate-500 mt-1 block">
+                                        {permit.closed_by?.name ? `Oleh ${permit.closed_by.name}` : 'Ditutup'}{permit.closed_at ? ` · ${formatDateTimeID(permit.closed_at)}` : ''}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                        {next_extension && (
+                            <Link
+                                href={`/permit-requests/${next_extension.id}`}
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#152B4A]"
+                            >
+                                <span>Buka Perpanjangan ({next_extension.permit_number})</span>
+                                <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                        )}
+                    </div>
+                )}
 
                 {/* Banner Pemberitahuan Ketidaksesuaian Fisik */}
                 {permit.is_flagged && (
@@ -849,7 +1067,14 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                 {workers.map((w, idx) => (
                                                     <tr key={w.id} id={`worker-${w.id}`} className="row-interactive">
                                                         <td className="px-4 py-3 text-slate-400 font-mono text-xs">{idx + 1}</td>
-                                                        <td className="px-4 py-3 font-semibold text-slate-900">{w.name}</td>
+                                                        <td className="px-4 py-3 font-semibold text-slate-900">
+                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                <span>{w.name}</span>
+                                                                {w.carried_from_permit_id && (
+                                                                    <Badge color="indigo" size="sm">Bawaan</Badge>
+                                                                )}
+                                                            </div>
+                                                        </td>
                                                         <td className="px-4 py-3 text-right whitespace-nowrap">
                                                             {canCompleteSecurityCheck ? (
                                                                 <button
@@ -915,7 +1140,12 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                             />
                                                         </button>
                                                         <div className="p-2 text-[11px]">
-                                                            <div className="font-semibold text-slate-800">Tenaga Kerja #{idx + 1}</div>
+                                                            <div className="flex flex-wrap items-center justify-between gap-1">
+                                                                <span className="font-semibold text-slate-800">Tenaga Kerja #{idx + 1}</span>
+                                                                {p.carried_from_permit_id && (
+                                                                    <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">Bawaan</span>
+                                                                )}
+                                                            </div>
                                                             {p.mismatch_note && (
                                                                 <p className="text-[10px] text-amber-700 mt-0.5 font-medium">{p.mismatch_note}</p>
                                                             )}
@@ -983,7 +1213,12 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                                     <tr key={g.id} id={`good-${g.id}`} className="row-interactive">
                                                         <td className="px-4 py-3 text-slate-400 font-mono text-xs align-top">{idx + 1}</td>
                                                         <td className="px-4 py-3 font-semibold text-slate-900 align-top">
-                                                            {g.description}
+                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                <span>{g.description}</span>
+                                                                {g.carried_from_permit_id && (
+                                                                    <Badge color="indigo" size="sm">Bawaan</Badge>
+                                                                )}
+                                                            </div>
                                                             {g.mismatch_note && (
                                                                 <p className="text-xs text-amber-800 mt-1 font-normal bg-amber-50 p-2 rounded-lg border border-amber-200">
                                                                     Catatan Lapangan: {g.mismatch_note}
@@ -1048,9 +1283,12 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                                             return (
                                             <li key={g.id} id={`good-${g.id}-card`} className="rounded-lg border border-slate-200 bg-white p-4">
                                                 <div className="flex items-start justify-between gap-2">
-                                                    <p className="font-semibold text-slate-900 text-sm">
-                                                        <span className="text-slate-400 font-mono text-xs mr-1.5">{idx + 1}</span>
-                                                        {g.description}
+                                                    <p className="font-semibold text-slate-900 text-sm flex flex-wrap items-center gap-1.5">
+                                                        <span className="text-slate-400 font-mono text-xs">{idx + 1}</span>
+                                                        <span>{g.description}</span>
+                                                        {g.carried_from_permit_id && (
+                                                            <Badge color="indigo" size="sm">Bawaan</Badge>
+                                                        )}
                                                     </p>
                                                     <Badge color={g.is_verified ? 'green' : 'gray'}>
                                                         {g.is_verified ? 'Terverifikasi' : 'Belum'}
@@ -1272,6 +1510,72 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                 permit={permit}
                 postUrl={`/permit-requests/${permit.id}/revise`}
             />
+            <ExtendPermitModal
+                open={extendOpen}
+                onClose={() => setExtendOpen(false)}
+                permit={permit}
+                defaults={extend_defaults}
+            />
+            <Modal
+                open={closeOpen}
+                onClose={() => !closingPermit && setCloseOpen(false)}
+                title="Tutup Surat Izin"
+                maxWidth="max-w-md"
+            >
+                <form onSubmit={submitClosePermit} className="space-y-4">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+                        <div className="font-mono font-bold text-slate-900">{permit.permit_number}</div>
+                        <div className="mt-0.5 text-slate-600 truncate">{locationTitle}</div>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                        Penutupan mengakhiri antrean cek fisik Security tanpa membuat surat perpanjangan baru. Riwayat surat tetap tersimpan sebagai arsip.
+                    </p>
+                    <div className="space-y-1.5">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pilih Alasan Cepat</span>
+                        <div className="flex flex-wrap gap-1.5">
+                            {[
+                                'Pekerjaan sudah selesai di lapangan',
+                                'Tenant / kontraktor batal melanjutkan',
+                                'Verifikasi fisik Security tidak diperlukan lagi',
+                            ].map((preset) => (
+                                <button
+                                    key={preset}
+                                    type="button"
+                                    onClick={() => { setCloseReason(preset); setCloseError(''); }}
+                                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:border-[#1B365D]/40 hover:bg-slate-50"
+                                >
+                                    {preset}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <label htmlFor="close-permit-reason" className="mb-1 block text-xs font-semibold text-slate-700">
+                            Alasan Penutupan <span className="text-rose-500">*</span>
+                        </label>
+                        <Textarea
+                            id="close-permit-reason"
+                            data-autofocus
+                            rows={3}
+                            value={closeReason}
+                            onChange={(e) => setCloseReason(e.target.value)}
+                            placeholder="Tuliskan alasan penutupan surat izin (min. 5 karakter)..."
+                            error={closeError}
+                        />
+                        {closeError && (
+                            <p role="alert" className="mt-1 text-xs text-rose-600">{closeError}</p>
+                        )}
+                    </div>
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <Button type="button" variant="secondary" onClick={() => setCloseOpen(false)} disabled={closingPermit}>
+                            Batal
+                        </Button>
+                        <Button type="submit" loading={closingPermit}>
+                            Tutup Surat Izin
+                        </Button>
+                    </div>
+                </form>
+            </Modal>
             <FitoutStatementModal
                 open={Boolean(fitoutModal)}
                 jenis={fitoutModal?.jenis ?? 'fit_out'}
@@ -1352,7 +1656,9 @@ export default function Show({ permit, can_revise, can_cancel, share, docFiles =
                             </>
                         ) : (
                             <div className="py-6 px-4 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs text-slate-500 leading-relaxed">
-                                Kode QR verifikasi digital akan otomatis aktif dan dapat dipindai setelah permohonan disetujui secara lengkap.
+                                {permit.status === 'expired' || permit.status === 'closed' || is_expired
+                                    ? 'Kode QR sudah tidak aktif karena jadwal surat izin telah berakhir atau surat telah ditutup.'
+                                    : 'Kode QR verifikasi digital akan otomatis aktif dan dapat dipindai setelah permohonan disetujui secara lengkap.'}
                             </div>
                         )}
                     </div>

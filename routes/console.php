@@ -2,6 +2,7 @@
 
 use App\Models\GateSyncLog;
 use App\Models\GateSyncSetting;
+use App\Services\PermitRequestService;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -10,6 +11,13 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('permits:expire-overdue', function (PermitRequestService $service) {
+    $count = $service->expireOverdue();
+    $this->info("Expired {$count} overdue permit(s).");
+})->purpose('Tandai surat izin yang melewati jadwal sebelum approval selesai sebagai kedaluwarsa');
+
+Schedule::command('permits:expire-overdue')->everyFifteenMinutes()->withoutOverlapping();
 
 // Tenancy pakai port 8001 (koperasi-app pakai 8000/5173).
 // Default framework: serve port 8000.

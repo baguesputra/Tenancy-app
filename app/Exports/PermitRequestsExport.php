@@ -23,6 +23,8 @@ class PermitRequestsExport implements FromQuery, ShouldAutoSize, WithFreezePane,
         'approved' => 'Disetujui',
         'rejected' => 'Ditolak',
         'cancelled' => 'Dibatalkan',
+        'expired' => 'Kedaluwarsa',
+        'closed' => 'Ditutup',
     ];
 
     /**

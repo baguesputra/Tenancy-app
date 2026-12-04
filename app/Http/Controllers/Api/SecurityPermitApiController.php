@@ -31,9 +31,12 @@ class SecurityPermitApiController extends Controller
 
         $permits = PermitRequest::query()
             ->where('branch_id', $request->user()->branch_id)
+            ->where('status', 'pending')
             ->whereHas('approvals', fn ($q) => $q->where('step_key', 'security')->where('status', 'pending'))
             ->latest('request_date')
-            ->get(['id', 'permit_number', 'store_name_snapshot', 'floor_snapshot', 'unit_number_snapshot', 'work_start_date', 'work_end_date', 'worker_count', 'activity_types']);
+            ->get(['id', 'permit_number', 'store_name_snapshot', 'floor_snapshot', 'unit_number_snapshot', 'work_start_date', 'work_end_date', 'work_end_time', 'worker_count', 'activity_types'])
+            ->reject(fn ($p) => $p->is_expired)
+            ->values();
 
         return response()->json([
             'permits' => $permits->map(fn ($p) => [
@@ -205,7 +208,17 @@ class SecurityPermitApiController extends Controller
             403,
             'Anda tidak memiliki akses ke cabang permohonan ini.'
         );
-        abort_if($permit->status === 'rejected', 403, 'Permohonan ini sudah ditolak.');
+        abort_if(
+            in_array($permit->status, ['rejected', 'cancelled', 'expired', 'closed'], true),
+            403,
+            'Permohonan ini sudah tidak aktif (ditolak/dibatalkan/kedaluwarsa/ditutup).'
+        );
+
+        abort_if(
+            $permit->is_expired,
+            422,
+            'Jadwal surat izin sudah melewati batas waktu. Hubungi Tenancy/Marketing untuk perpanjangan atau penutupan surat.'
+        );
 
         $step = $permit->approvals()->where('step_key', 'security')->first();
         abort_unless(
@@ -240,6 +253,7 @@ class SecurityPermitApiController extends Controller
             'id' => $worker->id,
             'name' => $worker->name,
             'is_present' => (bool) $worker->is_present,
+            'is_carried_over' => (bool) $worker->carried_from_permit_id,
             'mismatch_note' => $worker->mismatch_note,
             'checked_at' => $worker->checked_at,
         ];
@@ -252,6 +266,7 @@ class SecurityPermitApiController extends Controller
             'description' => $good->description,
             'quantity_note' => $good->quantity_note,
             'is_verified' => (bool) $good->is_verified,
+            'is_carried_over' => (bool) $good->carried_from_permit_id,
             'photo_url' => $good->photo_url,
             'mismatch_note' => $good->mismatch_note,
             'checked_at' => $good->checked_at,
@@ -263,6 +278,7 @@ class SecurityPermitApiController extends Controller
         return [
             'id' => $photo->id,
             'photo_url' => $photo->photo_url,
+            'is_carried_over' => (bool) $photo->carried_from_permit_id,
             'mismatch_note' => $photo->mismatch_note,
             'checked_at' => $photo->checked_at,
         ];

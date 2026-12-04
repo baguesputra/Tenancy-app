@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 
 class PermitKtpPhoto extends Model
 {
-    protected $fillable = ['permit_request_id', 'photo_path', 'mismatch_note', 'checked_at'];
+    protected $fillable = ['permit_request_id', 'carried_from_permit_id', 'photo_path', 'mismatch_note', 'checked_at'];
 
     protected function casts(): array
     {

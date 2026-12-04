@@ -166,7 +166,7 @@ class DashboardCalendarService
                 'end' => $endDate,
                 'status' => $p->status,
                 'urgent' => false,
-                'is_cancelled' => in_array($p->status, ['rejected', 'cancelled'], true),
+                'is_cancelled' => in_array($p->status, ['rejected', 'cancelled', 'expired'], true),
                 'url' => "/permit-requests/{$p->id}",
             ];
         });

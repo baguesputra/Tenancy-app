@@ -130,9 +130,22 @@ class ApprovalService
             ]);
         }
 
-        if (in_array($approval->approvable->status, ['rejected', 'cancelled'], true)) {
+        if (in_array($approval->approvable->status, ['rejected', 'cancelled', 'expired', 'closed'], true)) {
             throw ValidationException::withMessages([
-                'approval' => 'Permohonan ini sudah ditolak/dibatalkan, tidak ada aksi lanjutan yang bisa dilakukan.',
+                'approval' => 'Permohonan ini sudah tidak aktif (ditolak, dibatalkan, kedaluwarsa, atau ditutup).',
+            ]);
+        }
+
+        if ($approval->approvable instanceof PermitRequest && $approval->approvable->is_expired) {
+            if ($approval->step_key !== 'security' && $approval->approvable->status === 'pending') {
+                $approval->approvable->update([
+                    'status' => 'expired',
+                    'expired_at' => now(),
+                ]);
+            }
+
+            throw ValidationException::withMessages([
+                'approval' => 'Jadwal surat izin ini sudah melewati batas waktu (kedaluwarsa) dan tidak dapat diproses.',
             ]);
         }
 

@@ -353,10 +353,10 @@ class DashboardCalendarTest extends TestCase
         for ($i = 1; $i <= 8; $i++) {
             app(PermitRequestService::class)->create([
                 'activity_types' => ['kerja'],
-                'request_date' => '2026-11-26',
+                'request_date' => now()->toDateString(),
                 'store_name_snapshot' => "Toko {$i}",
-                'work_start_date' => '2026-11-27',
-                'work_end_date' => '2026-11-28',
+                'work_start_date' => now()->toDateString(),
+                'work_end_date' => now()->addDays(2)->toDateString(),
             ], $mgr);
         }
 

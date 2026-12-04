@@ -7,6 +7,9 @@ use App\Models\PermitRevision;
 use App\Models\ScannableCode;
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -240,7 +243,7 @@ class PermitRequestService
 
     public function syncStatus(PermitRequest $permit): void
     {
-        if ($permit->status === 'cancelled') {
+        if (in_array($permit->status, ['cancelled', 'expired', 'closed'], true)) {
             return;
         }
         if ($this->approvalService->hasRejection($permit)) {
@@ -250,6 +253,335 @@ class PermitRequestService
         } else {
             $permit->update(['status' => 'pending']);
         }
+    }
+
+    /**
+     * Tandai otomatis surat izin pending yang telah melewati jadwal sebelum tahap Security
+     * menjadi `expired`. Surat yang sudah berada di tahap `security` dibiarkan `pending`
+     * agar dapat ditindaklanjuti (Perpanjang / Tutup Surat).
+     */
+    public function expireOverdue(?int $branchId = null): int
+    {
+        $candidates = PermitRequest::query()
+            ->where('status', 'pending')
+            ->whereNotNull('work_end_date')
+            ->whereDate('work_end_date', '<=', now()->toDateString())
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->with(['approvals' => fn ($q) => $q->orderBy('order')])
+            ->get();
+
+        $expiredCount = 0;
+
+        foreach ($candidates as $permit) {
+            if (! $permit->is_expired) {
+                continue;
+            }
+
+            $currentStep = $permit->approvals->firstWhere('status', 'pending');
+            if (! $currentStep || $currentStep->step_key === 'security') {
+                continue;
+            }
+
+            $permit->update([
+                'status' => 'expired',
+                'expired_at' => now(),
+            ]);
+            $expiredCount++;
+        }
+
+        return $expiredCount;
+    }
+
+    public function close(PermitRequest $permit, User $actor, string $reason): PermitRequest
+    {
+        return DB::transaction(function () use ($permit, $actor, $reason) {
+            $locked = PermitRequest::whereKey($permit->id)
+                ->lockForUpdate()
+                ->with(['approvals' => fn ($q) => $q->orderBy('order'), 'requestedBy'])
+                ->firstOrFail();
+
+            if (! $locked->isAwaitingSecurityOnly()) {
+                throw ValidationException::withMessages([
+                    'permit' => 'Hanya surat izin yang sedang menunggu cek fisik Security yang bisa ditutup.',
+                ]);
+            }
+
+            $trimmedReason = trim($reason);
+
+            $locked->update([
+                'status' => 'closed',
+                'closed_by' => $actor->id,
+                'closed_at' => now(),
+                'closed_reason' => $trimmedReason,
+            ]);
+
+            $requester = $locked->requestedBy;
+            if ($requester instanceof User && (int) $requester->id !== (int) $actor->id) {
+                $this->notificationService->notify(
+                    $requester,
+                    'Surat Izin Ditutup',
+                    "{$locked->permit_number} ditutup oleh {$actor->name}: {$trimmedReason}",
+                    "/permit-requests/{$locked->id}",
+                    'document'
+                );
+            }
+
+            return $locked->fresh();
+        }, 3);
+    }
+
+    public function defaultExtensionDates(PermitRequest $permit): array
+    {
+        $tz = config('permit.timezone', 'Asia/Makassar');
+        $today = Carbon::now($tz)->startOfDay();
+        $afterOld = $permit->work_end_date
+            ? Carbon::parse($permit->work_end_date->format('Y-m-d'), $tz)->addDay()->startOfDay()
+            : $today->copy();
+
+        $start = $afterOld->greaterThan($today) ? $afterOld : $today;
+        $end = $start->copy()->addDays(6);
+        $isPameran = in_array('pameran', $permit->activity_types ?? [], true);
+
+        return [
+            'work_start_date' => $start->toDateString(),
+            'work_end_date' => $end->toDateString(),
+            'work_start_time' => $permit->work_start_time?->format('H:i') ?? '',
+            'work_end_time' => $permit->work_end_time?->format('H:i') ?? '',
+            'max_days' => $isPameran ? null : 7,
+        ];
+    }
+
+    public function extend(PermitRequest $parent, array $data, User $actor): PermitRequest
+    {
+        $copiedFiles = [];
+
+        try {
+            return DB::transaction(function () use ($parent, $data, $actor, &$copiedFiles) {
+                $locked = PermitRequest::whereKey($parent->id)
+                    ->lockForUpdate()
+                    ->with([
+                        'ktpPhotos',
+                        'goods',
+                        'workers',
+                        'accompanyingDepartments',
+                        'approvals' => fn ($q) => $q->orderBy('order'),
+                    ])
+                    ->firstOrFail();
+
+                if (! $locked->isExtendableType()) {
+                    throw ValidationException::withMessages([
+                        'permit' => 'Jenis surat izin ini tidak mendukung perpanjangan.',
+                    ]);
+                }
+
+                if ($locked->childExtensions()->exists()) {
+                    throw ValidationException::withMessages([
+                        'permit' => 'Surat izin ini sudah pernah diperpanjang. Lanjutkan perpanjangan dari surat terbaru dalam rangkaian.',
+                    ]);
+                }
+
+                if (! ($locked->status === 'completed' || $locked->isAwaitingSecurityOnly())) {
+                    throw ValidationException::withMessages([
+                        'permit' => 'Perpanjangan hanya dapat dilakukan setelah persetujuan selesai (tahap Security atau Selesai).',
+                    ]);
+                }
+
+                $start = Carbon::parse($data['work_start_date'])->startOfDay();
+                $end = Carbon::parse($data['work_end_date'])->startOfDay();
+                $isPameran = in_array('pameran', $locked->activity_types ?? [], true);
+
+                if ($end->lt($start)) {
+                    throw ValidationException::withMessages([
+                        'work_end_date' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+                    ]);
+                }
+
+                if (! $isPameran && $end->gt($start->copy()->addDays(6))) {
+                    throw ValidationException::withMessages([
+                        'work_end_date' => 'Durasi perpanjangan surat izin maksimal 7 hari (1 minggu).',
+                    ]);
+                }
+
+                $extNo = ((int) $locked->extension_number) + 1;
+                $rootId = $locked->root_permit_id ?? $locked->id;
+                $extNote = trim($data['extension_note']);
+
+                $header = "[Perpanjangan ke-{$extNo} dari {$locked->permit_number}] {$extNote}";
+                $existingNotes = trim((string) ($locked->notes ?? ''));
+                $composedNotes = $existingNotes !== '' ? "{$header}\n\n{$existingNotes}" : $header;
+
+                $todayWita = Carbon::now(config('permit.timezone', 'Asia/Makassar'))->toDateString();
+
+                $child = PermitRequest::create([
+                    'permit_number' => $this->numberService->next($locked->activity_types ?? []),
+                    'parent_permit_id' => $locked->id,
+                    'root_permit_id' => $rootId,
+                    'extension_number' => $extNo,
+                    'extension_note' => $extNote,
+                    'activity_types' => $locked->activity_types,
+                    'request_date' => $todayWita,
+                    'tenant_id' => $locked->tenant_id,
+                    'branch_id' => $locked->branch_id,
+                    'store_name_snapshot' => $locked->store_name_snapshot,
+                    'floor_snapshot' => $locked->floor_snapshot,
+                    'block_snapshot' => $locked->block_snapshot,
+                    'unit_number_snapshot' => $locked->unit_number_snapshot,
+                    'pic_name' => $locked->pic_name,
+                    'pic_phone' => $locked->pic_phone,
+                    'is_external' => $locked->is_external,
+                    'contractor_company' => $locked->contractor_company,
+                    'contractor_pic' => $locked->contractor_pic,
+                    'contractor_address' => $locked->contractor_address,
+                    'contractor_phone' => $locked->contractor_phone,
+                    'job_type' => $locked->job_type,
+                    'work_start_date' => $start->toDateString(),
+                    'work_end_date' => $end->toDateString(),
+                    'work_start_time' => ($data['work_start_time'] ?? null) ?: $locked->work_start_time?->format('H:i'),
+                    'work_end_time' => ($data['work_end_time'] ?? null) ?: $locked->work_end_time?->format('H:i'),
+                    'access_route' => $locked->access_route,
+                    'notes' => $composedNotes,
+                    'worker_count' => $locked->worker_count,
+                    'needs_manager_approval' => (bool) $locked->needs_manager_approval,
+                    'event_name' => $locked->event_name,
+                    'event_area' => $locked->event_area,
+                    'requested_by_type' => User::class,
+                    'requested_by_id' => $actor->id,
+                    'status' => 'pending',
+                    'barcode_token' => (string) Str::uuid(),
+                    'is_flagged' => false,
+                ]);
+
+                $deptIds = $locked->accompanyingDepartments->pluck('id')->all();
+                if ($deptIds !== []) {
+                    $child->accompanyingDepartments()->sync($deptIds);
+                }
+
+                foreach ($locked->ktpPhotos as $photo) {
+                    $copiedPath = $this->copyPublicFile($photo->photo_path, 'permit-ktp', $copiedFiles);
+                    if (! $copiedPath) {
+                        continue;
+                    }
+                    $child->ktpPhotos()->create([
+                        'carried_from_permit_id' => $locked->id,
+                        'photo_path' => $copiedPath,
+                        'mismatch_note' => $photo->mismatch_note,
+                        'checked_at' => $photo->checked_at,
+                    ]);
+                }
+
+                foreach ($locked->goods as $good) {
+                    $copiedGoodPhoto = $this->copyPublicFile($good->photo_path, 'permit-goods', $copiedFiles);
+                    $isCarried = $good->is_verified || $copiedGoodPhoto !== null || $good->mismatch_note !== null;
+
+                    $child->goods()->create([
+                        'carried_from_permit_id' => $isCarried ? $locked->id : null,
+                        'description' => $good->description,
+                        'quantity_note' => $good->quantity_note,
+                        'unit' => $good->unit,
+                        'weight_class' => $good->weight_class,
+                        'is_verified' => (bool) $good->is_verified,
+                        'checked_at' => $good->checked_at,
+                        'photo_path' => $copiedGoodPhoto,
+                        'mismatch_note' => $good->mismatch_note,
+                    ]);
+                }
+
+                foreach ($locked->workers as $worker) {
+                    $isCarried = (bool) ($worker->is_present || $worker->checked_at);
+
+                    $child->workers()->create([
+                        'carried_from_permit_id' => $isCarried ? $locked->id : null,
+                        'name' => $worker->name,
+                        'order' => $worker->order,
+                        'is_present' => (bool) $worker->is_present,
+                        'checked_at' => $worker->checked_at,
+                        'mismatch_note' => $worker->mismatch_note,
+                    ]);
+                }
+
+                $this->setupApprovalSteps($child);
+
+                $autoNote = "Disetujui otomatis saat penerbitan perpanjangan ke-{$extNo} dari {$locked->permit_number}.";
+
+                if (! $isPameran) {
+                    $child->approvals()->where('step_key', 'tenancy')->update([
+                        'status' => 'approved',
+                        'approved_by' => $actor->id,
+                        'approved_at' => now(),
+                        'notes' => $autoNote,
+                    ]);
+                } else {
+                    $actor->loadMissing(['department:id,name', 'position:id,name']);
+                    $canAutoMarketing = strtolower($actor->department?->name ?? '') === 'marketing'
+                        && strtolower($actor->position?->name ?? '') === 'manager'
+                        && $actor->hasRole('manager');
+
+                    if ($canAutoMarketing) {
+                        $child->approvals()->where('step_key', 'marketing')->update([
+                            'status' => 'approved',
+                            'approved_by' => $actor->id,
+                            'approved_at' => now(),
+                            'notes' => $autoNote,
+                        ]);
+                    }
+                }
+
+                $nextStep = $child->approvals()
+                    ->where('status', 'pending')
+                    ->orderBy('order')
+                    ->first();
+
+                if ($nextStep && $nextStep->department_id) {
+                    $this->notificationService->notifyDepartment(
+                        $nextStep->department_id,
+                        'Perpanjangan Surat Izin Menunggu Persetujuan',
+                        "{$child->permit_number} (Perpanjangan #{$extNo} dari {$locked->permit_number}) — {$child->store_name_snapshot} menunggu: {$nextStep->label}",
+                        "/permit-requests/{$child->id}",
+                        'document'
+                    );
+                }
+
+                if ($locked->status === 'pending') {
+                    $locked->update([
+                        'status' => 'closed',
+                        'closed_by' => $actor->id,
+                        'closed_at' => now(),
+                        'closed_reason' => "Diperpanjang ke surat {$child->permit_number}",
+                    ]);
+                }
+
+                return $child;
+            }, 3);
+        } catch (\Throwable $e) {
+            foreach ($copiedFiles as $path) {
+                Storage::disk('public')->delete($path);
+            }
+
+            throw $e;
+        }
+    }
+
+    private function copyPublicFile(?string $sourcePath, string $directory, array &$copiedFiles): ?string
+    {
+        if (! $sourcePath) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($sourcePath)) {
+            return null;
+        }
+
+        $ext = pathinfo($sourcePath, PATHINFO_EXTENSION);
+        $targetPath = trim($directory, '/').'/'.Str::uuid().($ext !== '' ? '.'.strtolower($ext) : '.jpg');
+
+        if (! $disk->copy($sourcePath, $targetPath)) {
+            throw new \RuntimeException("Gagal menyalin berkas lampiran ({$sourcePath}).");
+        }
+
+        $copiedFiles[] = $targetPath;
+
+        return $targetPath;
     }
 
     public const REVISABLE = ['work_start_date', 'work_end_date', 'work_end_time', 'access_route'];

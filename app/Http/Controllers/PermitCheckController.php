@@ -200,7 +200,17 @@ class PermitCheckController extends Controller
             'Anda tidak memiliki akses ke cabang permohonan ini.'
         );
 
-        abort_if($permit->status === 'rejected', 403, 'Permohonan ini sudah ditolak.');
+        abort_if(
+            in_array($permit->status, ['rejected', 'cancelled', 'expired', 'closed'], true),
+            403,
+            'Permohonan ini sudah tidak aktif (ditolak/dibatalkan/kedaluwarsa/ditutup).'
+        );
+
+        abort_if(
+            $permit->is_expired,
+            422,
+            'Jadwal surat izin sudah melewati batas waktu. Hubungi Tenancy/Marketing untuk perpanjangan atau penutupan surat.'
+        );
 
         $securityStep = $permit->approvals()->where('step_key', 'security')->first();
 

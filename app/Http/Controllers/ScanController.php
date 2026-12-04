@@ -47,7 +47,7 @@ class ScanController extends Controller
 
     private function handlePermit(PermitRequest $permit, PermitScanWindowService $scanWindow)
     {
-        if ($permit->is_expired) {
+        if ($permit->is_expired || $permit->status === 'expired') {
             $label = $permit->expires_at?->translatedFormat('d M Y, H:i').' WITA';
 
             return Inertia::render('Scan/Expired', [
@@ -273,5 +273,7 @@ class ScanController extends Controller
         'approved' => 'Disetujui',
         'rejected' => 'Ditolak',
         'cancelled' => 'Dibatalkan',
+        'expired' => 'Kedaluwarsa',
+        'closed' => 'Ditutup',
     ];
 }
