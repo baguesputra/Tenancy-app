@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { matchNavItem } from './navConfig';
 
 /**
- * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 + Hover Konsep A Architectural Left Rail + Active Opsi 3 Directional Light Wash).
+ * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 + Hover Konsep A Architectural Left Rail + Active Konsep 1 Frosted Glass Pill + Top Specular Bevel).
  *
  * - Rest: teks `13px font-normal text-white/72`, ikon `text-white/52`.
  * - Hover (Konsep A): tint halus `bg-white/[0.05]` + hairline `ring-white/[0.09]` + rel preview kiri `2px` (`h-3.5 bg-white/50`).
- * - Active (Opsi 3): gradasi cahaya safir horizontal dari kiri ke kanan (`from-[#2D5CA0]/90 via-[#224780]/50 to-transparent`) yang memancar dari rel putih `3px` (`h-5 bg-white`) tanpa kotak kaku di sisi kanan; teks `font-semibold text-white`, ikon `text-white`.
- * - Rail ciut: kotak ikon simetris `40×40px` dengan sapuan cahaya directional yang sama + tooltip `fixed` horizontal.
+ * - Active (Konsep 1): kapsul kaca beku (`bg-white/[0.13]`) dengan hairline keliling (`ring-white/[0.18]`), bevel specular 1px di tepi atas, serta ikon `#93C5FD` + teks `font-semibold text-white` agar selaras dengan kartu identitas H1.
+ * - Rail ciut: kotak ikon simetris `40×40px` (`bg-white/[0.14]`) dengan bevel specular & ring yang sama + tooltip `fixed` horizontal.
  */
 export default function NavItem({
     item,
@@ -40,12 +40,12 @@ export default function NavItem({
     const rowClass = collapsed
         ? `justify-center h-10 w-10 mx-auto rounded-lg ${
             isActive
-                ? 'bg-gradient-to-r from-[#2D5CA0]/95 via-[#224780]/65 to-[#1D3E71]/30 text-white ring-1 ring-inset ring-white/[0.14]'
+                ? 'bg-white/[0.14] text-white ring-1 ring-inset ring-white/[0.20] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_6px_rgba(6,16,36,0.28)]'
                 : 'text-white/70 ring-1 ring-inset ring-transparent hover:bg-white/[0.06] hover:ring-white/[0.12] hover:text-white'
         }`
         : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13px] tracking-[-0.01em] leading-snug ${
             isActive
-                ? 'bg-gradient-to-r from-[#2D5CA0]/90 via-[#224780]/50 to-transparent text-white font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                ? 'bg-white/[0.13] text-white font-semibold ring-1 ring-inset ring-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_6px_rgba(6,16,36,0.28)]'
                 : 'text-white/72 font-normal ring-1 ring-inset ring-transparent hover:bg-white/[0.05] hover:ring-white/[0.09] hover:text-white'
         }`;
 
@@ -56,7 +56,7 @@ export default function NavItem({
             ? 'bg-[#FF6B6B]/30 text-white ring-1 ring-inset ring-[#FF8A8A]/60'
             : badge?.tone === 'live'
                 ? 'bg-emerald-400/25 text-emerald-50 ring-1 ring-inset ring-emerald-300/50'
-                : 'bg-white/18 text-white ring-1 ring-inset ring-white/22')
+                : 'bg-white/20 text-white ring-1 ring-inset ring-white/25')
         : (badge?.tone === 'urgent'
             ? 'bg-[#FF6B6B]/25 text-white ring-1 ring-inset ring-[#FF6B6B]/50'
             : badge?.tone === 'live'
@@ -81,18 +81,18 @@ export default function NavItem({
             onBlur={collapsed ? hideTip : undefined}
             className={`group relative flex items-center transition-[background-color,color,box-shadow] duration-100 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
         >
-            <span
-                aria-hidden="true"
-                className={isActive
-                    ? 'pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[3px] rounded-r-full bg-white'
-                    : 'pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100'}
-            />
+            {!isActive && (
+                <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100"
+                />
+            )}
 
             {item.icon && (
                 <span
                     className={`shrink-0 transition-colors duration-100 ${collapsed
-                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-white [&>svg]:[stroke-width:2.1]' : 'text-white/62 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`
-                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-white [&>svg]:[stroke-width:2.1]' : 'text-white/52 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
+                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#93C5FD] [&>svg]:[stroke-width:2.1]' : 'text-white/62 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`
+                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#93C5FD] [&>svg]:[stroke-width:2.1]' : 'text-white/52 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
@@ -102,7 +102,7 @@ export default function NavItem({
             {collapsed && badge && (
                 <span
                     aria-hidden="true"
-                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-[#244A86]' : 'ring-[#153059]'} ${collapsedDotClass}`}
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-[#2B4F86]' : 'ring-[#153059]'} ${collapsedDotClass}`}
                 />
             )}
 
