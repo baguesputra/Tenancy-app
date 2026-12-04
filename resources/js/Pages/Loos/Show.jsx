@@ -72,6 +72,7 @@ const ACTION_LABELS = {
     termin_created: 'Termin dibuat', termin_paid: 'Termin dibayar',
     measurement_recorded: 'Measurement dicatat', ba_created: 'BA dibuat',
     fitout_started: 'Fitout dimulai', fitout_checklist_updated: 'Checklist diupdate',
+    fitout_signed_off: 'Checklist disahkan digital', fitout_signoff_revoked: 'Pengesahan checklist dibatalkan',
     fitout_completed: 'Fitout selesai', pre_handover_submitted: 'Pre-handover disubmit',
     price_adjusted: 'Penyesuaian harga dikonfirmasi',
     handover_completed: 'Handover selesai', cancelled: 'Dibatalkan',
@@ -168,6 +169,7 @@ export default function Show({
     const { url } = usePage();
     const [submitting, setSubmitting] = useState(false);
     const [preview, setPreview] = useState(null);
+    const [docsOpen, setDocsOpen] = useState(false);
     const [cancelModal, setCancelModal] = useState(false);
     const [cancelReason, setCancelReason] = useState('');
 
@@ -228,6 +230,13 @@ export default function Show({
     const history = [...(loo.history ?? [])].reverse();
     const recentHistory = history.slice(0, 5);
     const olderHistory = history.slice(5);
+
+    const totalDocs = files.length + attachments.length;
+    const docSummaryText = [
+        ...files.map((f) => f.label),
+        ...(attachments.length > 0 ? [`+${attachments.length} pendukung`] : []),
+    ].join(' · ');
+    const hideTopAdjustmentBanner = current?.key === 'biaya_termin' && current?.editable && !terminal;
 
     const submitSection = (key) => ({ data, files }, submit) => {
         setSubmitting(true);
@@ -306,29 +315,25 @@ export default function Show({
 
                 <KpiStrip items={kpis} />
 
-                {priceAdjustment?.required && (
+                {priceAdjustment?.required && !hideTopAdjustmentBanner && (
                     <div
                         role="status"
-                        className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                        <div className="text-xs text-amber-900">
-                            <p className="font-semibold">Penyesuaian Harga Diperlukan (Hasil Pengukuran Ulang)</p>
-                            <p className="mt-0.5">
-                                {priceAdjustment.initial_area !== null ? (
-                                    <>
-                                        Luas berubah dari <span className="font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> menjadi{' '}
-                                        <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>
-                                        {priceAdjustment.diff !== null && (
-                                            <> (selisih <span className="font-semibold tabular-nums">{priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²</span>)</>
-                                        )}
-                                        .
-                                    </>
-                                ) : (
-                                    <>
-                                        Luas hasil pengukuran ulang tercatat <span className="font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span> (luas awal Accounting belum diisi).
-                                    </>
-                                )}{' '}
-                                Checklist Fitout tetap dapat diisi secara parsial, namun persetujuan akhir Deputy GM menunggu Accounting mengonfirmasi penyesuaian harga.
+                        <div className="min-w-0 text-xs text-amber-900 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold">Penyesuaian harga diperlukan</span>
+                                <span className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-950 tabular-nums">
+                                    {priceAdjustment.initial_area !== null
+                                        ? `${priceAdjustment.initial_area} → ${priceAdjustment.measured_area} m²`
+                                        : `Ukur ulang ${priceAdjustment.measured_area} m²`}
+                                    {priceAdjustment.diff !== null
+                                        ? ` (${priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²)`
+                                        : ''}
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-amber-800">
+                                Fitout tetap berjalan parsial; persetujuan akhir Deputy GM menunggu konfirmasi Accounting.
                             </p>
                         </div>
                         {priceAdjustment.can_confirm && current?.key !== 'biaya_termin' && (
@@ -357,7 +362,7 @@ export default function Show({
                                 progress={progress}
                                 loo={loo}
                                 sectionBadge={SECTION_BADGE}
-                                showAccountingAction={tabRows.some((t) => t.key === 'biaya_termin')}
+                                showAccountingAction={tabRows.some((t) => t.key === 'biaya_termin') && current?.key !== 'biaya_termin'}
                                 onJumpTab={(tabKey) => {
                                     if (tabRows.some((t) => t.key === tabKey)) {
                                         setActiveTab(tabKey);
@@ -367,7 +372,7 @@ export default function Show({
                         )}
 
                         {/* Riwayat: 5 terbaru + sisanya di <details> (tanpa nested scroll) */}
-                        <div className="rounded-xl surface-card p-5">
+                        <div className="rounded-lg surface-card p-5">
                             <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-3">
                                 Riwayat ({history.length})
                             </p>
@@ -396,22 +401,47 @@ export default function Show({
 
                     {/* Main Column */}
                     <div className="lg:order-1 min-w-0 space-y-4">
-                        {/* Dokumen: File LOO + Dokumen Pendukung digabung */}
-                        <div className="rounded-xl surface-card p-5">
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Dokumen</p>
-                                <span className="text-xs text-slate-500 tabular-nums">
-                                    {files.length + attachments.length} berkas
-                                </span>
-                            </div>
+                        {/* Dokumen LOO (dapat dilipat agar form divisi langsung terlihat) */}
+                        <div className="rounded-lg surface-card overflow-hidden">
+                            <button
+                                type="button"
+                                disabled={totalDocs === 0}
+                                aria-expanded={totalDocs > 0 ? docsOpen : undefined}
+                                onClick={() => totalDocs > 0 && setDocsOpen((prev) => !prev)}
+                                className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B365D] ${
+                                    totalDocs > 0 ? 'hover:bg-[#F7F9FC] cursor-pointer' : 'cursor-default'
+                                }`}
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="flex items-center justify-center w-7 h-7 rounded-md border border-[#D8E1EC] bg-[#F7F9FC] text-[#1B365D] shrink-0" aria-hidden="true">
+                                        <IconFileText className="w-3.5 h-3.5" />
+                                    </span>
+                                    <span className="text-xs font-semibold text-slate-800 shrink-0">Dokumen LOO</span>
+                                    <span className="inline-flex items-center rounded bg-[#F1F5F9] px-1.5 py-0.5 text-[11px] font-medium text-slate-600 tabular-nums shrink-0">
+                                        {totalDocs > 0 ? `${totalDocs} berkas` : 'Kosong'}
+                                    </span>
+                                    {!docsOpen && docSummaryText && (
+                                        <span className="hidden sm:inline text-xs text-slate-500 truncate">
+                                            {docSummaryText}
+                                        </span>
+                                    )}
+                                </div>
+                                {totalDocs > 0 && (
+                                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#1B365D] shrink-0">
+                                        <span>{docsOpen ? 'Tutup' : 'Lihat'}</span>
+                                        <IconChevronDown
+                                            className={`w-4 h-4 transition-transform ${docsOpen ? 'rotate-180' : ''}`}
+                                            aria-hidden="true"
+                                        />
+                                    </span>
+                                )}
+                            </button>
 
-                            {files.length === 0 && attachments.length === 0 ? (
-                                <p className="py-4 text-sm text-slate-500">Belum ada dokumen.</p>
-                            ) : (
-                                <>
+                            {docsOpen && totalDocs > 0 && (
+                                <div className="border-t border-[#E4EAF2] px-4 py-3 space-y-3">
                                     {files.length > 0 && (
-                                        <div className="mt-2">
-                                            <p className="text-[11px] font-medium text-slate-500 mb-1">Dokumen LOO</p>
+                                        <div>
+                                            <p className="text-[11px] font-medium text-slate-500 mb-1">File LOO</p>
                                             <div className="divide-y divide-slate-200">
                                                 {files.map((f) => (
                                                     <FileRow
@@ -426,7 +456,7 @@ export default function Show({
                                     )}
 
                                     {attachments.length > 0 && (
-                                        <div className="mt-4">
+                                        <div>
                                             <p className="text-[11px] font-medium text-slate-500 mb-1">
                                                 Dokumen Pendukung ({attachments.length})
                                             </p>
@@ -443,12 +473,12 @@ export default function Show({
                                             </div>
                                         </div>
                                     )}
-                                </>
+                                </div>
                             )}
                         </div>
 
                         {/* Form Divisi Tab */}
-                        <div className="rounded-xl surface-card p-5">
+                        <div className="rounded-lg surface-card p-5">
                             <div className="inline-flex max-w-full rounded-lg border border-slate-200 p-0.5 overflow-x-auto" role="group" aria-label="Form per divisi">
                                 {tabRows.map(({ key, label, state }) => {
                                     const selected = key === activeTab;

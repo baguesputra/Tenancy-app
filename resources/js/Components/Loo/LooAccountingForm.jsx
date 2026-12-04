@@ -64,7 +64,7 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
             className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                 error
                     ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                    : 'border-slate-300 focus-within:border-[#0F1E36] focus-within:ring-[#0F1E36]/10'
+                    : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
             } ${disabled ? 'bg-slate-50 opacity-75' : ''}`}
         >
             <span className="inline-flex items-center border-r border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-500 select-none">
@@ -92,7 +92,7 @@ function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, d
             className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                 error
                     ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                    : 'border-slate-300 focus-within:border-[#0F1E36] focus-within:ring-[#0F1E36]/10'
+                    : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
             } ${disabled ? 'bg-slate-50 opacity-75' : ''}`}
         >
             <input
@@ -114,7 +114,7 @@ function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, d
     );
 }
 
-function AccountingBaDocuments({ looId, priceAdjustment, onPreview, variant = 'review' }) {
+function AccountingBaDocuments({ looId, priceAdjustment, onPreview, compactLabel = 'Berita Acara (PDF)' }) {
     if (!priceAdjustment?.pre_handover_submitted) {
         return null;
     }
@@ -123,91 +123,55 @@ function AccountingBaDocuments({ looId, priceAdjustment, onPreview, variant = 'r
     const handoverPdfUrl = `/loos/${looId}/fitout/export/serah-terima-ruang`;
     const photoCount = Number(priceAdjustment.room_photo_count ?? 0);
 
-    const measurementMeta = [
+    const measurementSub = [
+        priceAdjustment.ba_measurement_number || '—',
         priceAdjustment.measurement_date ? formatDateID(priceAdjustment.measurement_date) : null,
-        priceAdjustment.measured_area !== null && priceAdjustment.measured_area !== undefined
-            ? `Luas ${priceAdjustment.measured_area} m²`
-            : null,
     ].filter(Boolean).join(' · ');
 
-    const handoverMeta = [
-        priceAdjustment.handover_signed_date ? formatDateID(priceAdjustment.handover_signed_date) : null,
-        `${photoCount} foto dokumentasi`,
+    const handoverSub = [
+        priceAdjustment.ba_handover_number || '—',
+        `${photoCount} foto`,
     ].filter(Boolean).join(' · ');
-
-    const isConfirmed = variant === 'confirmed';
 
     const docs = [
         {
             key: 'measurement',
             title: 'BA Pengukuran Ruang',
-            number: priceAdjustment.ba_measurement_number || '—',
-            meta: measurementMeta || 'Dokumen hasil ukur ulang ruang',
+            sub: measurementSub,
             url: measurementPdfUrl,
             downloadUrl: `${measurementPdfUrl}?download=1`,
             previewLabel: 'BA Pengukuran Ruang (PDF)',
-            previewSubtitle: `No. ${priceAdjustment.ba_measurement_number || '—'}${measurementMeta ? ` · ${measurementMeta}` : ''}`,
+            previewSubtitle: `No. ${priceAdjustment.ba_measurement_number || '—'}${priceAdjustment.measured_area !== null && priceAdjustment.measured_area !== undefined ? ` · Luas ${priceAdjustment.measured_area} m²` : ''}`,
         },
         {
             key: 'handover',
             title: 'BA Serah Terima Ruang',
-            number: priceAdjustment.ba_handover_number || '—',
-            meta: handoverMeta,
+            sub: handoverSub,
             url: handoverPdfUrl,
             downloadUrl: `${handoverPdfUrl}?download=1`,
             previewLabel: 'BA Serah Terima Ruang (PDF)',
-            previewSubtitle: `No. ${priceAdjustment.ba_handover_number || '—'} · ${handoverMeta}`,
+            previewSubtitle: `No. ${priceAdjustment.ba_handover_number || '—'} · ${photoCount} foto dokumentasi`,
         },
     ];
 
     return (
-        <div
-            className={
-                isConfirmed
-                    ? 'mt-3 rounded-lg border border-emerald-200/90 bg-white p-3.5 space-y-2.5'
-                    : 'rounded-lg border border-amber-200/90 bg-white p-3.5 space-y-2.5'
-            }
-        >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <p className={`text-xs font-semibold ${isConfirmed ? 'text-emerald-950' : 'text-[#1B365D]'}`}>
-                        {isConfirmed
-                            ? 'Arsip Berita Acara Pengukuran Ulang (PDF)'
-                            : 'Dokumen Berita Acara Pengukuran Ulang (Bahan Pertimbangan)'}
-                    </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                        {isConfirmed
-                            ? 'Kedua Berita Acara hasil pengukuran ulang dapat ditinjau ulang atau diunduh sebagai arsip.'
-                            : 'Pratinjau kedua Berita Acara dalam format PDF sebagai bahan pertimbangan sebelum konfirmasi harga.'}
-                    </p>
-                </div>
-                <Badge color="blue" size="sm">2 Dokumen PDF</Badge>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {compactLabel}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {docs.map((doc) => (
                     <div
                         key={doc.key}
-                        className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5"
+                        className="flex items-center justify-between gap-2.5 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-2"
                     >
                         <div className="min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-[#1B365D]/85 truncate">
-                                    {doc.title}
-                                </span>
-                                <span className="inline-flex items-center rounded bg-[#EDF3FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#1B365D] shrink-0">
-                                    PDF
-                                </span>
-                            </div>
-                            <p className="mt-1 font-mono text-xs font-semibold text-slate-900 tabular-nums truncate">
-                                {doc.number}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-500 truncate">
-                                {doc.meta}
+                            <p className="text-xs font-semibold text-slate-800 truncate">{doc.title}</p>
+                            <p className="font-mono text-[11px] text-slate-500 tabular-nums truncate mt-0.5">
+                                {doc.sub}
                             </p>
                         </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                        <div className="flex items-center gap-1.5 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => onPreview({
@@ -216,18 +180,19 @@ function AccountingBaDocuments({ looId, priceAdjustment, onPreview, variant = 'r
                                     url: doc.url,
                                     downloadUrl: doc.downloadUrl,
                                 })}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D] bg-[#1B365D] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
+                                className="inline-flex items-center gap-1 rounded-md bg-[#1B365D] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#142A4A] transition-colors"
                             >
                                 <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
-                                Preview PDF
+                                <span>Preview</span>
                             </button>
                             <a
                                 href={doc.downloadUrl}
                                 download
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                title={`Download ${doc.title} (PDF)`}
+                                aria-label={`Download ${doc.title} (PDF)`}
+                                className="inline-flex items-center justify-center rounded-md border border-[#D8E1EC] bg-white p-1.5 text-slate-600 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
                             >
                                 <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
-                                Download
                             </a>
                         </div>
                     </div>
@@ -251,6 +216,7 @@ export default function LooAccountingForm({
     const [adjustmentNotes, setAdjustmentNotes] = useState('');
     const [proRateServiceCharge, setProRateServiceCharge] = useState(false);
     const [recalcFitoutDp, setRecalcFitoutDp] = useState(false);
+    const [showAllComparison, setShowAllComparison] = useState(false);
     const [baPreview, setBaPreview] = useState(null);
 
     useEffect(() => {
@@ -268,8 +234,6 @@ export default function LooAccountingForm({
     const serviceNum = toNum(data.service_charge);
     const promoNum = toNum(data.promotion_fund);
     const depositMonths = toNum(data.security_deposit);
-    const dpPct = toNum(data.fitout_dp_pct);
-    const dpAmountNum = toNum(data.fitout_dp_amount);
 
     const totalMonthlyBill = (monthlyNum ?? 0) + (serviceNum ?? 0) + (promoNum ?? 0);
     const hasAnyMonthlyComponent = monthlyNum !== null || serviceNum !== null || promoNum !== null;
@@ -306,60 +270,45 @@ export default function LooAccountingForm({
         ? Math.round(beforeMonthly * beforeDepMonths)
         : null;
 
-    const comparisonRows = [
+    const allComparisonRows = [
         {
             label: 'Luas Area',
-            beforeText: initialAreaNum !== null ? `${initialAreaNum} m²` : 'Belum diisi',
+            alwaysShow: true,
+            beforeText: initialAreaNum !== null ? `${initialAreaNum} m²` : '—',
             afterText: toNum(data.area_sqm_loo ?? measuredNum) !== null ? `${toNum(data.area_sqm_loo ?? measuredNum)} m²` : '—',
             diffText: priceAdjustment?.diff !== null && priceAdjustment?.diff !== undefined
-                ? `${priceAdjustment.diff > 0 ? '+' : ''}${priceAdjustment.diff} m²${priceAdjustment.diff_pct !== null && priceAdjustment.diff_pct !== undefined ? ` (${priceAdjustment.diff_pct > 0 ? '+' : ''}${priceAdjustment.diff_pct}%)` : ''}`
+                ? `${priceAdjustment.diff > 0 ? '+' : ''}${priceAdjustment.diff} m²`
                 : '—',
+            hasValue: true,
             changed: initialAreaNum !== null && toNum(data.area_sqm_loo ?? measuredNum) !== null && Math.abs(initialAreaNum - toNum(data.area_sqm_loo ?? measuredNum)) >= 0.005,
             tone: diffToneClass(initialAreaNum, toNum(data.area_sqm_loo ?? measuredNum)),
         },
-        {
-            label: 'Harga per m²',
-            beforeNum: savedAcct.rent_per_sqm,
-            afterNum: data.rent_per_sqm,
-        },
-        {
-            label: 'Sewa Bulanan',
-            beforeNum: savedAcct.monthly_rent,
-            afterNum: data.monthly_rent,
-        },
-        {
-            label: 'Service Charge',
-            beforeNum: savedAcct.service_charge,
-            afterNum: data.service_charge,
-        },
-        {
-            label: 'Dana Promosi',
-            beforeNum: savedAcct.promotion_fund,
-            afterNum: data.promotion_fund,
-        },
-        {
-            label: 'Est. Deposit Jaminan',
-            beforeNum: beforeEstDeposit,
-            afterNum: estDepositRp,
-        },
-        {
-            label: 'Nominal DP Fitout',
-            beforeNum: savedAcct.fitout_dp_amount,
-            afterNum: data.fitout_dp_amount,
-        },
+        { label: 'Harga per m²', beforeNum: savedAcct.rent_per_sqm, afterNum: data.rent_per_sqm },
+        { label: 'Sewa Bulanan', alwaysShow: true, beforeNum: savedAcct.monthly_rent, afterNum: data.monthly_rent },
+        { label: 'Service Charge', beforeNum: savedAcct.service_charge, afterNum: data.service_charge },
+        { label: 'Dana Promosi', beforeNum: savedAcct.promotion_fund, afterNum: data.promotion_fund },
+        { label: 'Est. Deposit', beforeNum: beforeEstDeposit, afterNum: estDepositRp },
+        { label: 'DP Fitout', beforeNum: savedAcct.fitout_dp_amount, afterNum: data.fitout_dp_amount },
     ].map((row) => {
         if (row.beforeText !== undefined) return row;
         const b = toNum(row.beforeNum);
         const a = toNum(row.afterNum);
         return {
             label: row.label,
+            alwaysShow: Boolean(row.alwaysShow),
             beforeText: formatRp(b),
             afterText: formatRp(a),
             diffText: formatDiffRp(b, a),
+            hasValue: (b !== null && b !== 0) || (a !== null && a !== 0),
             changed: b !== null && a !== null && Math.round(b) !== Math.round(a),
             tone: diffToneClass(b, a),
         };
     });
+
+    const visibleComparisonRows = showAllComparison
+        ? allComparisonRows
+        : allComparisonRows.filter((row) => row.alwaysShow || row.hasValue || row.changed);
+    const hiddenComparisonCount = allComparisonRows.length - visibleComparisonRows.length;
 
     const areaMissingError = errors.area_sqm_loo
         || ((data.area_sqm_loo !== undefined && data.area_sqm_loo !== '' && data.area_sqm_loo !== null && (areaNum === null || areaNum <= 0))
@@ -391,11 +340,22 @@ export default function LooAccountingForm({
     };
 
     const isPriceAdjustmentMode = Boolean(priceAdjustment?.required && priceAdjustment?.can_confirm);
+    const adjustmentMeta = [
+        priceAdjustment?.unit_location ? `Unit ${priceAdjustment.unit_location}` : null,
+        priceAdjustment?.measurement_date ? formatDateID(priceAdjustment.measurement_date) : null,
+        priceAdjustment?.measured_by || null,
+    ].filter(Boolean).join(' · ');
+
+    const areaDiffTone = priceAdjustment?.diff > 0
+        ? 'text-emerald-700'
+        : priceAdjustment?.diff < 0
+            ? 'text-amber-700'
+            : 'text-slate-600';
 
     return (
         <div className="space-y-5">
             {serverErrorList.length > 0 && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" role="alert">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700" role="alert">
                     <p className="font-semibold mb-1">Periksa kembali isian berikut:</p>
                     <ul className="list-disc pl-4 space-y-0.5">
                         {serverErrorList.map((msg, i) => <li key={i}>{msg}</li>)}
@@ -403,149 +363,131 @@ export default function LooAccountingForm({
                 </div>
             )}
 
-            {/* KPI Strip Ringkasan Finansial */}
-            <dl className="grid grid-cols-2 lg:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA]">
-                <div className={`px-3.5 py-3 ${priceAdjustment?.required ? 'bg-amber-50/70' : 'bg-white'}`}>
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Luas Area LOO</dt>
-                    <dd className="mt-1 flex items-baseline gap-1.5">
-                        <span className="font-mono text-base font-semibold text-slate-900 tabular-nums">
-                            {areaNum !== null ? `${areaNum} m²` : '—'}
-                        </span>
-                        {priceAdjustment?.required && measuredNum !== null && (
-                            <span className="text-[11px] font-medium text-amber-800 tabular-nums">
-                                → {measuredNum} m²
-                            </span>
-                        )}
-                    </dd>
-                </div>
-                <div className="bg-white px-3.5 py-3">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Total Tagihan / Bln</dt>
-                    <dd className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums truncate">
-                        {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
-                    </dd>
-                </div>
-                <div className="bg-white px-3.5 py-3">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Est. Deposit Jaminan</dt>
-                    <dd className="mt-1 flex items-baseline gap-1.5">
-                        <span className="font-mono text-base font-semibold text-slate-900 tabular-nums truncate">
-                            {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
-                        </span>
-                        {depositMonths !== null && (
-                            <span className="text-[11px] text-slate-500 shrink-0 tabular-nums">({depositMonths} bln)</span>
-                        )}
-                    </dd>
-                </div>
-                <div className="bg-white px-3.5 py-3">
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Periode Kontrak</dt>
-                    <dd className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums">
-                        {formatContractPeriod(data.contract_start_date, data.contract_end_date)}
-                    </dd>
-                </div>
-            </dl>
-
-            {/* Panel Penyesuaian Harga dari Pengukuran Ulang */}
+            {/* Panel Penyesuaian Harga (Ringkas, Visual, Tanpa Paragraf Panjang) */}
             {isPriceAdjustmentMode && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
-                                    Penyesuaian Harga Hasil Pengukuran Ulang
-                                </p>
-                                <Badge color="amber" size="sm">Menunggu Konfirmasi</Badge>
-                            </div>
-                            <p className="text-xs text-amber-900">
-                                Luas awal LOO{' '}
-                                <span className="font-mono font-semibold tabular-nums">
-                                    {priceAdjustment.initial_area !== null ? `${priceAdjustment.initial_area} m²` : 'Belum diisi'}
-                                </span>
-                                {' → '}
-                                Hasil ukur ulang{' '}
-                                <span className="font-mono font-semibold tabular-nums">{priceAdjustment.measured_area} m²</span>
-                                {priceAdjustment.diff !== null && (
-                                    <>
-                                        {' '}
-                                        (<span className="font-mono font-semibold tabular-nums">
-                                            {priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²
-                                            {priceAdjustment.diff_pct !== null ? ` / ${priceAdjustment.diff_pct > 0 ? '+' : ''}${priceAdjustment.diff_pct}%` : ''}
-                                        </span>)
-                                    </>
-                                )}
-                                .
-                            </p>
-                            {(priceAdjustment.unit_location || priceAdjustment.measurement_date || priceAdjustment.measured_by) && (
-                                <p className="text-[11px] text-amber-800">
-                                    {priceAdjustment.unit_location ? `Unit: ${priceAdjustment.unit_location}` : ''}
-                                    {priceAdjustment.measurement_date ? `${priceAdjustment.unit_location ? ' · ' : ''}Tgl ukur: ${formatDateID(priceAdjustment.measurement_date)}` : ''}
-                                    {priceAdjustment.measured_by ? ` · Oleh ${priceAdjustment.measured_by}` : ''}
-                                </p>
+                <div className="rounded-lg border border-amber-300/80 bg-white overflow-hidden">
+                    {/* Header tipis */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/75 px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <Badge color="amber" size="sm">Penyesuaian Harga</Badge>
+                            {adjustmentMeta && (
+                                <span className="text-xs text-amber-900/90 truncate">{adjustmentMeta}</span>
                             )}
                         </div>
                         <Link
                             href={`/loos/${looId}/fitout?step=pre_handover`}
-                            className="inline-flex items-center rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-50 transition-colors shrink-0"
+                            className="text-xs font-semibold text-amber-900 hover:underline shrink-0"
                         >
-                            Lihat Pengukuran Ulang →
+                            Detail Ukur Ulang →
                         </Link>
                     </div>
 
-                    {/* Dokumen Berita Acara (Preview & Download PDF) */}
-                    <AccountingBaDocuments
-                        looId={looId}
-                        priceAdjustment={priceAdjustment}
-                        onPreview={setBaPreview}
-                        variant="review"
-                    />
+                    <div className="p-4 space-y-4">
+                        {/* Strip Delta Luas (3 Angka Visual) */}
+                        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-[#D8E1EC] bg-[#D8E1EC]">
+                            <div className="bg-[#F7F9FC] px-3 py-2.5">
+                                <dt className="text-[11px] font-medium text-slate-500">Luas Awal</dt>
+                                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-700 tabular-nums">
+                                    {priceAdjustment.initial_area !== null ? `${priceAdjustment.initial_area} m²` : '—'}
+                                </dd>
+                            </div>
+                            <div className="bg-white px-3 py-2.5">
+                                <dt className="text-[11px] font-medium text-slate-500">Hasil Ukur Ulang</dt>
+                                <dd className="mt-0.5 font-mono text-sm font-semibold text-[#1B365D] tabular-nums">
+                                    {priceAdjustment.measured_area !== null ? `${priceAdjustment.measured_area} m²` : '—'}
+                                </dd>
+                            </div>
+                            <div className="bg-white px-3 py-2.5">
+                                <dt className="text-[11px] font-medium text-slate-500">Selisih</dt>
+                                <dd className={`mt-0.5 font-mono text-sm font-semibold tabular-nums ${areaDiffTone}`}>
+                                    {priceAdjustment.diff !== null ? (
+                                        <>
+                                            {priceAdjustment.diff > 0 ? `+${priceAdjustment.diff}` : priceAdjustment.diff} m²
+                                            {priceAdjustment.diff_pct !== null && (
+                                                <span className="ml-1 text-[11px] font-medium opacity-80">
+                                                    ({priceAdjustment.diff_pct > 0 ? '+' : ''}{priceAdjustment.diff_pct}%)
+                                                </span>
+                                            )}
+                                        </>
+                                    ) : '—'}
+                                </dd>
+                            </div>
+                        </dl>
 
-                    {/* Tabel Pembanding Sebelum vs Sesudah */}
-                    <div className="overflow-x-auto rounded-lg border border-amber-200 bg-white">
-                        <table className="w-full text-xs">
-                            <thead>
-                                <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-                                    <th className="px-3.5 py-2.5">Komponen Biaya</th>
-                                    <th className="px-3.5 py-2.5 text-right">Sebelum (LOO Awal)</th>
-                                    <th className="px-3.5 py-2.5 text-right">Sesudah (Draft Baru)</th>
-                                    <th className="px-3.5 py-2.5 text-right">Selisih</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100">
-                                {comparisonRows.map((row) => (
-                                    <tr key={row.label} className={row.changed ? 'bg-amber-50/40' : undefined}>
-                                        <td className="px-3.5 py-2 font-medium text-slate-700">{row.label}</td>
-                                        <td className="px-3.5 py-2 text-right font-mono text-slate-500 tabular-nums">{row.beforeText}</td>
-                                        <td className="px-3.5 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">{row.afterText}</td>
-                                        <td className={`px-3.5 py-2 text-right font-mono font-medium tabular-nums ${row.tone}`}>{row.diffText}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                            <tfoot>
-                                <tr className="border-t-2 border-slate-200 bg-slate-50/80 font-semibold">
-                                    <td className="px-3.5 py-2.5 text-slate-900">Total Tagihan Bulanan</td>
-                                    <td className="px-3.5 py-2.5 text-right font-mono text-slate-600 tabular-nums">
-                                        {formatRp(beforeTotalMonthly)}
-                                    </td>
-                                    <td className="px-3.5 py-2.5 text-right font-mono text-[#0F1E36] tabular-nums">
-                                        {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
-                                    </td>
-                                    <td className={`px-3.5 py-2.5 text-right font-mono tabular-nums ${diffToneClass(beforeTotalMonthly, hasAnyMonthlyComponent ? totalMonthlyBill : null)}`}>
-                                        {formatDiffRp(beforeTotalMonthly, hasAnyMonthlyComponent ? totalMonthlyBill : null)}
-                                    </td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                        {/* Kedua Berita Acara PDF (Preview & Download) */}
+                        <AccountingBaDocuments
+                            looId={looId}
+                            priceAdjustment={priceAdjustment}
+                            onPreview={setBaPreview}
+                            compactLabel="Berita Acara (PDF)"
+                        />
 
-                    {/* Opsi & Tombol Hitung Ulang */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-amber-200/80 bg-white px-3.5 py-3">
+                        {/* Tabel Pembanding Ringkas */}
                         <div className="space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                    Perbandingan Biaya
+                                </p>
+                                {(hiddenComparisonCount > 0 || showAllComparison) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAllComparison((prev) => !prev)}
+                                        className="text-[11px] font-medium text-[#1B365D] hover:underline"
+                                    >
+                                        {showAllComparison
+                                            ? 'Ringkas tabel'
+                                            : `Tampilkan semua (+${hiddenComparisonCount})`}
+                                    </button>
+                                )}
+                            </div>
+                            <div className="overflow-x-auto rounded-lg border border-[#D8E1EC]">
+                                <table className="w-full text-xs">
+                                    <thead>
+                                        <tr className="border-b border-[#CBD7E6] bg-white text-left text-[11px] font-semibold text-slate-500">
+                                            <th className="px-3 py-2">Komponen</th>
+                                            <th className="px-3 py-2 text-right">Awal</th>
+                                            <th className="px-3 py-2 text-right">Baru</th>
+                                            <th className="px-3 py-2 text-right">Selisih</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 bg-white">
+                                        {visibleComparisonRows.map((row) => (
+                                            <tr key={row.label} className={row.changed ? 'bg-amber-50/35' : undefined}>
+                                                <td className="px-3 py-2 font-medium text-slate-700">{row.label}</td>
+                                                <td className="px-3 py-2 text-right font-mono text-slate-500 tabular-nums">{row.beforeText}</td>
+                                                <td className="px-3 py-2 text-right font-mono font-semibold text-slate-900 tabular-nums">{row.afterText}</td>
+                                                <td className={`px-3 py-2 text-right font-mono font-medium tabular-nums ${row.tone}`}>{row.diffText}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr className="border-t border-[#CBD7E6] bg-[#F7F9FC] font-semibold">
+                                            <td className="px-3 py-2 text-slate-900">Total / Bln</td>
+                                            <td className="px-3 py-2 text-right font-mono text-slate-600 tabular-nums">
+                                                {formatRp(beforeTotalMonthly)}
+                                            </td>
+                                            <td className="px-3 py-2 text-right font-mono text-[#1B365D] tabular-nums">
+                                                {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
+                                            </td>
+                                            <td className={`px-3 py-2 text-right font-mono tabular-nums ${diffToneClass(beforeTotalMonthly, hasAnyMonthlyComponent ? totalMonthlyBill : null)}`}>
+                                                {formatDiffRp(beforeTotalMonthly, hasAnyMonthlyComponent ? totalMonthlyBill : null)}
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        {/* Bar Hitung Ulang 1 Baris */}
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                            <div className="flex flex-wrap items-center gap-3.5 text-xs text-slate-600">
                                 {areaRatio !== null && hasSavedServiceCharge && (
                                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                                         <input
                                             type="checkbox"
                                             checked={proRateServiceCharge}
                                             onChange={(e) => setProRateServiceCharge(e.target.checked)}
-                                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#0F1E36]"
+                                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#1B365D]"
                                         />
                                         <span>Pro-rata Service Charge</span>
                                     </label>
@@ -556,237 +498,241 @@ export default function LooAccountingForm({
                                             type="checkbox"
                                             checked={recalcFitoutDp}
                                             onChange={(e) => setRecalcFitoutDp(e.target.checked)}
-                                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#0F1E36]"
+                                            className="h-3.5 w-3.5 rounded border-slate-300 text-[#1B365D]"
                                         />
-                                        <span>Pro-rata Nominal DP Fitout</span>
+                                        <span>Pro-rata DP Fitout</span>
                                     </label>
                                 )}
-                                {(!areaRatio || (!hasSavedServiceCharge && !hasSavedFitoutDp)) && (
-                                    <span className="text-[11px] text-slate-500">
-                                        {effectiveRate > 0
-                                            ? `Tarif efektif acuan: ${formatRp(effectiveRate)}/m²`
-                                            : 'Terapkan luas hasil ukur ulang lalu sesuaikan tarif di bawah.'}
+                                {effectiveRate > 0 && (!areaRatio || (!hasSavedServiceCharge && !hasSavedFitoutDp)) && (
+                                    <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                                        Acuan: {formatRp(effectiveRate)}/m²
                                     </span>
                                 )}
                             </div>
+                            <Button type="button" variant="secondary" size="sm" onClick={applyNewAreaRecalculation} className="shrink-0">
+                                <IconRefresh className="w-3.5 h-3.5" aria-hidden="true" />
+                                {effectiveRate > 0 ? 'Hitung Ulang Sewa' : 'Terapkan Luas Baru'}
+                            </Button>
                         </div>
-                        <Button type="button" variant="secondary" size="sm" onClick={applyNewAreaRecalculation} className="shrink-0">
-                            <IconRefresh className="w-3.5 h-3.5" aria-hidden="true" />
-                            Terapkan Luas Baru{effectiveRate > 0 ? ' & Hitung Ulang Sewa' : ''}
-                        </Button>
                     </div>
                 </div>
             )}
 
-            {/* Banner Sudah Dikonfirmasi */}
+            {/* Banner Sudah Dikonfirmasi (Ringkas + Arsip BA) */}
             {priceAdjustment?.confirmed && !priceAdjustment?.required && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">
-                    <p className="font-semibold">Penyesuaian harga sudah dikonfirmasi</p>
-                    <p className="mt-0.5">
-                        {priceAdjustment.initial_area !== null ? (
-                            <>
-                                Luas awal <span className="font-mono font-semibold tabular-nums">{priceAdjustment.initial_area} m²</span> → luas final{' '}
-                            </>
-                        ) : 'Luas final '}
-                        <span className="font-mono font-semibold tabular-nums">{priceAdjustment.confirmed_area} m²</span>
-                        {priceAdjustment.confirmed_by ? ` · ${priceAdjustment.confirmed_by}` : ''}
-                        {priceAdjustment.confirmed_at ? ` · ${formatDateTimeShortID(priceAdjustment.confirmed_at)}` : ''}
-                    </p>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-3 text-xs text-emerald-950">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Badge color="green" size="sm">Harga Disesuaikan</Badge>
+                        <span className="font-mono font-semibold tabular-nums">
+                            {priceAdjustment.initial_area !== null
+                                ? `${priceAdjustment.initial_area} → ${priceAdjustment.confirmed_area} m²`
+                                : `${priceAdjustment.confirmed_area} m²`}
+                        </span>
+                        <span className="text-emerald-800">
+                            {[
+                                priceAdjustment.confirmed_by,
+                                priceAdjustment.confirmed_at ? formatDateTimeShortID(priceAdjustment.confirmed_at) : null,
+                            ].filter(Boolean).join(' · ')}
+                        </span>
+                    </div>
                     {priceAdjustment.notes && (
-                        <p className="mt-1 text-emerald-800">Catatan: {priceAdjustment.notes}</p>
+                        <p className="text-emerald-800">Catatan: {priceAdjustment.notes}</p>
                     )}
                     <AccountingBaDocuments
                         looId={looId}
                         priceAdjustment={priceAdjustment}
                         onPreview={setBaPreview}
-                        variant="confirmed"
+                        compactLabel="Arsip Berita Acara (PDF)"
                     />
                 </div>
             )}
 
-            {/* 1. Luas & Tarif Sewa Dasar */}
-            <fieldset disabled={readOnly} className="rounded-lg border border-[#E2E5EA] bg-white p-4 space-y-3">
-                <legend className="px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#0F1E36]">
-                    1. Luas &amp; Tarif Sewa Dasar
-                </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField label="Luas per LOO" required error={areaMissingError} compact>
-                        <UnitNumberInput
-                            value={data.area_sqm_loo}
-                            onChange={(val) => setField('area_sqm_loo', val)}
-                            suffix="m²"
-                            step="0.01"
-                            error={areaMissingError}
-                            disabled={readOnly}
-                            placeholder="mis. 71"
-                        />
-                    </FormField>
-                    <FormField label="Harga per m²" error={errors.rent_per_sqm} compact>
-                        <CurrencyInput
-                            value={data.rent_per_sqm}
-                            onChange={(val) => setField('rent_per_sqm', val)}
-                            error={errors.rent_per_sqm}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                </div>
+            {/* Form Input Accounting (2 Seksi Bersih tanpa Kotak Bertumpuk) */}
+            <fieldset disabled={readOnly} className="space-y-5">
+                {/* Seksi 1: Luas & Biaya */}
+                <div className="space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Luas &amp; Biaya Sewa
+                    </p>
 
-                {calculatedRentFromArea !== null && !readOnly && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-                        <span className="text-slate-600">
-                            Kalkulasi otomatis ({areaNum} m² × {formatRp(rateNum)}):{' '}
-                            <span className="font-mono font-semibold text-slate-900 tabular-nums">{formatRp(calculatedRentFromArea)}</span>
-                        </span>
-                        {rentSyncDiffers ? (
-                            <button
-                                type="button"
-                                onClick={() => setField('monthly_rent', String(calculatedRentFromArea))}
-                                className="font-semibold text-[#0F1E36] underline underline-offset-2 hover:text-[#1a2f52]"
-                            >
-                                Terapkan ke Sewa Bulanan
-                            </button>
-                        ) : (
-                            <Badge color="green" size="sm">Sesuai Sewa Bulanan</Badge>
-                        )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-0.5">
+                        <FormField label="Luas per LOO" required error={areaMissingError} compact>
+                            <UnitNumberInput
+                                value={data.area_sqm_loo}
+                                onChange={(val) => setField('area_sqm_loo', val)}
+                                suffix="m²"
+                                step="0.01"
+                                error={areaMissingError}
+                                disabled={readOnly}
+                                placeholder="mis. 71"
+                            />
+                        </FormField>
+                        <FormField label="Harga per m²" error={errors.rent_per_sqm} compact>
+                            <CurrencyInput
+                                value={data.rent_per_sqm}
+                                onChange={(val) => setField('rent_per_sqm', val)}
+                                error={errors.rent_per_sqm}
+                                disabled={readOnly}
+                            />
+                        </FormField>
                     </div>
-                )}
-            </fieldset>
 
-            {/* 2. Komponen Biaya Bulanan */}
-            <fieldset disabled={readOnly} className="rounded-lg border border-[#E2E5EA] bg-white p-4 space-y-3">
-                <legend className="px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#0F1E36]">
-                    2. Komponen Biaya Bulanan
-                </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <FormField label="Sewa Bulanan" error={errors.monthly_rent} compact>
-                        <CurrencyInput
-                            value={data.monthly_rent}
-                            onChange={(val) => setField('monthly_rent', val)}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-0.5">
+                        <FormField
+                            label="Sewa Bulanan"
                             error={errors.monthly_rent}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                    <FormField label="Service Charge" error={errors.service_charge} compact>
-                        <CurrencyInput
-                            value={data.service_charge}
-                            onChange={(val) => setField('service_charge', val)}
-                            error={errors.service_charge}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                    <FormField label="Dana Promosi" error={errors.promotion_fund} compact>
-                        <CurrencyInput
-                            value={data.promotion_fund}
-                            onChange={(val) => setField('promotion_fund', val)}
-                            error={errors.promotion_fund}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                </div>
-                <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
-                    <span className="font-medium text-slate-600">Total Tagihan Rutin Bulanan</span>
-                    <span className="font-mono text-sm font-semibold text-[#0F1E36] tabular-nums">
-                        {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
-                    </span>
-                </div>
-            </fieldset>
+                            hint={
+                                !readOnly && rentSyncDiffers ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setField('monthly_rent', String(calculatedRentFromArea))}
+                                        className="font-semibold text-[#1B365D] hover:underline"
+                                    >
+                                        Terapkan {formatRp(calculatedRentFromArea)}
+                                    </button>
+                                ) : undefined
+                            }
+                            compact
+                        >
+                            <CurrencyInput
+                                value={data.monthly_rent}
+                                onChange={(val) => setField('monthly_rent', val)}
+                                error={errors.monthly_rent}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                        <FormField label="Service Charge" error={errors.service_charge} compact>
+                            <CurrencyInput
+                                value={data.service_charge}
+                                onChange={(val) => setField('service_charge', val)}
+                                error={errors.service_charge}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                        <FormField label="Dana Promosi" error={errors.promotion_fund} compact>
+                            <CurrencyInput
+                                value={data.promotion_fund}
+                                onChange={(val) => setField('promotion_fund', val)}
+                                error={errors.promotion_fund}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                    </div>
 
-            {/* 3. Jaminan & DP Fitout */}
-            <fieldset disabled={readOnly} className="rounded-lg border border-[#E2E5EA] bg-white p-4 space-y-3">
-                <legend className="px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#0F1E36]">
-                    3. Jaminan &amp; DP Fitout
-                </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <FormField
-                        label="Deposit Jaminan"
-                        error={errors.security_deposit}
-                        hint={estDepositRp !== null ? `Est. ${formatRp(estDepositRp)}` : undefined}
-                        compact
-                    >
-                        <UnitNumberInput
-                            value={data.security_deposit}
-                            onChange={(val) => setField('security_deposit', val)}
-                            suffix="bulan"
-                            step="0.01"
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-0.5">
+                        <FormField
+                            label="Deposit Jaminan"
                             error={errors.security_deposit}
+                            hint={estDepositRp !== null ? `Est. ${formatRp(estDepositRp)}` : undefined}
+                            compact
+                        >
+                            <UnitNumberInput
+                                value={data.security_deposit}
+                                onChange={(val) => setField('security_deposit', val)}
+                                suffix="bulan"
+                                step="0.01"
+                                error={errors.security_deposit}
+                                disabled={readOnly}
+                                placeholder="mis. 3"
+                            />
+                        </FormField>
+                        <FormField label="DP Fitout (%)" error={errors.fitout_dp_pct} compact>
+                            <UnitNumberInput
+                                value={data.fitout_dp_pct}
+                                onChange={(val) => setField('fitout_dp_pct', val)}
+                                suffix="%"
+                                step="0.01"
+                                error={errors.fitout_dp_pct}
+                                disabled={readOnly}
+                                placeholder="mis. 20"
+                            />
+                        </FormField>
+                        <FormField label="Nominal DP Fitout" error={errors.fitout_dp_amount} compact>
+                            <CurrencyInput
+                                value={data.fitout_dp_amount}
+                                onChange={(val) => setField('fitout_dp_amount', val)}
+                                error={errors.fitout_dp_amount}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                    </div>
+
+                    {/* Ringkasan 1 Baris (Pengganti KPI Duplikat) */}
+                    <dl className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2.5 text-xs">
+                        <div className="flex items-baseline gap-2">
+                            <dt className="text-slate-500">Total Tagihan / Bln</dt>
+                            <dd className="font-mono font-semibold text-[#1B365D] tabular-nums">
+                                {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
+                            </dd>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                            <dt className="text-slate-500">Est. Deposit</dt>
+                            <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
+                            </dd>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                            <dt className="text-slate-500">Periode</dt>
+                            <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                {formatContractPeriod(data.contract_start_date, data.contract_end_date)}
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                {/* Seksi 2: Kontrak & Catatan */}
+                <div className="border-t border-[#E4EAF2] pt-4 space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Periode Kontrak &amp; Catatan
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-0.5">
+                        <FormField label="Tgl Mulai Kontrak" error={errors.contract_start_date} compact>
+                            <DateInput
+                                value={data.contract_start_date ?? ''}
+                                onChange={(e) => setField('contract_start_date', e.target.value)}
+                                error={errors.contract_start_date}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                        <FormField label="Tgl Akhir Kontrak" error={errors.contract_end_date} compact>
+                            <DateInput
+                                value={data.contract_end_date ?? ''}
+                                onChange={(e) => setField('contract_end_date', e.target.value)}
+                                error={errors.contract_end_date}
+                                disabled={readOnly}
+                            />
+                        </FormField>
+                    </div>
+                    <FormField label="Catatan Accounting" error={errors.accounting_notes} compact>
+                        <Textarea
+                            value={data.accounting_notes ?? ''}
+                            onChange={(e) => setField('accounting_notes', e.target.value)}
+                            rows={2}
                             disabled={readOnly}
-                            placeholder="mis. 3"
-                        />
-                    </FormField>
-                    <FormField label="DP Fitout (%)" error={errors.fitout_dp_pct} compact>
-                        <UnitNumberInput
-                            value={data.fitout_dp_pct}
-                            onChange={(val) => setField('fitout_dp_pct', val)}
-                            suffix="%"
-                            step="0.01"
-                            error={errors.fitout_dp_pct}
-                            disabled={readOnly}
-                            placeholder="mis. 20"
-                        />
-                    </FormField>
-                    <FormField label="Nominal DP Fitout" error={errors.fitout_dp_amount} compact>
-                        <CurrencyInput
-                            value={data.fitout_dp_amount}
-                            onChange={(val) => setField('fitout_dp_amount', val)}
-                            error={errors.fitout_dp_amount}
-                            disabled={readOnly}
+                            error={errors.accounting_notes}
                         />
                     </FormField>
                 </div>
             </fieldset>
 
-            {/* 4. Periode Kontrak & Catatan */}
-            <fieldset disabled={readOnly} className="rounded-lg border border-[#E2E5EA] bg-white p-4 space-y-3">
-                <legend className="px-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#0F1E36]">
-                    4. Periode Kontrak &amp; Catatan
-                </legend>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <FormField label="Tgl Mulai Kontrak" error={errors.contract_start_date} compact>
-                        <DateInput
-                            value={data.contract_start_date ?? ''}
-                            onChange={(e) => setField('contract_start_date', e.target.value)}
-                            error={errors.contract_start_date}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                    <FormField label="Tgl Akhir Kontrak" error={errors.contract_end_date} compact>
-                        <DateInput
-                            value={data.contract_end_date ?? ''}
-                            onChange={(e) => setField('contract_end_date', e.target.value)}
-                            error={errors.contract_end_date}
-                            disabled={readOnly}
-                        />
-                    </FormField>
-                </div>
-                <FormField label="Catatan Accounting" error={errors.accounting_notes} compact>
-                    <Textarea
-                        value={data.accounting_notes ?? ''}
-                        onChange={(e) => setField('accounting_notes', e.target.value)}
-                        rows={3}
-                        disabled={readOnly}
-                        error={errors.accounting_notes}
-                    />
-                </FormField>
-            </fieldset>
-
-            {/* Footer Aksi */}
+            {/* Footer Aksi Tunggal */}
             {!readOnly && (
                 isPriceAdjustmentMode ? (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-3">
-                        <div>
-                            <label htmlFor="price-adjustment-notes" className="block text-xs font-semibold text-amber-950 mb-1">
-                                Catatan Konfirmasi Penyesuaian Harga (opsional)
+                    <div className="border-t border-[#D8E1EC] pt-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <label htmlFor="price-adjustment-notes" className="text-xs font-medium text-slate-600 shrink-0">
+                                Catatan konfirmasi
                             </label>
-                            <textarea
+                            <input
                                 id="price-adjustment-notes"
-                                rows={2}
+                                type="text"
                                 value={adjustmentNotes}
                                 onChange={(e) => setAdjustmentNotes(e.target.value)}
-                                placeholder="Catatan hasil penyesuaian harga / kesepakatan ulang dengan tenant..."
-                                className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                                placeholder="Opsional — mis. disepakati sesuai BA pengukuran ulang"
+                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
                             />
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                             <Button
                                 type="button"
                                 variant="secondary"
@@ -801,12 +747,12 @@ export default function LooAccountingForm({
                                 loading={submitting}
                                 onClick={() => onConfirmPriceAdjustment(data, adjustmentNotes)}
                             >
-                                Simpan &amp; Konfirmasi Penyesuaian Harga
+                                Konfirmasi Penyesuaian Harga
                             </Button>
                         </div>
                     </div>
                 ) : (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                    <div className="border-t border-[#D8E1EC] pt-4 flex flex-wrap gap-2">
                         <Button type="button" onClick={() => onSubmit({ data, files: {} }, false)} loading={submitting}>
                             Simpan Draft
                         </Button>
