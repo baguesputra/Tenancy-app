@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import { IconX } from '@/Components/Icons';
+import { lockBodyScroll } from '@/utils/bodyScrollLock';
 
 export default function SlideOver({ open, onClose, title, subtitle, icon, children, footer, maxWidth = 'max-w-xl' }) {
     const titleId = useId();
@@ -12,19 +13,18 @@ export default function SlideOver({ open, onClose, title, subtitle, icon, childr
         if (!open) return undefined;
 
         prevFocusRef.current = document.activeElement;
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockBodyScroll();
 
         const focusTimer = setTimeout(() => {
             const node = panelRef.current;
             if (!node) return;
             const auto = node.querySelector('[autofocus], [data-autofocus]');
             if (auto instanceof HTMLElement) {
-                auto.focus();
+                auto.focus({ preventScroll: true });
             } else {
                 const first = node.querySelector('input, select, textarea, button:not([disabled]), a[href]');
-                if (first instanceof HTMLElement) first.focus();
-                else node.focus();
+                if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+                else node.focus({ preventScroll: true });
             }
         }, 20);
 
@@ -58,11 +58,11 @@ export default function SlideOver({ open, onClose, title, subtitle, icon, childr
         return () => {
             clearTimeout(focusTimer);
             document.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = prevOverflow;
+            unlockScroll();
             const previous = prevFocusRef.current;
             prevFocusRef.current = null;
             if (previous && document.contains(previous)) {
-                previous.focus?.();
+                previous.focus?.({ preventScroll: true });
             }
         };
     }, [open]);
@@ -112,7 +112,7 @@ export default function SlideOver({ open, onClose, title, subtitle, icon, childr
                     </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-5 bg-slate-50">
+                <div data-scroll-lock-scrollable className="flex-1 overflow-y-auto overscroll-contain p-5 bg-slate-50">
                     {children}
                 </div>
 

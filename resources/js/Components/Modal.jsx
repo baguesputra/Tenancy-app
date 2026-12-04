@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { IconX } from '@/Components/Icons';
+import { lockBodyScroll } from '@/utils/bodyScrollLock';
 
 export default function Modal({ open, onClose, title, icon, children, maxWidth = 'max-w-lg' }) {
     const titleId = useId();
@@ -12,19 +14,18 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
         if (!open) return undefined;
 
         prevFocusRef.current = document.activeElement;
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockBodyScroll();
 
         const focusTimer = setTimeout(() => {
             const node = dialogRef.current;
             if (!node) return;
             const auto = node.querySelector('[autofocus], [data-autofocus]');
             if (auto instanceof HTMLElement) {
-                auto.focus();
+                auto.focus({ preventScroll: true });
             } else {
                 const first = node.querySelector('input, select, textarea, button:not([disabled]), a[href]');
-                if (first instanceof HTMLElement) first.focus();
-                else node.focus();
+                if (first instanceof HTMLElement) first.focus({ preventScroll: true });
+                else node.focus({ preventScroll: true });
             }
         }, 10);
 
@@ -58,22 +59,22 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
         return () => {
             clearTimeout(focusTimer);
             document.removeEventListener('keydown', handleKeyDown);
-            document.body.style.overflow = prevOverflow;
+            unlockScroll();
             const previous = prevFocusRef.current;
             prevFocusRef.current = null;
             if (previous && document.contains(previous)) {
-                previous.focus?.();
+                previous.focus?.({ preventScroll: true });
             }
         };
     }, [open]);
 
-    if (!open) return null;
+    if (!open || typeof document === 'undefined') return null;
 
-    return (
+    return createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <div
                 onClick={onClose}
-                className="absolute inset-0 bg-[#0F1E36]/35 backdrop-blur-[1.5px] transition-opacity duration-200"
+                className="absolute inset-0 bg-[#1B365D]/35 backdrop-blur-[1.5px] transition-opacity duration-200"
                 aria-hidden="true"
             />
 
@@ -83,12 +84,12 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
                 aria-modal="true"
                 aria-labelledby={title ? titleId : undefined}
                 tabIndex={-1}
-                className={`relative w-full ${maxWidth} bg-white rounded-xl border border-[#E2E5EA] shadow-2xl animate-[scaleIn_140ms_ease-out] focus:outline-none`}
+                className={`relative w-full ${maxWidth} bg-white rounded-lg border border-[#D8E1EC] shadow-2xl animate-[scaleIn_140ms_ease-out] focus:outline-none`}
             >
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E2E5EA]">
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E4EAF2]">
                     <div className="flex items-center gap-2.5 min-w-0">
                         {icon && (
-                            <div className="w-8 h-8 rounded-lg bg-[#0F1E36]/5 flex items-center justify-center shrink-0" aria-hidden="true">
+                            <div className="w-8 h-8 rounded-lg bg-[#1B365D]/5 flex items-center justify-center shrink-0" aria-hidden="true">
                                 {icon}
                             </div>
                         )}
@@ -97,17 +98,18 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                        className="p-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                         aria-label="Tutup"
                     >
                         <IconX className="w-4 h-4" aria-hidden="true" />
                     </button>
                 </div>
 
-                <div className="p-5 max-h-[75vh] overflow-y-auto">
+                <div data-scroll-lock-scrollable className="p-5 max-h-[75vh] overflow-y-auto overscroll-contain">
                     {children}
                 </div>
             </div>
-        </div>
+        </div>,
+        document.body
     );
 }

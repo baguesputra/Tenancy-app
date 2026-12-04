@@ -8,6 +8,7 @@ import CommandPalette from '@/Components/Nav/CommandPalette';
 import NotificationPopover from '@/Components/Nav/NotificationPopover';
 import ToastContainer from '@/Components/ToastContainer';
 import initials from '@/utils/initials';
+import { lockBodyScroll } from '@/utils/bodyScrollLock';
 import { getRoleLabel } from '@/utils/roles';
 
 export default function AppLayout({ children }) {
@@ -119,10 +120,10 @@ export default function AppLayout({ children }) {
         };
 
         document.addEventListener('keydown', onKeyDown);
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockBodyScroll();
         return () => {
             document.removeEventListener('keydown', onKeyDown);
-            document.body.style.overflow = '';
+            unlockScroll();
         };
     }, [mobileNavOpen]);
 
