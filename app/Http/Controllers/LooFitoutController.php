@@ -10,7 +10,7 @@ use App\Services\LooPreHandoverService;
 use App\Services\LooProgressService;
 use App\Services\LooSectionService;
 use App\Services\LooStateService;
-use App\Services\PreHandoverWordService;
+use App\Services\PreHandoverPdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -23,7 +23,7 @@ class LooFitoutController extends Controller
         private LooSectionService $sections,
         private LooProgressService $progress,
         private LooPreHandoverService $preHandover,
-        private PreHandoverWordService $wordService,
+        private PreHandoverPdfService $pdfService,
     ) {}
 
     public function index(Request $request)
@@ -148,7 +148,7 @@ class LooFitoutController extends Controller
             'preHandoverUnlocked' => $preHandoverUnlocked,
             'canEditPre' => $canEditDepartments && $preUnlocked,
             'canEditPost' => $canEditDepartments && $postUnlocked,
-            'canEditPreHandover' => ! $terminal && $preHandoverUnlocked && $request->user()->can('loos.tenant_mgmt_edit'),
+            'canEditPreHandover' => ! $terminal && ! (bool) $preHandoverSection?->is_submitted && $preHandoverUnlocked && $request->user()->can('loos.tenant_mgmt_edit'),
             'editableDepartments' => $editableDepartments,
             'canGmAcknowledge' => ! $terminal && $postUnlocked && $request->user()->can('loos.fitout_approve'),
             'gmBlockedByPriceAdjustment' => $gmBlockedByPriceAdjustment,
@@ -170,7 +170,7 @@ class LooFitoutController extends Controller
         $this->authorizeAccess($loo, $request);
 
         $section = $loo->sections()->where('section_key', 'pre_handover')->first();
-        abort_unless($section?->is_submitted, 422, 'Submit form Pengukuran Ulang terlebih dahulu sebelum mengunduh dokumen.');
+        abort_unless($section?->is_submitted, 422, 'Submit form Pengukuran Ulang terlebih dahulu sebelum membuka dokumen Berita Acara.');
 
         $loo->loadMissing(['branch', 'tenant', 'unit', 'sections']);
         $defaults = $this->preHandover->buildDefaults($loo);
@@ -184,16 +184,20 @@ class LooFitoutController extends Controller
         }
         $merged['room_photos'] = is_array($saved['room_photos'] ?? null) ? $saved['room_photos'] : [];
 
-        $path = $kind === 'measurement'
-            ? $this->wordService->generateMeasurementDoc($loo, $merged)
-            : $this->wordService->generateHandoverDoc($loo, $merged);
+        $pdf = $kind === 'measurement'
+            ? $this->pdfService->buildMeasurementPdf($loo, $merged)
+            : $this->pdfService->buildHandoverPdf($loo, $merged);
 
         $safeNo = Str::slug($loo->loo_number ?: "loo-{$loo->id}");
         $prefix = $kind === 'measurement' ? 'BA-Pengukuran-Ruang' : 'BA-Serah-Terima-Ruang';
+        $filename = "{$prefix}-{$safeNo}.pdf";
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
 
-        return response()->download($path, "{$prefix}-{$safeNo}.docx", [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        ])->deleteFileAfterSend(true);
+        return response($pdf->output(), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposition}; filename=\"{$filename}\"",
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function acknowledgeGm(Loo $loo, Request $request)

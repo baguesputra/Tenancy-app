@@ -155,9 +155,18 @@ class LooProgressService
             ? round((($measured - $baseline) / $baseline) * 100, 2)
             : null;
 
+        $prePhotos = is_array($preSection?->data['room_photos'] ?? null)
+            ? array_values(array_filter($preSection->data['room_photos'], fn ($p) => is_string($p) && $p !== ''))
+            : [];
+
         return [
             'required' => $required,
             'confirmed' => $confirmed,
+            'pre_handover_submitted' => (bool) ($preSection?->is_submitted ?? false),
+            'ba_measurement_number' => $preSection?->data['ba_measurement_number'] ?? null,
+            'ba_handover_number' => $preSection?->data['ba_handover_number'] ?? null,
+            'handover_signed_date' => $preSection?->data['handover_signed_date'] ?? null,
+            'room_photo_count' => count($prePhotos),
             'initial_area' => $baseline,
             'current_accounting_area' => $currentAccountingArea,
             'measured_area' => $measured,

@@ -19,7 +19,7 @@ const STEPS = [
         sectionKey: 'pre_handover',
         railLabel: 'Pengukuran Ulang',
         title: 'Form Pengukuran Ulang',
-        description: 'Isi data pengukuran ulang ruang, kondisi ruang, dan foto dokumentasi. Setelah disubmit, 2 dokumen Word akan muncul untuk diunduh.',
+        description: 'Isi data pengukuran ulang ruang, kondisi ruang, dan foto dokumentasi. Setelah disubmit, data dikunci final dan 2 Berita Acara PDF resmi siap dipreview & diunduh.',
         emptyMessage: 'Section ini baru dapat diisi saat LOO mencapai stage Pengukuran Ulang.',
         readOnlyNotice: 'Mode lihat saja — section ini hanya bisa diisi oleh tim Tenant Management.',
     },
@@ -192,6 +192,7 @@ function ChecklistPanel({
     prerequisite,
     config,
     section,
+    readOnly = false,
     readOnlyNotice,
     editable = [],
     deptRows = [],
@@ -264,7 +265,7 @@ function ChecklistPanel({
                             context={preHandoverContext}
                             priceAdjustment={priceAdjustment}
                             submitting={submitting}
-                            readOnly={Boolean(readOnlyNotice)}
+                            readOnly={readOnly || Boolean(readOnlyNotice)}
                             canOpenAccounting={Boolean(priceAdjustment?.can_confirm)}
                             onSubmit={onSubmit}
                         />
@@ -277,7 +278,7 @@ function ChecklistPanel({
                             section={section}
                             options={{}}
                             submitting={submitting}
-                            readOnly={Boolean(readOnlyNotice)}
+                            readOnly={readOnly || Boolean(readOnlyNotice)}
                             editableDepartments={editableDepartments}
                             onSubmit={onSubmit}
                         />
@@ -597,7 +598,12 @@ export default function FitoutChecklist({
                     prerequisite={prerequisiteFor(activeTab)}
                     config={activeBinding.config}
                     section={activeBinding.section}
-                    readOnlyNotice={terminal || !activeBinding.canEdit ? activeStep.readOnlyNotice : null}
+                    readOnly={terminal || !activeBinding.canEdit}
+                    readOnlyNotice={
+                        activeTab === 'pre_handover' && preHandoverSection?.is_submitted
+                            ? null
+                            : (terminal || !activeBinding.canEdit ? activeStep.readOnlyNotice : null)
+                    }
                     editable={activeBinding.editable}
                     deptRows={deptProgress(activeBinding.config, activeBinding.section?.data)}
                     editableDepartments={editableDepartments}

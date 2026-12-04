@@ -5,7 +5,8 @@ import FormField from '@/Components/Form/FormField';
 import TextInput from '@/Components/Form/TextInput';
 import DateInput from '@/Components/Form/DateInput';
 import Button from '@/Components/Form/Button';
-import { IconDownload, IconRefresh } from '@/Components/Icons';
+import { IconDownload, IconFileText, IconLock, IconRefresh } from '@/Components/Icons';
+import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import RoomPhotoUploader from '@/Components/Loo/RoomPhotoUploader';
 
 const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -78,6 +79,10 @@ export default function PreHandoverForm({
     );
     const [newPhotos, setNewPhotos] = useState([]);
     const [isDirty, setIsDirty] = useState(false);
+    const [pdfPreview, setPdfPreview] = useState(null);
+
+    const isSubmitted = Boolean(section?.is_submitted);
+    const isLocked = readOnly || isSubmitted;
 
     const defaultsKey = JSON.stringify(defaults ?? {});
 
@@ -224,11 +229,14 @@ export default function PreHandoverForm({
         onChange: (e) => setField(name, e.target.value),
         error: errors[name],
         placeholder,
-        disabled: readOnly,
+        disabled: isLocked,
     });
 
     const errorList = Object.values(errors).filter(Boolean);
     const totalPhotoCount = existingPhotos.length + newPhotos.length;
+
+    const measurementPdfUrl = `/loos/${looId}/fitout/export/pengukuran-ruang`;
+    const handoverPdfUrl = `/loos/${looId}/fitout/export/serah-terima-ruang`;
 
     return (
         <div className="space-y-5">
@@ -241,17 +249,30 @@ export default function PreHandoverForm({
                 </div>
             )}
 
-            {/* Header Dokumen: Nomor Berita Acara Otomatis + Unduhan Word (.docx) */}
-            <div className="rounded-xl border border-[#E2E5EA] bg-white p-4 space-y-3">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+            {/* Banner Final: terkunci setelah disubmit */}
+            {isSubmitted && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-900" role="status">
+                    <IconLock className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                        <p className="font-semibold">Form Pengukuran Ulang sudah disubmit dan dikunci final</p>
+                        <p className="mt-0.5 text-emerald-800">
+                            Data dan foto tidak dapat diubah lagi. Kedua Berita Acara resmi (PDF) dapat dipreview langsung atau diunduh di bawah ini.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {/* Header Dokumen: Nomor Berita Acara Otomatis + Preview & Unduhan PDF */}
+            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5">
+                        <div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                                    No. BA Pengukuran Ruang
+                                <span className="text-[11px] font-semibold text-[#1B365D]/80">
+                                    BA Pengukuran Ruang
                                 </span>
                                 <Badge color={form.ba_measurement_number ? 'blue' : 'gray'} size="sm">
-                                    {form.ba_measurement_number ? 'Auto-generated' : 'Otomatis'}
+                                    {form.ba_measurement_number ? 'Terbit' : 'Otomatis'}
                                 </Badge>
                             </div>
                             <p className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums">
@@ -261,13 +282,41 @@ export default function PreHandoverForm({
                                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">Format: {baPatternPreview}</p>
                             )}
                         </div>
-                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                        {isSubmitted && (
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                                <button
+                                    type="button"
+                                    onClick={() => setPdfPreview({
+                                        label: 'BA Pengukuran Ruang (PDF)',
+                                        subtitle: `No. ${form.ba_measurement_number || '—'}`,
+                                        url: measurementPdfUrl,
+                                        downloadUrl: `${measurementPdfUrl}?download=1`,
+                                    })}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D] bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
+                                >
+                                    <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Preview PDF
+                                </button>
+                                <a
+                                    href={`${measurementPdfUrl}?download=1`}
+                                    download
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                >
+                                    <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Download
+                                </a>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5">
+                        <div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
-                                    No. BA Serah Terima Ruang
+                                <span className="text-[11px] font-semibold text-[#1B365D]/80">
+                                    BA Serah Terima Ruang
                                 </span>
                                 <Badge color={form.ba_handover_number ? 'blue' : 'gray'} size="sm">
-                                    {form.ba_handover_number ? 'Auto-generated' : 'Otomatis'}
+                                    {form.ba_handover_number ? 'Terbit' : 'Otomatis'}
                                 </Badge>
                             </div>
                             <p className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums">
@@ -277,33 +326,33 @@ export default function PreHandoverForm({
                                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">Format: {baPatternPreview}</p>
                             )}
                         </div>
+                        {isSubmitted && (
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                                <button
+                                    type="button"
+                                    onClick={() => setPdfPreview({
+                                        label: 'BA Serah Terima Ruang (PDF)',
+                                        subtitle: `No. ${form.ba_handover_number || '—'} · ${totalPhotoCount} foto dokumentasi`,
+                                        url: handoverPdfUrl,
+                                        downloadUrl: `${handoverPdfUrl}?download=1`,
+                                    })}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D] bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
+                                >
+                                    <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Preview PDF
+                                </button>
+                                <a
+                                    href={`${handoverPdfUrl}?download=1`}
+                                    download
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                >
+                                    <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
+                                    Download
+                                </a>
+                            </div>
+                        )}
                     </div>
-
-                    {Boolean(section?.is_submitted) && (
-                        <div className="flex flex-wrap gap-2 shrink-0">
-                            <a
-                                href={`/loos/${looId}/fitout/export/pengukuran-ruang`}
-                                className="inline-flex items-center gap-1.5 px-3 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-[#0F1E36] hover:bg-slate-50 transition-colors"
-                            >
-                                <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
-                                BA Pengukuran (.docx)
-                            </a>
-                            <a
-                                href={`/loos/${looId}/fitout/export/serah-terima-ruang`}
-                                className="inline-flex items-center gap-1.5 px-3 min-h-10 rounded-lg border border-[#0F1E36] bg-[#0F1E36] text-xs font-medium text-white hover:bg-[#1a2f52] transition-colors"
-                            >
-                                <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
-                                BA Serah Terima (.docx)
-                            </a>
-                        </div>
-                    )}
                 </div>
-
-                {Boolean(section?.is_submitted) && isDirty && !readOnly && (
-                    <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
-                        Ada perubahan yang belum disimpan — klik Simpan Draft atau Submit agar file Word (.docx) memuat data terbaru.
-                    </p>
-                )}
             </div>
 
             {/* Strip Referensi Lintas Divisi (Tenant, Legal, Accounting) */}
@@ -318,7 +367,7 @@ export default function PreHandoverForm({
                                 Lokasi unit dari Divisi Tenant, PIC Penanggung Jawab dari Divisi Legal, dan luas awal dari Divisi Accounting.
                             </p>
                         </div>
-                        {!readOnly && (tenantDiv?.has_units || legalDiv?.resolved_pic_name || hasBaseline) && (
+                        {!isLocked && (tenantDiv?.has_units || legalDiv?.resolved_pic_name || hasBaseline) && (
                             <Button type="button" variant="secondary" size="sm" onClick={syncFromLooData}>
                                 <IconRefresh className="w-3.5 h-3.5" aria-hidden="true" />
                                 Tarik Ulang Data LOO
@@ -358,7 +407,7 @@ export default function PreHandoverForm({
                                             Luas master: <span className="font-mono font-medium text-slate-700 tabular-nums">{tenantDiv.master_total_size} m²</span>
                                         </p>
                                     )}
-                                    {unitMismatch && !readOnly && (
+                                    {unitMismatch && !isLocked && (
                                         <button
                                             type="button"
                                             onClick={syncUnitFromTenant}
@@ -402,7 +451,7 @@ export default function PreHandoverForm({
                                     {legalDiv.pic_source !== 'legal' && (
                                         <div>{renderDivisionAction('legalitas', 'Lengkapi PIC di Tab Legal →')}</div>
                                     )}
-                                    {picMismatch && !readOnly && (
+                                    {picMismatch && !isLocked && (
                                         <button
                                             type="button"
                                             onClick={syncPicFromLegal}
@@ -449,8 +498,8 @@ export default function PreHandoverForm({
             )}
 
             {/* Bagian 1: Hasil Pengukuran Lapangan & Pembanding Luas */}
-            <fieldset disabled={readOnly} className="rounded-xl border border-[#E2E5EA] bg-white p-4 sm:p-5 space-y-4">
-                <legend className="px-2 text-xs font-semibold uppercase tracking-wide text-[#0F1E36]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-4">
+                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
                     1. Pengukuran Ulang &amp; Pembanding Luas
                 </legend>
 
@@ -460,14 +509,14 @@ export default function PreHandoverForm({
                             label="Tanggal Pengukuran Ulang"
                             required
                             error={errors.measurement_date}
-                            hint={form.measurement_date ? `Tercetak di Word: ${formatFullDateID(form.measurement_date)}` : undefined}
+                            hint={form.measurement_date ? `Tercetak di BA PDF: ${formatFullDateID(form.measurement_date)}` : undefined}
                             compact
                         >
                             <DateInput
                                 value={form.measurement_date ?? ''}
                                 onChange={(e) => setField('measurement_date', e.target.value)}
                                 error={errors.measurement_date}
-                                disabled={readOnly}
+                                disabled={isLocked}
                             />
                         </FormField>
 
@@ -476,15 +525,15 @@ export default function PreHandoverForm({
                                 className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                                     errors.measured_area_sqm
                                         ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                                        : 'border-slate-300 focus-within:border-[#0F1E36] focus-within:ring-[#0F1E36]/10'
-                                } ${readOnly ? 'bg-slate-50 opacity-75' : ''}`}
+                                        : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
+                                } ${isLocked ? 'bg-slate-50 opacity-75' : ''}`}
                             >
                                 <input
                                     type="number"
                                     min="0"
                                     step="0.01"
                                     value={form.measured_area_sqm ?? ''}
-                                    disabled={readOnly}
+                                    disabled={isLocked}
                                     placeholder="mis. 71"
                                     onChange={(e) => setField('measured_area_sqm', e.target.value)}
                                     className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-mono text-base font-semibold text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
@@ -531,7 +580,7 @@ export default function PreHandoverForm({
                             </div>
                         </dl>
 
-                        {!readOnly && hasBaseline && (!hasMeasured || areaChanged) && (
+                        {!isLocked && hasBaseline && (!hasMeasured || areaChanged) && (
                             <div>
                                 <button
                                     type="button"
@@ -574,8 +623,8 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 2: Para Pihak & Lokasi Unit */}
-            <fieldset disabled={readOnly} className="rounded-xl border border-[#E2E5EA] bg-white p-4 sm:p-5 space-y-5">
-                <legend className="px-2 text-xs font-semibold uppercase tracking-wide text-[#0F1E36]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-5">
+                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
                     2. Para Pihak &amp; Lokasi Unit
                 </legend>
 
@@ -651,8 +700,8 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 3: Berita Acara Serah Terima & Kondisi Ruang */}
-            <fieldset disabled={readOnly} className="rounded-xl border border-[#E2E5EA] bg-white p-4 sm:p-5 space-y-5">
-                <legend className="px-2 text-xs font-semibold uppercase tracking-wide text-[#0F1E36]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-5">
+                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
                     3. Serah Terima &amp; Kondisi Ruang (Fisik, Listrik, Mekanikal)
                 </legend>
 
@@ -665,18 +714,18 @@ export default function PreHandoverForm({
                             label="Tanggal Serah Terima Ruang"
                             required
                             error={errors.handover_signed_date}
-                            hint={form.handover_signed_date ? `Tercetak di Word: ${form.handover_city || 'Kota'}, ${formatDateID(form.handover_signed_date)}` : undefined}
+                            hint={form.handover_signed_date ? `Tercetak di BA PDF: ${form.handover_city || 'Kota'}, ${formatDateID(form.handover_signed_date)}` : undefined}
                             compact
                         >
                             <DateInput
                                 value={form.handover_signed_date ?? ''}
                                 onChange={(e) => setField('handover_signed_date', e.target.value)}
                                 error={errors.handover_signed_date}
-                                disabled={readOnly}
+                                disabled={isLocked}
                             />
                         </FormField>
                     </div>
-                    {!readOnly && (
+                    {!isLocked && (
                         <Button type="button" variant="secondary" size="sm" onClick={fillBareConditionDefaults} className="shrink-0">
                             Isi Standar Bare (-)
                         </Button>
@@ -748,14 +797,14 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 4: Upload / Ambil Foto Dokumentasi Ruang */}
-            <div className="rounded-xl border border-[#E2E5EA] bg-white p-4 sm:p-5 space-y-3">
+            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-[#0F1E36]">
+                        <p className="text-xs font-semibold text-[#1B365D]">
                             4. Foto Dokumentasi Ruang
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Unggah dari galeri/komputer atau ambil langsung lewat kamera untuk lampiran halaman 2 BA Serah Terima.
+                            Unggah dari galeri/komputer atau ambil langsung lewat kamera untuk lampiran halaman 2 BA Serah Terima (PDF).
                         </p>
                     </div>
                     <Badge color={totalPhotoCount > 0 ? 'blue' : 'gray'} size="sm">
@@ -768,18 +817,17 @@ export default function PreHandoverForm({
                     newFiles={newPhotos}
                     onChangeExisting={(next) => { setIsDirty(true); setExistingPhotos(next); }}
                     onChangeNewFiles={(next) => { setIsDirty(true); setNewPhotos(next); }}
-                    readOnly={readOnly}
+                    readOnly={isLocked}
                 />
             </div>
 
-            {!readOnly && (
-                <div className="sticky bottom-3 z-20 rounded-xl border border-[#E2E5EA] bg-white/95 backdrop-blur px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
+            {/* Tombol aksi hanya tampil sebelum form disubmit (final) */}
+            {!isLocked && (
+                <div className="sticky bottom-3 z-20 rounded-lg border border-[#D8E1EC] bg-white/95 backdrop-blur px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-slate-600">
                         {isDirty
-                            ? 'Ada perubahan yang belum disimpan — simpan draft atau langsung submit.'
-                            : section?.is_submitted
-                                ? 'Form sudah disubmit. Perubahan ulang tetap bisa disimpan/disubmit.'
-                                : 'Nomor BA terbit otomatis saat Simpan Draft atau Submit.'}
+                            ? 'Ada perubahan yang belum disimpan — simpan draft atau submit (bersifat final setelah disubmit).'
+                            : 'Nomor BA terbit otomatis saat Simpan Draft atau Submit. Setelah disubmit, form akan terkunci final.'}
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button type="button" variant="secondary" onClick={() => onSubmit(buildPayload(), false)} loading={submitting}>
@@ -791,6 +839,16 @@ export default function PreHandoverForm({
                     </div>
                 </div>
             )}
+
+            <FilePreviewModal
+                open={Boolean(pdfPreview)}
+                onClose={() => setPdfPreview(null)}
+                label={pdfPreview?.label ?? ''}
+                subtitle={pdfPreview?.subtitle ?? null}
+                url={pdfPreview?.url ?? ''}
+                downloadUrl={pdfPreview?.downloadUrl ?? null}
+                type="pdf"
+            />
         </div>
     );
 }

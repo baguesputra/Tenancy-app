@@ -5,7 +5,8 @@ import Button from '@/Components/Form/Button';
 import DateInput from '@/Components/Form/DateInput';
 import FormField from '@/Components/Form/FormField';
 import Textarea from '@/Components/Form/Textarea';
-import { IconRefresh } from '@/Components/Icons';
+import { IconDownload, IconFileText, IconRefresh } from '@/Components/Icons';
+import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import { formatDateID, formatDateTimeShortID } from '@/utils/format';
 
 function toNum(v) {
@@ -113,6 +114,129 @@ function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, d
     );
 }
 
+function AccountingBaDocuments({ looId, priceAdjustment, onPreview, variant = 'review' }) {
+    if (!priceAdjustment?.pre_handover_submitted) {
+        return null;
+    }
+
+    const measurementPdfUrl = `/loos/${looId}/fitout/export/pengukuran-ruang`;
+    const handoverPdfUrl = `/loos/${looId}/fitout/export/serah-terima-ruang`;
+    const photoCount = Number(priceAdjustment.room_photo_count ?? 0);
+
+    const measurementMeta = [
+        priceAdjustment.measurement_date ? formatDateID(priceAdjustment.measurement_date) : null,
+        priceAdjustment.measured_area !== null && priceAdjustment.measured_area !== undefined
+            ? `Luas ${priceAdjustment.measured_area} m²`
+            : null,
+    ].filter(Boolean).join(' · ');
+
+    const handoverMeta = [
+        priceAdjustment.handover_signed_date ? formatDateID(priceAdjustment.handover_signed_date) : null,
+        `${photoCount} foto dokumentasi`,
+    ].filter(Boolean).join(' · ');
+
+    const isConfirmed = variant === 'confirmed';
+
+    const docs = [
+        {
+            key: 'measurement',
+            title: 'BA Pengukuran Ruang',
+            number: priceAdjustment.ba_measurement_number || '—',
+            meta: measurementMeta || 'Dokumen hasil ukur ulang ruang',
+            url: measurementPdfUrl,
+            downloadUrl: `${measurementPdfUrl}?download=1`,
+            previewLabel: 'BA Pengukuran Ruang (PDF)',
+            previewSubtitle: `No. ${priceAdjustment.ba_measurement_number || '—'}${measurementMeta ? ` · ${measurementMeta}` : ''}`,
+        },
+        {
+            key: 'handover',
+            title: 'BA Serah Terima Ruang',
+            number: priceAdjustment.ba_handover_number || '—',
+            meta: handoverMeta,
+            url: handoverPdfUrl,
+            downloadUrl: `${handoverPdfUrl}?download=1`,
+            previewLabel: 'BA Serah Terima Ruang (PDF)',
+            previewSubtitle: `No. ${priceAdjustment.ba_handover_number || '—'} · ${handoverMeta}`,
+        },
+    ];
+
+    return (
+        <div
+            className={
+                isConfirmed
+                    ? 'mt-3 rounded-lg border border-emerald-200/90 bg-white p-3.5 space-y-2.5'
+                    : 'rounded-lg border border-amber-200/90 bg-white p-3.5 space-y-2.5'
+            }
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p className={`text-xs font-semibold ${isConfirmed ? 'text-emerald-950' : 'text-[#1B365D]'}`}>
+                        {isConfirmed
+                            ? 'Arsip Berita Acara Pengukuran Ulang (PDF)'
+                            : 'Dokumen Berita Acara Pengukuran Ulang (Bahan Pertimbangan)'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        {isConfirmed
+                            ? 'Kedua Berita Acara hasil pengukuran ulang dapat ditinjau ulang atau diunduh sebagai arsip.'
+                            : 'Pratinjau kedua Berita Acara dalam format PDF sebagai bahan pertimbangan sebelum konfirmasi harga.'}
+                    </p>
+                </div>
+                <Badge color="blue" size="sm">2 Dokumen PDF</Badge>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {docs.map((doc) => (
+                    <div
+                        key={doc.key}
+                        className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5"
+                    >
+                        <div className="min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-semibold text-[#1B365D]/85 truncate">
+                                    {doc.title}
+                                </span>
+                                <span className="inline-flex items-center rounded bg-[#EDF3FA] px-1.5 py-0.5 text-[10px] font-semibold text-[#1B365D] shrink-0">
+                                    PDF
+                                </span>
+                            </div>
+                            <p className="mt-1 font-mono text-xs font-semibold text-slate-900 tabular-nums truncate">
+                                {doc.number}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-500 truncate">
+                                {doc.meta}
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                            <button
+                                type="button"
+                                onClick={() => onPreview({
+                                    label: doc.previewLabel,
+                                    subtitle: doc.previewSubtitle,
+                                    url: doc.url,
+                                    downloadUrl: doc.downloadUrl,
+                                })}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D] bg-[#1B365D] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
+                            >
+                                <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                Preview PDF
+                            </button>
+                            <a
+                                href={doc.downloadUrl}
+                                download
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                            >
+                                <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
+                                Download
+                            </a>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export default function LooAccountingForm({
     looId,
     section = null,
@@ -127,6 +251,7 @@ export default function LooAccountingForm({
     const [adjustmentNotes, setAdjustmentNotes] = useState('');
     const [proRateServiceCharge, setProRateServiceCharge] = useState(false);
     const [recalcFitoutDp, setRecalcFitoutDp] = useState(false);
+    const [baPreview, setBaPreview] = useState(null);
 
     useEffect(() => {
         setData({ ...(section?.data ?? {}) });
@@ -364,6 +489,14 @@ export default function LooAccountingForm({
                         </Link>
                     </div>
 
+                    {/* Dokumen Berita Acara (Preview & Download PDF) */}
+                    <AccountingBaDocuments
+                        looId={looId}
+                        priceAdjustment={priceAdjustment}
+                        onPreview={setBaPreview}
+                        variant="review"
+                    />
+
                     {/* Tabel Pembanding Sebelum vs Sesudah */}
                     <div className="overflow-x-auto rounded-lg border border-amber-200 bg-white">
                         <table className="w-full text-xs">
@@ -462,6 +595,12 @@ export default function LooAccountingForm({
                     {priceAdjustment.notes && (
                         <p className="mt-1 text-emerald-800">Catatan: {priceAdjustment.notes}</p>
                     )}
+                    <AccountingBaDocuments
+                        looId={looId}
+                        priceAdjustment={priceAdjustment}
+                        onPreview={setBaPreview}
+                        variant="confirmed"
+                    />
                 </div>
             )}
 
@@ -677,6 +816,16 @@ export default function LooAccountingForm({
                     </div>
                 )
             )}
+
+            <FilePreviewModal
+                open={Boolean(baPreview)}
+                onClose={() => setBaPreview(null)}
+                label={baPreview?.label ?? ''}
+                subtitle={baPreview?.subtitle ?? null}
+                url={baPreview?.url ?? ''}
+                downloadUrl={baPreview?.downloadUrl ?? null}
+                type="pdf"
+            />
         </div>
     );
 }
