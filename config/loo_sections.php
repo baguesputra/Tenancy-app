@@ -73,32 +73,19 @@ $fitoutChecklistPreDepartments = array_map(
     ))
 );
 
-$fitoutChecklistSignatureFields = fn (array $departments) => array_map(
-    fn (array $d) => ['name' => 'signature_'.$d['key'], 'type' => 'file', 'label' => 'TTD '.$d['label'], 'accept' => '.png,.jpg,.jpeg'],
-    $departments
-);
+// Pengesahan per departemen (dan Pihak Penyewa / Deputy GM pada Setelah Fitout)
+// dilakukan lewat 1-Click Digital Sign-Off berbasis akun & timestamp server,
+// menggantikan upload gambar tanda tangan.
+$fitoutChecklistFields = [
+    ['name' => 'checklist', 'type' => 'checklist_table', 'label' => 'Checklist Toko', 'departments' => $fitoutChecklistDepartments],
+    ['name' => 'fitout_photos', 'type' => 'file_multiple', 'label' => 'Foto Dokumentasi Setelah Fit Out', 'accept' => '.jpg,.jpeg,.png,.webp', 'max_kb' => 5120, 'max_files' => 20],
+    ['name' => 'notes', 'type' => 'textarea', 'label' => 'Catatan'],
+];
 
-$fitoutChecklistFields = array_merge(
-    [
-        ['name' => 'checklist', 'type' => 'checklist_table', 'label' => 'Checklist Toko', 'departments' => $fitoutChecklistDepartments],
-    ],
-    $fitoutChecklistSignatureFields($fitoutChecklistDepartments),
-    [
-        ['name' => 'signature_tenant', 'type' => 'file', 'label' => 'TTD Pihak Penyewa', 'accept' => '.png,.jpg,.jpeg'],
-        ['name' => 'signature_gm', 'type' => 'file', 'label' => 'TTD Deputy General Manager', 'accept' => '.png,.jpg,.jpeg'],
-        ['name' => 'notes', 'type' => 'textarea', 'label' => 'Catatan'],
-    ]
-);
-
-$fitoutChecklistPreFields = array_merge(
-    [
-        ['name' => 'checklist', 'type' => 'checklist_table', 'label' => 'Checklist Toko', 'departments' => $fitoutChecklistPreDepartments, 'show_footer' => false],
-    ],
-    $fitoutChecklistSignatureFields($fitoutChecklistPreDepartments),
-    [
-        ['name' => 'notes', 'type' => 'textarea', 'label' => 'Catatan'],
-    ]
-);
+$fitoutChecklistPreFields = [
+    ['name' => 'checklist', 'type' => 'checklist_table', 'label' => 'Checklist Toko', 'departments' => $fitoutChecklistPreDepartments, 'show_footer' => false],
+    ['name' => 'notes', 'type' => 'textarea', 'label' => 'Catatan'],
+];
 
 return [
     'legalitas' => [

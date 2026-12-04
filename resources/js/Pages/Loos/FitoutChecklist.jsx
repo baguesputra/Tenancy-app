@@ -2,7 +2,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
-import { IconCheck, IconChevronDown, IconLock } from '@/Components/Icons';
+import { IconCheck, IconChevronDown, IconDownload, IconFileText, IconLock, IconShieldCheck } from '@/Components/Icons';
+import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
 import PreHandoverForm from '@/Components/Loo/PreHandoverForm';
 import { formatDateTimeShortID } from '@/utils/format';
@@ -58,25 +59,28 @@ const STATUS_LABELS = {
 
 const FITOUT_SECTION_KEYS = ['pre_handover', 'fitout_checklist_pre', 'fitout_checklist_post'];
 
-// Baris ringkas progress per dept: "Legal 3/5 · Finance 0/8". Dept milik
-// user ditandai titik emerald agar terpantau tanpa scroll.
+// Baris ringkas progress per dept: "Legal 1/1 ✓ · Finance 0/11". Dept milik
+// user ditandai titik biru/emerald agar terpantau tanpa scroll.
 function DeptProgressRow({ rows = [], editableDepartments = [] }) {
     if (rows.length === 0) return null;
     return (
         <div className="mb-4 flex flex-wrap gap-1.5" aria-label="Progress per departemen">
             {rows.map((r) => {
                 const mine = (editableDepartments ?? []).includes(r.key);
-                const done = r.total > 0 && r.filled >= r.total;
+                const done = r.signed || (r.total > 0 && r.filled >= r.total);
                 return (
                     <span
                         key={r.key}
                         className={`inline-flex items-center gap-1.5 px-2.5 min-h-7 rounded-full text-xs border tabular-nums ${
-                            done
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-slate-50 text-slate-600 border-slate-200'
+                            r.signed
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : done
+                                    ? 'bg-blue-50 text-[#1B365D] border-blue-200'
+                                    : 'bg-slate-50 text-slate-600 border-slate-200'
                         }`}
                     >
-                        {mine && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />}
+                        {mine && !r.signed && <span className="w-1.5 h-1.5 rounded-full bg-[#1B365D] shrink-0" aria-hidden="true" />}
+                        {r.signed && <IconShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />}
                         <span className="font-medium">{r.label}</span>
                         <span>{r.filled}/{r.total}</span>
                     </span>
@@ -200,10 +204,16 @@ function ChecklistPanel({
     loo,
     submitting,
     onSubmit,
+    onSignoff = null,
+    defaultTenantName = '',
+    canGmAcknowledge = false,
+    gmBlockedByPriceAdjustment = false,
+    onGmAcknowledge = null,
     priceAdjustment = null,
     preHandoverDefaults = {},
     preHandoverContext = null,
     headerBadges = null,
+    topSlot = null,
     footer = null,
     jumpToDept,
     deptLabel,
@@ -257,6 +267,7 @@ function ChecklistPanel({
                         </div>
                     )}
                     <DeptProgressRow rows={deptRows} editableDepartments={editableDepartments} />
+                    {topSlot}
                     {step.key === 'pre_handover' ? (
                         <PreHandoverForm
                             looId={loo.id}
@@ -278,9 +289,14 @@ function ChecklistPanel({
                             section={section}
                             options={{}}
                             submitting={submitting}
-                            readOnly={readOnly || Boolean(readOnlyNotice)}
+                            readOnly={readOnly}
                             editableDepartments={editableDepartments}
                             onSubmit={onSubmit}
+                            onSignoff={onSignoff}
+                            defaultTenantName={defaultTenantName}
+                            canGmAcknowledge={canGmAcknowledge}
+                            gmBlockedByPriceAdjustment={gmBlockedByPriceAdjustment}
+                            onGmAcknowledge={onGmAcknowledge}
                         />
                     )}
                     {footer}
@@ -311,9 +327,11 @@ export default function FitoutChecklist({
     editableDepartments = [],
     canGmAcknowledge = false,
     gmBlockedByPriceAdjustment = false,
+    postDocReadiness = null,
     unitCodes = [],
 }) {
     const [submitting, setSubmitting] = useState(false);
+    const [postPdfPreview, setPostPdfPreview] = useState(false);
 
     const phaseState = (key) => progress?.phases?.find((p) => p.key === key)?.state ?? null;
     const phaseLabel = (key) => progress?.phases?.find((p) => p.key === key)?.label ?? key;
@@ -380,6 +398,14 @@ export default function FitoutChecklist({
         });
     };
 
+    const signoffSection = (sectionKey, payload) => {
+        setSubmitting(true);
+        router.post(`/loos/${loo.id}/fitout/${sectionKey}/signoff`, payload, {
+            preserveScroll: true,
+            onFinish: () => setSubmitting(false),
+        });
+    };
+
     const acknowledgeGm = () => {
         setSubmitting(true);
         router.post(`/loos/${loo.id}/fitout/approve`, {}, {
@@ -426,7 +452,8 @@ export default function FitoutChecklist({
         const filled = Object.keys(items).filter(
             (k) => saved[k]?.status === 'Ok' || saved[k]?.status === 'Tidak'
         ).length;
-        return { key: d.key, label: d.label, filled, total };
+        const signed = Boolean(sectionData?.checklist?.[d.key]?.signoff?.signed);
+        return { key: d.key, label: d.label, filled, total, signed };
     });
 
     // Metrik ringkas dari `progress` (hanya 3 section fitout yang relevan).
@@ -469,33 +496,87 @@ export default function FitoutChecklist({
         post: { config: postConfig, section: postSection, canEdit: canEditPost, editable: editablePost },
     };
 
-    const gmFooter = canGmAcknowledge && !terminal ? (
-        <div className={`mt-6 rounded-lg border p-4 ${gmBlockedByPriceAdjustment && !gmApprovedPost ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-slate-50'}`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <p className="text-sm font-semibold text-[#1B365D]">Approval Deputy General Manager</p>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                        {gmApprovedPost
-                            ? `Telah disetujui oleh ${postSection?.data?.checklist?.footer?.gm_name ?? 'Deputy GM'}.`
-                            : gmBlockedByPriceAdjustment
-                                ? 'Menunggu konfirmasi Penyesuaian Harga oleh Accounting sebelum persetujuan akhir Deputy GM dapat diberikan.'
-                                : 'Klik tombol untuk mengesahkan checklist selesai fit out.'}
-                    </p>
+    const activeStep = STEPS.find((s) => s.key === activeTab);
+    const activeBinding = stepBinding[activeTab];
+    const defaultTenantName = loo.tenant?.name ?? loo.prospective_tenant_name ?? '';
+    const isGmPostReviewer = activeTab === 'post' && canGmAcknowledge && !terminal && !activeBinding.canEdit;
+    const postPdfUrl = `/loos/${loo.id}/fitout/export/setelah-fitout`;
+    const postDocReady = Boolean(postDocReadiness?.ready);
+
+    const postDocCard = activeTab === 'post' && postDocReadiness ? (
+        <div className={`mb-4 rounded-lg border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+            postDocReady
+                ? 'border-emerald-200 bg-emerald-50/50'
+                : 'border-[#D8E1EC] bg-[#F7F9FC]'
+        }`}>
+            <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold text-[#1B365D]">
+                        Dokumen Checklist Setelah Fit Out (PDF)
+                    </span>
+                    <Badge color={postDocReady ? 'green' : 'gray'} size="sm">
+                        {postDocReady ? 'Siap Diunduh' : 'Belum Lengkap'}
+                    </Badge>
                 </div>
-                <Button
-                    variant={gmApprovedPost ? 'secondary' : 'primary'}
-                    onClick={acknowledgeGm}
-                    loading={submitting}
-                    disabled={gmApprovedPost || gmBlockedByPriceAdjustment}
+                <p className="text-[11px] text-slate-600 tabular-nums">
+                    Divisi terisi:{' '}
+                    <span className="font-mono font-semibold text-slate-800">
+                        {postDocReadiness.completed_departments}/{postDocReadiness.total_departments}
+                    </span>
+                    {' · '}
+                    Foto tersimpan:{' '}
+                    <span className="font-mono font-semibold text-slate-800">
+                        {postDocReadiness.photo_count}/{postDocReadiness.max_photos}
+                    </span>
+                    {postDocReady && postDocReadiness.signed_departments < postDocReadiness.total_departments && (
+                        <span className="text-slate-500">
+                            {' · '}Disahkan digital: {postDocReadiness.signed_departments}/{postDocReadiness.total_departments}
+                        </span>
+                    )}
+                </p>
+                {!postDocReady && (
+                    <p className="text-[11px] text-amber-800">
+                        {!postDocReadiness.all_departments_filled
+                            ? `Lengkapi divisi: ${(postDocReadiness.incomplete_departments ?? []).join(', ')}. `
+                            : ''}
+                        {!postDocReadiness.has_photos
+                            ? 'Unggah & simpan minimal 1 foto dokumentasi di bawah.'
+                            : ''}
+                    </p>
+                )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    disabled={!postDocReady}
+                    onClick={() => setPostPdfPreview(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                 >
-                    {gmApprovedPost ? 'Sudah Disetujui' : 'Approve Checklist Fitout'}
-                </Button>
+                    <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Preview PDF</span>
+                </button>
+                {postDocReady ? (
+                    <a
+                        href={`${postPdfUrl}?download=1`}
+                        download
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                    >
+                        <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Download</span>
+                    </a>
+                ) : (
+                    <button
+                        type="button"
+                        disabled
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-60"
+                    >
+                        <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Download</span>
+                    </button>
+                )}
             </div>
         </div>
     ) : null;
-
-    const activeStep = STEPS.find((s) => s.key === activeTab);
-    const activeBinding = stepBinding[activeTab];
 
     return (
         <>
@@ -602,7 +683,9 @@ export default function FitoutChecklist({
                     readOnlyNotice={
                         activeTab === 'pre_handover' && preHandoverSection?.is_submitted
                             ? null
-                            : (terminal || !activeBinding.canEdit ? activeStep.readOnlyNotice : null)
+                            : isGmPostReviewer
+                                ? 'Mode persetujuan Deputy GM — tinjau hasil & pengesahan tiap departemen, lalu klik Approve Checklist Fitout pada blok Mengetahui.'
+                                : (terminal || !activeBinding.canEdit ? activeStep.readOnlyNotice : null)
                     }
                     editable={activeBinding.editable}
                     deptRows={deptProgress(activeBinding.config, activeBinding.section?.data)}
@@ -610,17 +693,33 @@ export default function FitoutChecklist({
                     loo={loo}
                     submitting={submitting}
                     onSubmit={(args, submit) => submitSection(args, submit, activeStep.sectionKey)}
+                    onSignoff={(payload) => signoffSection(activeStep.sectionKey, payload)}
+                    defaultTenantName={defaultTenantName}
+                    canGmAcknowledge={activeTab === 'post' && canGmAcknowledge && !terminal}
+                    gmBlockedByPriceAdjustment={gmBlockedByPriceAdjustment}
+                    onGmAcknowledge={acknowledgeGm}
                     priceAdjustment={priceAdjustment}
                     preHandoverDefaults={preHandoverDefaults}
                     preHandoverContext={preHandoverContext}
                     headerBadges={activeTab === 'post' && gmApprovedPost ? <Badge color="green" size="sm">Disetujui Deputy GM</Badge> : null}
-                    footer={activeTab === 'post' ? gmFooter : null}
+                    topSlot={postDocCard}
+                    footer={null}
                     jumpToDept={jumpToDept}
                     deptLabel={deptLabel}
                 />
 
                 <SectionHistory history={loo.history ?? []} sectionKey={activeStep.sectionKey} />
             </div>
+
+            <FilePreviewModal
+                open={postPdfPreview}
+                onClose={() => setPostPdfPreview(false)}
+                label="Checklist Toko Setelah Selesai Fit Out (PDF)"
+                subtitle={`${loo.loo_number || 'LOO'} · ${postDocReadiness?.photo_count ?? 0} foto dokumentasi`}
+                url={postPdfUrl}
+                downloadUrl={`${postPdfUrl}?download=1`}
+                type="pdf"
+            />
         </>
     );
 }
@@ -628,10 +727,12 @@ export default function FitoutChecklist({
 // Riwayat simpanan satu langkah: tiap draft maupun submit tercatat di
 // loo_histories (action section_filled, metadata.section_key + is_submit).
 // Yang tercatat adalah kejadiannya, bukan isi perubahan per field.
+const HISTORY_ACTIONS = ['section_filled', 'fitout_signed_off', 'fitout_signoff_revoked'];
+
 function SectionHistory({ history = [], sectionKey }) {
     const [open, setOpen] = useState(false);
     const rows = history
-        .filter((h) => h.action === 'section_filled' && h.metadata?.section_key === sectionKey)
+        .filter((h) => HISTORY_ACTIONS.includes(h.action) && h.metadata?.section_key === sectionKey)
         .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
     const visible = open ? rows : rows.slice(0, 5);
 
@@ -665,13 +766,36 @@ function SectionHistory({ history = [], sectionKey }) {
 }
 
 function SectionHistoryRow({ item: h }) {
-    const submitted = h.metadata?.is_submit === true;
+    const isSignedOff = h.action === 'fitout_signed_off';
+    const isRevoked = h.action === 'fitout_signoff_revoked';
+    const submitted = h.action === 'section_filled' && h.metadata?.is_submit === true;
+    const deptName = h.metadata?.department_label || h.metadata?.department || '';
+    const code = h.metadata?.verification_code || null;
+
+    const title = isSignedOff
+        ? `Disahkan digital · ${deptName}`
+        : isRevoked
+            ? `Pengesahan dibatalkan · ${deptName}`
+            : (submitted ? 'Disubmit' : 'Draft disimpan');
+
+    const dotColor = isSignedOff || submitted
+        ? 'bg-emerald-600'
+        : isRevoked
+            ? 'bg-amber-500'
+            : 'bg-slate-400';
 
     return (
         <li className="flex items-start gap-2.5 text-xs">
-            <div className={`w-2 h-2 rounded-full mt-1 shrink-0 ${submitted ? 'bg-emerald-600' : 'bg-slate-400'}`} aria-hidden="true" />
+            <div className={`w-2 h-2 rounded-full mt-1 shrink-0 ${dotColor}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-                <p className="text-slate-900 font-medium">{submitted ? 'Disubmit' : 'Draft disimpan'}</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="text-slate-900 font-medium">{title}</p>
+                    {code && (
+                        <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-800 tabular-nums">
+                            {code}
+                        </span>
+                    )}
+                </div>
                 <p className="text-[11px] text-slate-500 mt-0.5">
                     {formatDateTimeShortID(h.created_at)}{h.user?.name ? ` · ${h.user.name}` : ''}
                 </p>

@@ -544,7 +544,7 @@ class LooController extends Controller
             abort(422, 'LOO sedang menunggu konfirmasi Penyesuaian Harga. Gunakan tombol Simpan & Konfirmasi Penyesuaian Harga.');
         }
 
-        $this->sections->validateUploads($request, $config);
+        $this->sections->validateUploads($request, $config, $current?->data ?? []);
         $this->sections->assertDependencies($config, $request->all(), $current?->data ?? []);
 
         if ($key === 'manajemen_tenant') {

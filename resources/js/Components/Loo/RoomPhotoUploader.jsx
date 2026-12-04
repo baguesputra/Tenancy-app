@@ -27,16 +27,19 @@ function compressImage(source, name) {
     });
 }
 
-function sectionFileUrl(looId, path) {
-    return `/loos/${looId}/sections/pre_handover/file?path=${encodeURIComponent(path)}`;
+function sectionFileUrl(looId, sectionKey, path) {
+    return `/loos/${looId}/sections/${sectionKey}/file?path=${encodeURIComponent(path)}`;
 }
 
 export default function RoomPhotoUploader({
     looId,
+    sectionKey = 'pre_handover',
     existingPaths = [],
     newFiles = [],
     onChangeExisting,
     onChangeNewFiles,
+    maxPhotos = null,
+    emptyText = 'Belum ada foto dokumentasi ruang.',
     readOnly = false,
 }) {
     const [error, setError] = useState('');
@@ -72,6 +75,10 @@ export default function RoomPhotoUploader({
         setCameraOpen(false);
     };
 
+    const totalCount = existingPaths.length + newFiles.length;
+    const remainingSlots = maxPhotos !== null ? Math.max(0, maxPhotos - totalCount) : Infinity;
+    const atLimit = maxPhotos !== null && remainingSlots === 0;
+
     const appendFiles = async (fileList) => {
         const picked = Array.from(fileList ?? []);
         if (picked.length === 0) return;
@@ -82,9 +89,21 @@ export default function RoomPhotoUploader({
             return;
         }
 
-        setError('');
+        if (maxPhotos !== null && remainingSlots <= 0) {
+            setError(`Batas maksimal ${maxPhotos} foto sudah tercapai. Hapus foto lama jika ingin mengganti.`);
+            return;
+        }
+
+        let filesToProcess = picked;
+        let limitNotice = '';
+        if (maxPhotos !== null && picked.length > remainingSlots) {
+            filesToProcess = picked.slice(0, remainingSlots);
+            limitNotice = `Hanya ${remainingSlots} foto yang ditambahkan karena batas maksimal ${maxPhotos} foto.`;
+        }
+
+        setError(limitNotice);
         const compressed = await Promise.all(
-            picked.map((f, idx) =>
+            filesToProcess.map((f, idx) =>
                 compressImage(f, `${f.name.replace(/\.\w+$/, '') || `foto-${Date.now()}-${idx}`}.jpg`)
             )
         );
@@ -127,6 +146,11 @@ export default function RoomPhotoUploader({
     const capturePhoto = async () => {
         const video = videoRef.current;
         if (!video || !video.videoWidth) return;
+        if (maxPhotos !== null && remainingSlots <= 0) {
+            closeCamera();
+            setError(`Batas maksimal ${maxPhotos} foto sudah tercapai.`);
+            return;
+        }
         const canvas = document.createElement('canvas');
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
@@ -135,13 +159,14 @@ export default function RoomPhotoUploader({
         closeCamera();
         if (!blob) return;
         const compressed = await compressImage(blob, `dokumentasi-${Date.now()}.jpg`);
+        setError('');
         onChangeNewFiles([...newFiles, compressed]);
     };
 
     const gallery = useMemo(() => {
         const saved = existingPaths.map((path, i) => ({
             key: `saved-${path}`,
-            url: sectionFileUrl(looId, path),
+            url: sectionFileUrl(looId, sectionKey, path),
             caption: `Foto Tersimpan ${i + 1}`,
             kind: 'saved',
             index: i,
@@ -154,7 +179,7 @@ export default function RoomPhotoUploader({
             index: i,
         }));
         return [...saved, ...queued];
-    }, [looId, existingPaths, newUrls, newFiles]);
+    }, [looId, sectionKey, existingPaths, newUrls, newFiles]);
 
     return (
         <div className="space-y-3">
@@ -170,65 +195,81 @@ export default function RoomPhotoUploader({
             )}
 
             {!readOnly && (
-                <div className="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#0F1E36] hover:text-[#0F1E36] transition-colors"
-                    >
-                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                        </svg>
-                        Unggah Foto
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => cameraInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#0F1E36] hover:text-[#0F1E36] transition-colors"
-                    >
-                        <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-                        </svg>
-                        Ambil Foto (Kamera HP)
-                    </button>
-
-                    {cameraSupported && (
+                <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={openCamera}
-                            className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#0F1E36] hover:text-[#0F1E36] transition-colors"
+                            disabled={atLimit}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                         >
                             <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                             </svg>
-                            Kamera Live
+                            Unggah Foto
                         </button>
-                    )}
 
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleFileChange}
-                    />
-                    <input
-                        ref={cameraInputRef}
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        className="hidden"
-                        onChange={handleFileChange}
-                    />
+                        <button
+                            type="button"
+                            disabled={atLimit}
+                            onClick={() => cameraInputRef.current?.click()}
+                            className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                        >
+                            <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                            </svg>
+                            Ambil Foto (Kamera HP)
+                        </button>
+
+                        {cameraSupported && (
+                            <button
+                                type="button"
+                                disabled={atLimit}
+                                onClick={openCamera}
+                                className="inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                            >
+                                <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
+                                </svg>
+                                Kamera Live
+                            </button>
+                        )}
+
+                        {maxPhotos !== null && (
+                            <span className={`ml-auto font-mono text-xs tabular-nums font-medium ${atLimit ? 'text-amber-700' : 'text-slate-500'}`}>
+                                {totalCount}/{maxPhotos} foto
+                            </span>
+                        )}
+
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleFileChange}
+                        />
+                        <input
+                            ref={cameraInputRef}
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            className="hidden"
+                            onChange={handleFileChange}
+                        />
+                    </div>
+                    {atLimit && (
+                        <p className="text-[11px] text-amber-800">
+                            Batas maksimal {maxPhotos} foto tercapai. Hapus salah satu foto jika ingin mengganti.
+                        </p>
+                    )}
                 </div>
             )}
 
             {gallery.length === 0 ? (
                 <p className="text-xs text-slate-500 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
-                    Belum ada foto dokumentasi ruang.
+                    {emptyText}
                 </p>
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">

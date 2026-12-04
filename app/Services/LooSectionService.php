@@ -64,16 +64,43 @@ class LooSectionService
      * Hanya field yang benar-benar mengirim file yang divalidasi, sehingga
      * path lama yang dikirim balik frontend tidak dianggap upload.
      */
-    public function validateUploads(Request $request, array $config): void
+    public function validateUploads(Request $request, array $config, array $existing = []): void
     {
         $rules = [];
+        $countErrors = [];
 
-        foreach ($config['fields'] as $field) {
-            if (! in_array($field['type'], self::FILE_FIELDS, true) || ! isset($field['max_kb'])) {
+        foreach ($config['fields'] ?? [] as $field) {
+            if (! in_array($field['type'], self::FILE_FIELDS, true)) {
                 continue;
             }
 
-            if (! $request->hasFile($field['name'])) {
+            $name = $field['name'];
+
+            if ($field['type'] === 'file_multiple' && isset($field['max_files'])) {
+                $maxFiles = (int) $field['max_files'];
+                $stored = array_values(array_filter(
+                    is_array($existing[$name] ?? null) ? $existing[$name] : [],
+                    fn ($p) => is_string($p) && $p !== ''
+                ));
+                $existingKey = "{$name}_existing";
+                if ($request->has($existingKey)) {
+                    $requested = array_map('strval', self::decodeList($request->input($existingKey)));
+                    $retainedCount = count(array_intersect($stored, $requested));
+                } else {
+                    $retainedCount = count($stored);
+                }
+
+                $uploaded = $request->file($name);
+                $newCount = is_array($uploaded)
+                    ? count(array_filter($uploaded, fn ($f) => $f instanceof UploadedFile))
+                    : ($uploaded instanceof UploadedFile ? 1 : 0);
+
+                if (($retainedCount + $newCount) > $maxFiles) {
+                    $countErrors[$name] = "{$field['label']} maksimal {$maxFiles} foto (terkirim ".($retainedCount + $newCount).' foto).';
+                }
+            }
+
+            if (! isset($field['max_kb']) || ! $request->hasFile($name)) {
                 continue;
             }
 
@@ -89,16 +116,20 @@ class LooSectionService
             }
 
             if ($field['type'] === 'file_multiple') {
-                $uploaded = $request->file($field['name']);
+                $uploaded = $request->file($name);
                 if (is_array($uploaded)) {
-                    $rules[$field['name']] = ['array'];
-                    $rules[$field['name'].'.*'] = $rule;
+                    $rules[$name] = ['array'];
+                    $rules[$name.'.*'] = $rule;
                 } else {
-                    $rules[$field['name']] = $rule;
+                    $rules[$name] = $rule;
                 }
             } else {
-                $rules[$field['name']] = $rule;
+                $rules[$name] = $rule;
             }
+        }
+
+        if ($countErrors !== []) {
+            throw ValidationException::withMessages($countErrors);
         }
 
         if ($rules !== []) {
@@ -159,22 +190,23 @@ class LooSectionService
                 continue;
             }
 
-            $postedDept = $this->sanitizeFitoutDept($posted[$key] ?? [], $dept);
-            if ($this->fitoutDeptIsEmpty($postedDept)) {
+            $postedItems = $this->sanitizeFitoutDeptItems($posted[$key] ?? [], $dept);
+            if ($this->fitoutDeptItemsEmpty($postedItems)) {
                 continue;
             }
 
-            if ($postedDept != ($stored[$key] ?? null)) {
+            $storedItems = $this->sanitizeFitoutDeptItems($stored[$key] ?? [], $dept);
+            if ($postedItems != $storedItems) {
                 abort(403, 'Tidak berwenang mengisi bagian '.$dept['label'].'.');
             }
         }
     }
 
     /**
-     * Gabungkan hasil collect: dept + TTD di luar wewenang dikembalikan ke
-     * data tersimpan; field bersama (footer/notes) yang kosong ikut
-     * dikembalikan agar partial-save satu dept tidak menghapus milik lain.
-     * Flag approval GM hanya diubah via alur approve, tidak via save biasa.
+     * Gabungkan hasil collect: dept di luar wewenang dikembalikan ke data
+     * tersimpan, dan stempel pengesahan digital (`signoff`, `tenant_signed`,
+     * `gm_approved`) selalu dipertahankan dari sisi server agar tidak dapat
+     * dipalsukan atau terhapus saat simpan draft/submit biasa.
      */
     public function mergeFitoutDepartments(array $data, array $current, array $editable, array $config): array
     {
@@ -183,29 +215,42 @@ class LooSectionService
 
         foreach ($departments as $dept) {
             $key = $dept['key'];
-            if (in_array($key, $editable, true)) {
-                continue;
+            $isDeptSigned = ! empty($current['checklist'][$key]['signoff']['signed']);
+
+            if ((! in_array($key, $editable, true) || $isDeptSigned) && isset($current['checklist'][$key]['items'])) {
+                $data['checklist'][$key]['items'] = $current['checklist'][$key]['items'];
             }
 
-            if (isset($current['checklist'][$key])) {
-                $data['checklist'][$key] = $current['checklist'][$key];
+            // Pengesahan digital hanya diubah melalui endpoint sign-off khusus.
+            if (isset($current['checklist'][$key]['signoff'])) {
+                $data['checklist'][$key]['signoff'] = $current['checklist'][$key]['signoff'];
             }
 
+            // Pertahankan file TTD legacy bila pernah ada di data lama.
             if (isset($current["signature_{$key}"])) {
                 $data["signature_{$key}"] = $current["signature_{$key}"];
             }
         }
 
         if (($field['show_footer'] ?? true) !== false) {
+            $currentFooter = $current['checklist']['footer'] ?? [];
+
             foreach (['date', 'tenant_name', 'gm_name'] as $key) {
-                if (empty($data['checklist']['footer'][$key]) && ! empty($current['checklist']['footer'][$key])) {
-                    $data['checklist']['footer'][$key] = $current['checklist']['footer'][$key];
+                if (empty($data['checklist']['footer'][$key]) && ! empty($currentFooter[$key])) {
+                    $data['checklist']['footer'][$key] = $currentFooter[$key];
                 }
             }
 
-            foreach (['gm_approved', 'gm_approved_at', 'gm_approved_by'] as $key) {
-                if (isset($current['checklist']['footer'][$key])) {
-                    $data['checklist']['footer'][$key] = $current['checklist']['footer'][$key];
+            if (! empty($currentFooter['tenant_signed']) && ! empty($currentFooter['tenant_name'])) {
+                $data['checklist']['footer']['tenant_name'] = $currentFooter['tenant_name'];
+            }
+
+            foreach ([
+                'gm_approved', 'gm_approved_at', 'gm_approved_by', 'gm_position', 'gm_verification_code',
+                'tenant_signed', 'tenant_signed_at', 'tenant_recorded_by', 'tenant_recorded_by_name', 'tenant_verification_code',
+            ] as $key) {
+                if (array_key_exists($key, $currentFooter)) {
+                    $data['checklist']['footer'][$key] = $currentFooter[$key];
                 }
             }
         }
@@ -216,10 +261,15 @@ class LooSectionService
             }
         }
 
+        // Jika checklist Setelah Fitout sudah disetujui GM, foto dokumentasi terkunci.
+        if (! empty($current['checklist']['footer']['gm_approved']) && array_key_exists('fitout_photos', $current)) {
+            $data['fitout_photos'] = $current['fitout_photos'];
+        }
+
         return $data;
     }
 
-    private function sanitizeFitoutDept(array $raw, array $dept): array
+    private function sanitizeFitoutDeptItems(array $raw, array $dept): array
     {
         $items = [];
         foreach (array_keys($dept['items']) as $itemKey) {
@@ -227,32 +277,17 @@ class LooSectionService
             $status = $posted['status'] ?? null;
             $items[$itemKey] = [
                 'status' => in_array($status, ['Ok', 'Tidak'], true) ? $status : null,
-                'keterangan' => isset($posted['keterangan']) ? (string) $posted['keterangan'] : null,
+                'keterangan' => isset($posted['keterangan']) && $posted['keterangan'] !== '' ? (string) $posted['keterangan'] : null,
             ];
         }
 
-        $signoff = $raw['signoff'] ?? [];
-
-        return [
-            'items' => $items,
-            'signoff' => [
-                'day' => $signoff['day'] ?? null,
-                'date' => $signoff['date'] ?? null,
-                'name' => $signoff['name'] ?? null,
-            ],
-        ];
+        return $items;
     }
 
-    private function fitoutDeptIsEmpty(array $dept): bool
+    private function fitoutDeptItemsEmpty(array $items): bool
     {
-        foreach ($dept['items'] ?? [] as $item) {
+        foreach ($items as $item) {
             if (! empty($item['status']) || ! empty($item['keterangan'])) {
-                return false;
-            }
-        }
-
-        foreach ($dept['signoff'] ?? [] as $value) {
-            if (! empty($value)) {
                 return false;
             }
         }
@@ -308,17 +343,14 @@ class LooSectionService
                 $status = $posted['status'] ?? null;
                 $items[$itemKey] = [
                     'status' => in_array($status, ['Ok', 'Tidak'], true) ? $status : null,
-                    'keterangan' => isset($posted['keterangan']) ? (string) $posted['keterangan'] : null,
+                    'keterangan' => isset($posted['keterangan']) && $posted['keterangan'] !== '' ? (string) $posted['keterangan'] : null,
                 ];
             }
 
-            $signoff = $input[$key]['signoff'] ?? [];
             $out[$key] = [
                 'items' => $items,
                 'signoff' => [
-                    'day' => $signoff['day'] ?? null,
-                    'date' => $signoff['date'] ?? null,
-                    'name' => $signoff['name'] ?? null,
+                    'signed' => false,
                 ],
             ];
         }

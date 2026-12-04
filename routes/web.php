@@ -312,12 +312,16 @@ Route::middleware('auth')->group(function () {
         Route::post('/{loo}/sections/{key}', [LooController::class, 'section'])->name('section');
         Route::post('/{loo}/price-adjustment/confirm', [LooController::class, 'confirmPriceAdjustment'])->name('price-adjustment.confirm');
         Route::post('/{loo}/fitout/approve', [LooFitoutController::class, 'acknowledgeGm'])->name('fitout.approve');
+        Route::post('/{loo}/fitout/{sectionKey}/signoff', [LooFitoutController::class, 'signoffDepartment'])
+            ->whereIn('sectionKey', ['fitout_checklist_pre', 'fitout_checklist_post'])
+            ->name('fitout.signoff');
     });
 
     Route::middleware('can:loos.view')->prefix('loos')->name('loos.')->group(function () {
         Route::get('/{loo}/fitout', [LooFitoutController::class, 'show'])->name('fitout');
         Route::get('/{loo}/fitout/export/pengukuran-ruang', [LooFitoutController::class, 'exportMeasurementDoc'])->name('fitout.export.measurement');
         Route::get('/{loo}/fitout/export/serah-terima-ruang', [LooFitoutController::class, 'exportHandoverDoc'])->name('fitout.export.handover');
+        Route::get('/{loo}/fitout/export/setelah-fitout', [LooFitoutController::class, 'exportPostFitoutDoc'])->name('fitout.export.post-fitout');
     });
 
     Route::middleware('can:loos.view')->get('/fitout-checklists', [LooFitoutController::class, 'index'])->name('fitout-checklists.index');

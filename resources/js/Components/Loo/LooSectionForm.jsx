@@ -11,7 +11,11 @@ import DateInput from '@/Components/Form/DateInput';
 import FileInput from '@/Components/Form/FileInput';
 import Checkbox from '@/Components/Form/Checkbox';
 import Button from '@/Components/Form/Button';
+import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
+import { IconLock, IconShieldCheck } from '@/Components/Icons';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
+import RoomPhotoUploader from '@/Components/Loo/RoomPhotoUploader';
+import { formatDateID, formatDateTimeShortID } from '@/utils/format';
 
 // Nilai "tersimpan" untuk field prasyarat: string path, array path, atau nilai skalar.
 function hasStoredValue(v) {
@@ -282,10 +286,94 @@ function Repeater({ field, rows, onChange }) {
     );
 }
 
-function ChecklistTable({ field, value, onChange, editableDepartments = null, signatures = {}, signatureValues = {}, onSignatureChange = null, idPrefix = '', looId = null, sectionKey = null }) {
-    const v = value ?? {};
+function VerifiedDigitalStamp({
+    badgeLabel = 'Disahkan Digital',
+    name,
+    role,
+    timestampText,
+    verificationCode,
+    extraNote = null,
+    canRevoke = false,
+    onRevoke = null,
+    disabled = false,
+}) {
+    return (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 space-y-2">
+            <div className="flex items-center gap-1.5 text-emerald-800">
+                <IconShieldCheck className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                <span className="text-[11px] font-semibold uppercase tracking-wide">{badgeLabel}</span>
+            </div>
 
-    const isDeptEditable = (deptKey) => !editableDepartments || editableDepartments.includes(deptKey);
+            <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 leading-snug truncate">{name || '—'}</p>
+                {role && <p className="text-[11px] text-slate-600 truncate mt-0.5">{role}</p>}
+            </div>
+
+            <div className="border-t border-emerald-200/70 pt-2 space-y-1.5">
+                {timestampText && (
+                    <p className="text-[11px] text-slate-600 tabular-nums">{timestampText}</p>
+                )}
+                {extraNote && (
+                    <p className="text-[11px] text-slate-500">{extraNote}</p>
+                )}
+                {verificationCode && (
+                    <span className="inline-block rounded border border-emerald-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 tabular-nums">
+                        {verificationCode}
+                    </span>
+                )}
+            </div>
+
+            {canRevoke && onRevoke && (
+                <div className="pt-1 border-t border-emerald-200/60">
+                    <button
+                        type="button"
+                        disabled={disabled}
+                        onClick={onRevoke}
+                        className="text-[11px] font-medium text-slate-500 hover:text-red-600 underline underline-offset-2 disabled:opacity-50"
+                    >
+                        Batalkan pengesahan
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ChecklistTable({
+    field,
+    value,
+    onChange,
+    editableDepartments = null,
+    legacySignatures = {},
+    idPrefix = '',
+    looId = null,
+    sectionKey = null,
+    readOnly = false,
+    submitting = false,
+    sectionSubmitted = false,
+    onSignoff = null,
+    defaultTenantName = '',
+    canGmAcknowledge = false,
+    gmBlockedByPriceAdjustment = false,
+    onGmAcknowledge = null,
+}) {
+    const { auth } = usePage().props;
+    const authUserName = auth?.user?.name ?? 'Pengguna aktif';
+    const v = value ?? {};
+    const [revokeTarget, setRevokeTarget] = useState(null);
+    const [signTarget, setSignTarget] = useState(null);
+    const [gmConfirmOpen, setGmConfirmOpen] = useState(false);
+    const [deptValidationErrors, setDeptValidationErrors] = useState({});
+    const [tenantValidationError, setTenantValidationError] = useState(null);
+
+    const footer = v.footer ?? {};
+    const gmApproved = Boolean(footer.gm_approved);
+    const todayLocal = new Date().toLocaleDateString('en-CA');
+    const tenantNameInput = footer.tenant_name ?? defaultTenantName ?? '';
+    const footerDateInput = footer.date ?? todayLocal;
+
+    const isDeptEditable = (deptKey) => !readOnly && !gmApproved && (!editableDepartments || editableDepartments.includes(deptKey));
+    const canEditTenant = !readOnly && !gmApproved && (!editableDepartments || editableDepartments.includes('tenancy'));
 
     const updateItem = (deptKey, itemKey, patch) => {
         const dept = v[deptKey] ?? {};
@@ -294,24 +382,118 @@ function ChecklistTable({ field, value, onChange, editableDepartments = null, si
             ...v,
             [deptKey]: { ...dept, items: { ...items, [itemKey]: { ...(items[itemKey] ?? {}), ...patch } } },
         });
+        setDeptValidationErrors((prev) => {
+            if (!prev[deptKey]) return prev;
+            const next = { ...prev };
+            delete next[deptKey];
+            return next;
+        });
     };
 
-    const updateSignoff = (deptKey, patch) => {
-        const dept = v[deptKey] ?? {};
-        onChange({ ...v, [deptKey]: { ...dept, signoff: { ...(dept.signoff ?? {}), ...patch } } });
+    const updateFooter = (patch) => {
+        onChange({ ...v, footer: { ...(v.footer ?? {}), ...patch } });
+        if (patch.tenant_name !== undefined && tenantValidationError) {
+            setTenantValidationError(null);
+        }
     };
 
-    const updateFooter = (patch) => onChange({ ...v, footer: { ...(v.footer ?? {}), ...patch } });
+    const handleRequestDeptSignoff = (dept, data, itemEntries) => {
+        const totalCount = itemEntries.length;
+        const okCount = itemEntries.filter(([k]) => data.items?.[k]?.status === 'Ok').length;
+        const tidakCount = itemEntries.filter(([k]) => data.items?.[k]?.status === 'Tidak').length;
+        const filledCount = okCount + tidakCount;
+
+        if (totalCount > 0 && filledCount < totalCount) {
+            setDeptValidationErrors((prev) => ({
+                ...prev,
+                [dept.key]: `Lengkapi semua item (${filledCount}/${totalCount} terisi) sebelum mengesahkan.`,
+            }));
+            return;
+        }
+
+        setDeptValidationErrors((prev) => {
+            if (!prev[dept.key]) return prev;
+            const next = { ...prev };
+            delete next[dept.key];
+            return next;
+        });
+
+        setSignTarget({
+            type: 'department',
+            key: dept.key,
+            label: dept.label,
+            filledCount,
+            totalCount,
+            okCount,
+            tidakCount,
+            items: data.items ?? {},
+        });
+    };
+
+    const handleRequestTenantSignoff = () => {
+        if (tenantNameInput.trim() === '') {
+            setTenantValidationError('Nama Pihak Penyewa wajib diisi sebelum mencatat pengesahan.');
+            return;
+        }
+        setTenantValidationError(null);
+        setSignTarget({
+            type: 'tenant',
+            key: 'tenant',
+            label: 'Pihak Penyewa',
+            tenantName: tenantNameInput.trim(),
+            footerDate: footerDateInput,
+        });
+    };
+
+    const confirmSignoff = () => {
+        if (!signTarget || !onSignoff) return;
+        if (signTarget.type === 'tenant') {
+            onSignoff({
+                department: 'tenant',
+                action: 'sign',
+                tenant_name: signTarget.tenantName,
+                footer_date: signTarget.footerDate,
+            });
+        } else {
+            onSignoff({
+                department: signTarget.key,
+                action: 'sign',
+                items: signTarget.items,
+            });
+        }
+        setSignTarget(null);
+    };
+
+    const confirmRevoke = () => {
+        if (!revokeTarget || !onSignoff) return;
+        onSignoff({ department: revokeTarget.key, action: 'revoke' });
+        setRevokeTarget(null);
+    };
+
+    const confirmGmApprove = () => {
+        if (!onGmAcknowledge) return;
+        onGmAcknowledge();
+        setGmConfirmOpen(false);
+    };
 
     return (
         <div className="space-y-4">
             {(field.departments ?? []).map((dept) => {
                 const data = v[dept.key] ?? {};
                 const signoff = data.signoff ?? {};
+                const isSigned = Boolean(signoff.signed);
                 const deptEditable = isDeptEditable(dept.key);
-                const sig = signatures[dept.key];
-                const sigValue = signatureValues[dept.key];
+                const legacySigPath = legacySignatures[dept.key];
                 const blockId = idPrefix !== '' ? `${idPrefix}-${dept.key}` : null;
+
+                const itemEntries = Object.entries(dept.items ?? {});
+                const totalCount = itemEntries.length;
+                const filledCount = itemEntries.filter(([itemKey]) => {
+                    const st = data.items?.[itemKey]?.status;
+                    return st === 'Ok' || st === 'Tidak';
+                }).length;
+                const allFilled = totalCount > 0 && filledCount >= totalCount;
+
                 const focusFirstControl = () => {
                     if (!blockId) return;
                     const el = document.getElementById(blockId);
@@ -321,146 +503,376 @@ function ChecklistTable({ field, value, onChange, editableDepartments = null, si
                         el.querySelector('input, textarea, select')?.focus({ preventScroll: true });
                     }, 450);
                 };
+
+                const timestampText = signoff.signed_at
+                    ? `${signoff.day ? `${signoff.day}, ` : ''}${formatDateTimeShortID(signoff.signed_at)}`
+                    : (signoff.date ? `${signoff.day ? `${signoff.day}, ` : ''}${formatDateID(signoff.date)}` : null);
+
                 return (
                     <div
                         key={dept.key}
                         id={blockId ?? undefined}
-                        inert={!deptEditable}
-                        className={`border border-[#E2E5EA] rounded-xl overflow-hidden scroll-mt-24 ${deptEditable
-                            ? ''
-                            : 'opacity-70 grayscale cursor-not-allowed'}`}
+                        className={`border border-[#D8E1EC] rounded-lg overflow-hidden bg-white scroll-mt-24 ${deptEditable ? '' : 'opacity-85'}`}
                     >
-                        <p className={`px-3 py-2 text-xs font-semibold uppercase tracking-wide flex items-center justify-between gap-2 border-b ${deptEditable ? 'bg-emerald-50 text-emerald-900 border-emerald-100' : 'bg-gray-50 text-[#0F1E36] border-gray-100'}`}>
-                            <span>{dept.label}</span>
-                            {deptEditable
-                                ? (
-                                    <span className="flex items-center gap-2">
-                                        <Badge color="green" size="sm">Dapat diisi</Badge>
-                                        <button
-                                            type="button"
-                                            onClick={focusFirstControl}
-                                            className="normal-case font-medium text-xs text-emerald-700 hover:text-emerald-900 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded"
-                                        >
-                                            Isi sekarang ↓
-                                        </button>
-                                    </span>
-                                )
-                                : (
-                                    <span className="flex items-center gap-1.5">
-                                        <svg className="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                        </svg>
-                                        <Badge color="gray" size="sm">Lihat saja</Badge>
-                                    </span>
+                        <div className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide flex items-center justify-between gap-2 border-b ${deptEditable ? 'bg-[#F7F9FC] text-[#1B365D] border-[#D8E1EC]' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="truncate">{dept.label}</span>
+                                {isSigned && (
+                                    <Badge color="green" size="sm">Disahkan</Badge>
                                 )}
-                        </p>
-                        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_230px]">
-                            <div className="min-w-0">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="text-left text-xs text-gray-500 border-b border-gray-100">
-                                    <th className="px-3 py-2 font-medium">Uraian</th>
-                                    <th className="px-2 py-2 font-medium text-center w-14">Ok</th>
-                                    <th className="px-2 py-2 font-medium text-center w-16">Tidak</th>
-                                    <th className="px-3 py-2 font-medium">Keterangan</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {Object.entries(dept.items ?? {}).map(([itemKey, label]) => {
-                                    const item = data.items?.[itemKey] ?? {};
-                                    const radio = `${field.name}-${dept.key}-${itemKey}`;
-                                    return (
-                                        <tr key={itemKey} className="border-b border-gray-100 last:border-0">
-                                            <td className="px-3 py-2 text-gray-800">{label}</td>
-                                            <td className="px-2 py-2 text-center">
-                                                <input
-                                                    type="radio"
-                                                    name={radio}
-                                                    checked={item.status === 'Ok'}
-                                                    onChange={() => updateItem(dept.key, itemKey, { status: 'Ok' })}
-                                                    className="h-4 w-4 accent-[#0F1E36]"
-                                                    aria-label={`${label} Ok`}
-                                                />
-                                            </td>
-                                            <td className="px-2 py-2 text-center">
-                                                <input
-                                                    type="radio"
-                                                    name={radio}
-                                                    checked={item.status === 'Tidak'}
-                                                    onChange={() => updateItem(dept.key, itemKey, { status: 'Tidak' })}
-                                                    className="h-4 w-4 accent-red-500"
-                                                    aria-label={`${label} Tidak`}
-                                                />
-                                            </td>
-                                            <td className="px-3 py-2">
-                                                <TextInput
-                                                    value={item.keterangan ?? ''}
-                                                    onChange={(e) => updateItem(dept.key, itemKey, { keterangan: e.target.value })}
-                                                    placeholder="Keterangan"
-                                                />
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                        <div className="px-3 py-2.5 bg-gray-50/50 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-gray-100">
-                            <TextInput value={signoff.day ?? ''} onChange={(e) => updateSignoff(dept.key, { day: e.target.value })} placeholder="Hari" aria-label={`Diterima oleh hari ${dept.label}`} />
-                            <DateInput value={signoff.date ?? ''} onChange={(e) => updateSignoff(dept.key, { date: e.target.value })} aria-label={`Diterima oleh tanggal ${dept.label}`} />
-                            <TextInput value={signoff.name ?? ''} onChange={(e) => updateSignoff(dept.key, { name: e.target.value })} placeholder="Nama" aria-label={`Diterima oleh nama ${dept.label}`} />
-                        </div>
                             </div>
-                            {sig && onSignatureChange && (
-                                <div className="border-t lg:border-t-0 lg:border-l border-gray-100 p-3 bg-gray-50/50 space-y-2">
-                                    <p className="text-[11px] font-semibold text-[#0F1E36] uppercase tracking-wide">Tanda tangan</p>
-                                    {typeof sigValue === 'string' && sigValue !== '' && (
-                                        <a href={looId && sectionKey ? sectionFileUrl(looId, sectionKey, sigValue) : `/storage/${sigValue}`} target="_blank" rel="noreferrer" className="block text-xs text-[#0F1E36] underline truncate">
-                                            Lihat file saat ini
-                                        </a>
-                                    )}
-                                    <label className="block cursor-pointer">
-                                        <input
-                                            type="file"
-                                            className="sr-only"
-                                            accept={sig.accept}
-                                            onChange={(e) => onSignatureChange(dept.key, e.target.files?.[0] ?? null)}
-                                        />
-                                        <span className="flex items-center justify-center gap-1.5 px-3 min-h-9 rounded-lg border border-dashed border-gray-300 bg-white text-xs font-medium text-gray-600 hover:border-[#0F1E36] hover:text-[#0F1E36] transition-colors">
-                                            {sigValue ? 'Ganti file' : 'Upload file'}
-                                        </span>
-                                    </label>
-                                    <p className="text-[11px] text-gray-400">PNG/JPG</p>
-                                </div>
+                            {deptEditable ? (
+                                <span className="flex items-center gap-2 shrink-0">
+                                    <Badge color="blue" size="sm">Dapat diisi</Badge>
+                                    <button
+                                        type="button"
+                                        onClick={focusFirstControl}
+                                        className="normal-case font-medium text-xs text-[#1B365D] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D] rounded"
+                                    >
+                                        Isi ↓
+                                    </button>
+                                </span>
+                            ) : (
+                                <span className="flex items-center gap-1.5 shrink-0">
+                                    <IconLock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                                    <Badge color="gray" size="sm">Lihat saja</Badge>
+                                </span>
                             )}
+                        </div>
+
+                        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_250px]">
+                            <div inert={!deptEditable || isSigned} className={`min-w-0 ${(!deptEditable || isSigned) ? 'cursor-not-allowed' : ''}`}>
+                                <table className="w-full text-sm">
+                                    <thead>
+                                        <tr className="text-left text-xs text-slate-500 border-b border-slate-200 bg-white">
+                                            <th className="px-3.5 py-2 font-medium">Uraian</th>
+                                            <th className="px-2 py-2 font-medium text-center w-14">Ok</th>
+                                            <th className="px-2 py-2 font-medium text-center w-16">Tidak</th>
+                                            <th className="px-3 py-2 font-medium">Keterangan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {itemEntries.map(([itemKey, label]) => {
+                                            const item = data.items?.[itemKey] ?? {};
+                                            const isUnchecked = item.status !== 'Ok' && item.status !== 'Tidak';
+                                            const highlightMissing = Boolean(deptValidationErrors[dept.key]) && isUnchecked;
+                                            const radio = `${field.name}-${dept.key}-${itemKey}`;
+                                            return (
+                                                <tr
+                                                    key={itemKey}
+                                                    className={`border-b border-slate-100 last:border-0 ${highlightMissing ? 'bg-amber-50/75' : ''}`}
+                                                >
+                                                    <td className="px-3.5 py-2 text-slate-800">
+                                                        <span>{label}</span>
+                                                        {highlightMissing && (
+                                                            <span className="block text-[10.5px] font-medium text-amber-800 mt-0.5">
+                                                                Pilih Ok atau Tidak
+                                                            </span>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-2 py-2 text-center">
+                                                        <input
+                                                            type="radio"
+                                                            name={radio}
+                                                            checked={item.status === 'Ok'}
+                                                            onChange={() => updateItem(dept.key, itemKey, { status: 'Ok' })}
+                                                            className="h-4 w-4 accent-[#1B365D]"
+                                                            aria-label={`${label} Ok`}
+                                                        />
+                                                    </td>
+                                                    <td className="px-2 py-2 text-center">
+                                                        <input
+                                                            type="radio"
+                                                            name={radio}
+                                                            checked={item.status === 'Tidak'}
+                                                            onChange={() => updateItem(dept.key, itemKey, { status: 'Tidak' })}
+                                                            className="h-4 w-4 accent-red-500"
+                                                            aria-label={`${label} Tidak`}
+                                                        />
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        <TextInput
+                                                            value={item.keterangan ?? ''}
+                                                            onChange={(e) => updateItem(dept.key, itemKey, { keterangan: e.target.value })}
+                                                            placeholder="Keterangan"
+                                                        />
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {/* Kolom Kanan: 1-Click Digital Sign-Off Stamp */}
+                            <div className="border-t lg:border-t-0 lg:border-l border-[#E4EAF2] p-3 bg-[#FAFBFD] flex flex-col justify-between gap-2.5">
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                                            Pengesahan
+                                        </p>
+                                        <span className={`font-mono text-[11px] tabular-nums font-medium ${allFilled ? 'text-emerald-700' : 'text-slate-500'}`}>
+                                            {filledCount}/{totalCount}
+                                        </span>
+                                    </div>
+
+                                    {isSigned ? (
+                                        <VerifiedDigitalStamp
+                                            badgeLabel="Disahkan Digital"
+                                            name={signoff.name}
+                                            role={signoff.position || dept.label}
+                                            timestampText={timestampText}
+                                            verificationCode={signoff.verification_code}
+                                            extraNote={deptEditable ? 'Item terkunci selama disahkan.' : null}
+                                            canRevoke={deptEditable && Boolean(onSignoff)}
+                                            onRevoke={() => setRevokeTarget({ key: dept.key, label: dept.label })}
+                                            disabled={submitting}
+                                        />
+                                    ) : (
+                                        <div className={`rounded-lg border border-dashed bg-white p-3 space-y-2.5 ${deptValidationErrors[dept.key] ? 'border-amber-400' : 'border-[#CBD7E6]'}`}>
+                                            <p className="text-xs font-medium text-slate-700">Belum disahkan</p>
+
+                                            {deptEditable && onSignoff ? (
+                                                <>
+                                                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                                                        Nama akun &amp; waktu server tercatat otomatis.
+                                                    </p>
+                                                    <button
+                                                        type="button"
+                                                        disabled={submitting}
+                                                        onClick={() => handleRequestDeptSignoff(dept, data, itemEntries)}
+                                                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#142A4A] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                                                    >
+                                                        <IconShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                                        <span>Sahkan {dept.label}</span>
+                                                    </button>
+                                                    {deptValidationErrors[dept.key] ? (
+                                                        <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5" role="alert">
+                                                            {deptValidationErrors[dept.key]}
+                                                        </p>
+                                                    ) : !allFilled && (
+                                                        <p className="text-[10.5px] text-slate-500">
+                                                            Lengkapi seluruh item ({filledCount}/{totalCount}) sebelum mengesahkan.
+                                                        </p>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <p className="text-[11px] text-slate-500">
+                                                    Menunggu pengesahan dari {dept.label}.
+                                                </p>
+                                            )}
+
+                                            {/* Arsip kompatibilitas untuk data TTD lama */}
+                                            {(signoff.name || (typeof legacySigPath === 'string' && legacySigPath !== '')) && (
+                                                <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 space-y-0.5">
+                                                    {signoff.name && <p className="truncate">Arsip lama: {signoff.name}</p>}
+                                                    {typeof legacySigPath === 'string' && legacySigPath !== '' && (
+                                                        <a
+                                                            href={looId && sectionKey ? sectionFileUrl(looId, sectionKey, legacySigPath) : `/storage/${legacySigPath}`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="text-[#1B365D] underline"
+                                                        >
+                                                            Lihat file TTD lama
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 );
             })}
 
+            {/* Blok Mengetahui & Pengesahan Akhir (khusus Setelah Fitout) */}
             {field.show_footer !== false && (
-                <div inert={editableDepartments && editableDepartments.length === 0} className={`border border-[#E2E5EA] rounded-xl p-3 space-y-3 ${editableDepartments && editableDepartments.length === 0 ? 'opacity-70' : ''}`}>
-                    <p className="text-xs font-semibold text-[#0F1E36] uppercase tracking-wide">Mengetahui</p>
-                    <DateInput
-                        value={v.footer?.date ?? ''}
-                        onChange={(e) => updateFooter({ date: e.target.value })}
-                        aria-label="Tanggal Mengetahui"
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <TextInput
-                            value={v.footer?.tenant_name ?? ''}
-                            onChange={(e) => updateFooter({ tenant_name: e.target.value })}
-                            placeholder="Pihak Penyewa"
-                            aria-label="Nama Pihak Penyewa"
-                        />
-                        <TextInput
-                            value={v.footer?.gm_name ?? ''}
-                            onChange={(e) => updateFooter({ gm_name: e.target.value })}
-                            placeholder="Deputy General Manager"
-                            aria-label="Nama Deputy General Manager"
-                        />
+                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-[#1B365D] uppercase tracking-wide">
+                            Mengetahui &amp; Pengesahan Akhir
+                        </p>
+                        {footer.date && (
+                            <span className="text-xs text-slate-500 tabular-nums">
+                                Tanggal: {formatDateID(footer.date)}
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {/* Pihak Penyewa */}
+                        <div className="space-y-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Pihak Penyewa
+                            </p>
+                            {footer.tenant_signed ? (
+                                <VerifiedDigitalStamp
+                                    badgeLabel="Dikonfirmasi Penyewa"
+                                    name={footer.tenant_name}
+                                    role="Pihak Penyewa / Tenant"
+                                    timestampText={footer.tenant_signed_at ? formatDateTimeShortID(footer.tenant_signed_at) : (footer.date ? formatDateID(footer.date) : null)}
+                                    extraNote={footer.tenant_recorded_by_name ? `Dicatat oleh ${footer.tenant_recorded_by_name}` : null}
+                                    verificationCode={footer.tenant_verification_code}
+                                    canRevoke={canEditTenant && Boolean(onSignoff)}
+                                    onRevoke={() => setRevokeTarget({ key: 'tenant', label: 'Pihak Penyewa' })}
+                                    disabled={submitting}
+                                />
+                            ) : (
+                                <div className="rounded-lg border border-dashed border-[#CBD7E6] bg-[#F7F9FC] p-3 space-y-2.5">
+                                    {canEditTenant && onSignoff ? (
+                                        <>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                <TextInput
+                                                    value={tenantNameInput}
+                                                    onChange={(e) => updateFooter({ tenant_name: e.target.value })}
+                                                    placeholder="Nama Pihak Penyewa"
+                                                    aria-label="Nama Pihak Penyewa"
+                                                />
+                                                <DateInput
+                                                    value={footerDateInput}
+                                                    onChange={(e) => updateFooter({ date: e.target.value })}
+                                                    aria-label="Tanggal Mengetahui"
+                                                />
+                                            </div>
+                                            <button
+                                                type="button"
+                                                disabled={submitting}
+                                                onClick={handleRequestTenantSignoff}
+                                                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-2 text-xs font-semibold text-white hover:bg-[#142A4A] disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                                            >
+                                                <IconShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                                <span>Catat Pengesahan Penyewa</span>
+                                            </button>
+                                            {tenantValidationError && (
+                                                <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5" role="alert">
+                                                    {tenantValidationError}
+                                                </p>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <div className="space-y-1">
+                                            <p className="text-xs font-medium text-slate-700">
+                                                {footer.tenant_name || 'Belum dikonfirmasi'}
+                                            </p>
+                                            <p className="text-[11px] text-slate-500">
+                                                Dicatat secara digital oleh tim Tenancy bersama penyewa.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Deputy General Manager */}
+                        <div className="space-y-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Deputy General Manager
+                            </p>
+                            {gmApproved ? (
+                                <VerifiedDigitalStamp
+                                    badgeLabel="Disetujui Deputy GM"
+                                    name={footer.gm_name || 'Deputy General Manager'}
+                                    role={footer.gm_position || 'Deputy General Manager'}
+                                    timestampText={footer.gm_approved_at ? formatDateTimeShortID(footer.gm_approved_at) : null}
+                                    verificationCode={footer.gm_verification_code || null}
+                                />
+                            ) : (
+                                <div className={`rounded-lg border p-3 space-y-2.5 ${gmBlockedByPriceAdjustment ? 'border-amber-200 bg-amber-50/70' : 'border-dashed border-[#CBD7E6] bg-[#F7F9FC]'}`}>
+                                    <p className={`text-xs font-medium ${gmBlockedByPriceAdjustment ? 'text-amber-900' : 'text-slate-700'}`}>
+                                        {gmBlockedByPriceAdjustment
+                                            ? 'Tertahan penyesuaian harga Accounting'
+                                            : !sectionSubmitted
+                                                ? 'Menunggu submit Checklist Setelah Fitout'
+                                                : 'Menunggu persetujuan akhir Deputy GM'}
+                                    </p>
+                                    <p className={`text-[11px] leading-relaxed ${gmBlockedByPriceAdjustment ? 'text-amber-800' : 'text-slate-500'}`}>
+                                        {gmBlockedByPriceAdjustment
+                                            ? 'Accounting harus mengonfirmasi penyesuaian harga terlebih dahulu sebelum persetujuan akhir diberikan.'
+                                            : !sectionSubmitted
+                                                ? 'Submit checklist terlebih dahulu agar Deputy GM dapat memberikan persetujuan digital.'
+                                                : 'Persetujuan digital Deputy GM akan menyelesaikan LOO secara otomatis.'}
+                                    </p>
+                                    {canGmAcknowledge && onGmAcknowledge && (
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
+                                            loading={submitting}
+                                            disabled={gmBlockedByPriceAdjustment || !sectionSubmitted}
+                                            onClick={() => setGmConfirmOpen(true)}
+                                            className="w-full justify-center"
+                                        >
+                                            <IconShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                            Approve Checklist Fitout
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             )}
+
+            <ConfirmModal
+                open={Boolean(signTarget)}
+                onClose={() => setSignTarget(null)}
+                onConfirm={confirmSignoff}
+                title={signTarget?.type === 'tenant'
+                    ? 'Catat Pengesahan Pihak Penyewa?'
+                    : `Sahkan Bagian ${signTarget?.label ?? ''} secara digital?`}
+                confirmLabel={signTarget?.type === 'tenant' ? 'Ya, Catat Pengesahan' : 'Ya, Sahkan Digital'}
+                confirmVariant="success"
+                loading={submitting}
+                note={signTarget?.type === 'tenant'
+                    ? 'Pencatatan pengesahan Pihak Penyewa akan diterbitkan dengan stempel digital, waktu server, dan kode verifikasi audit.'
+                    : 'Seluruh isian checklist bagian ini akan disimpan otomatis, dikunci, dan dibubuhi stempel digital beserta kode verifikasi pada riwayat audit LOO.'}
+            >
+                {signTarget?.type === 'tenant' ? (
+                    <>
+                        <ConfirmRow label="Pihak Penyewa" value={signTarget.tenantName} />
+                        <ConfirmRow label="Tanggal" value={signTarget.footerDate ? formatDateID(signTarget.footerDate) : '—'} />
+                        <ConfirmRow label="Dicatat oleh" value={authUserName} />
+                    </>
+                ) : signTarget ? (
+                    <>
+                        <ConfirmRow label="Bagian" value={signTarget.label} />
+                        <ConfirmRow
+                            label="Kelengkapan"
+                            value={`${signTarget.filledCount}/${signTarget.totalCount} item (Ok: ${signTarget.okCount} · Tidak: ${signTarget.tidakCount})`}
+                        />
+                        <ConfirmRow label="Pengesah" value={authUserName} />
+                    </>
+                ) : null}
+            </ConfirmModal>
+
+            <ConfirmModal
+                open={gmConfirmOpen}
+                onClose={() => setGmConfirmOpen(false)}
+                onConfirm={confirmGmApprove}
+                title="Setujui Checklist Setelah Fitout?"
+                confirmLabel="Ya, Setujui & Selesaikan"
+                confirmVariant="success"
+                loading={submitting}
+                note="Persetujuan digital Deputy General Manager bersifat final dan akan mengubah status LOO menjadi Selesai serta menyinkronkan data ke master Tenant."
+            >
+                <ConfirmRow label="Penyetuju" value={authUserName} />
+                <ConfirmRow label="Jabatan" value="Deputy General Manager" />
+            </ConfirmModal>
+
+            <ConfirmModal
+                open={Boolean(revokeTarget)}
+                onClose={() => setRevokeTarget(null)}
+                onConfirm={confirmRevoke}
+                title="Batalkan pengesahan digital?"
+                confirmLabel="Ya, Batalkan"
+                confirmVariant="danger"
+                loading={submitting}
+                note="Pembatalan pengesahan akan dicatat pada riwayat audit LOO. Anda dapat mengesahkan ulang kapan saja sebelum persetujuan akhir."
+            >
+                <ConfirmRow label="Bagian" value={revokeTarget?.label} />
+            </ConfirmModal>
         </div>
     );
 }
@@ -521,16 +933,48 @@ function PreviewField({ field, value, looId, sectionKey }) {
     return <FormField label={field.label}><span className="text-sm text-gray-900 whitespace-pre-line">{text}</span></FormField>;
 }
 
-export default function LooSectionForm({ looId, sectionKey, config, section, options, submitting, onSubmit, readOnly = false, editableDepartments = null, previewFields = null, renderExtra = null, hideSubmit = false }) {
+export default function LooSectionForm({
+    looId,
+    sectionKey,
+    config,
+    section,
+    options,
+    submitting,
+    onSubmit,
+    readOnly = false,
+    editableDepartments = null,
+    previewFields = null,
+    renderExtra = null,
+    hideSubmit = false,
+    onSignoff = null,
+    defaultTenantName = '',
+    canGmAcknowledge = false,
+    gmBlockedByPriceAdjustment = false,
+    onGmAcknowledge = null,
+}) {
     const { errors = {} } = usePage().props;
     const initial = section?.data ?? {};
-    const [data, setData] = useState(initial);
+
+    const buildInitialData = (src) => {
+        const next = { ...(src ?? {}) };
+        (config.fields ?? []).forEach((f) => {
+            if (f.type === 'file_multiple' && f.max_files) {
+                next[`${f.name}_existing`] = Array.isArray(src?.[f.name])
+                    ? src[f.name].filter((p) => typeof p === 'string' && p !== '')
+                    : [];
+                delete next[f.name];
+            }
+        });
+        return next;
+    };
+
+    const [data, setData] = useState(() => buildInitialData(initial));
     const [files, setFiles] = useState({});
 
     useEffect(() => {
-        setData(section?.data ?? {});
+        setData(buildInitialData(section?.data ?? {}));
         setFiles({});
-    }, [section?.id, section?.filled_at]);
+    }, [section?.id, section?.filled_at, section?.data]);
 
     const patchData = (patch) => setData((prev) => ({ ...prev, ...patch }));
 
@@ -632,16 +1076,12 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
         .map((f) => errors[f.name])
         .filter(Boolean);
 
-    // TTD per departemen dirender di dalam blok dept masing-masing
-    // (panel kanan), bukan sebagai field terpisah di bawah.
-    const DEPT_SIG_RE = /^signature_(legal|finance|tenancy|engineering|kontraktor)$/;
-    const hasChecklistTable = (config.fields ?? []).some((f) => f.type === 'checklist_table');
-    const deptSignatures = {};
-    (config.fields ?? []).forEach((f) => {
-        if (hasChecklistTable && DEPT_SIG_RE.test(f.name)) {
-            deptSignatures[f.name.replace('signature_', '')] = f;
-        }
-    });
+    // Ambil arsip file TTD legacy jika ada di data lama agar tidak hilang.
+    const legacySignatures = Object.fromEntries(
+        ['legal', 'finance', 'tenancy', 'engineering', 'kontraktor']
+            .map((k) => [k, data[`signature_${k}`]])
+            .filter(([, val]) => typeof val === 'string' && val !== '')
+    );
 
     return (
         <div className="space-y-4">
@@ -660,8 +1100,10 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {(config.fields ?? []).map((field) => {
-                    if (hasChecklistTable && DEPT_SIG_RE.test(field.name)) return null;
                     const locked = isFieldLocked(field) || (field.name === 'unit_ids' && Boolean(data.unit_group_id));
+                    const isChecklistTable = field.type === 'checklist_table';
+                    const isPhotoGallery = field.type === 'file_multiple' && Boolean(field.max_files);
+                    const isGmLocked = Boolean(data?.checklist?.footer?.gm_approved);
                     const depLocked = Boolean(field.depends_on) && !hasStoredValue(initial[field.depends_on]);
                     const depLabel = field.depends_on
                         ? (config.fields ?? []).find((f) => f.name === field.depends_on)?.label ?? field.depends_on
@@ -671,28 +1113,85 @@ export default function LooSectionForm({ looId, sectionKey, config, section, opt
                             ? 'Harus lebih besar dari 0.'
                             : 'Wajib diisi.')
                         : null;
+
+                    if (isPhotoGallery) {
+                        const existingPaths = Array.isArray(data[`${field.name}_existing`]) ? data[`${field.name}_existing`] : [];
+                        const newPhotoFiles = Array.isArray(files[field.name]) ? files[field.name] : [];
+                        const totalPhotoCount = existingPaths.length + newPhotoFiles.length;
+                        const photoReadOnly = locked || isGmLocked;
+
+                        return (
+                            <div key={field.name} className={spanClass(field)}>
+                                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <p className="text-xs font-semibold uppercase tracking-wide text-[#1B365D]">
+                                                {field.label}
+                                            </p>
+                                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                                Unggah atau ambil foto dokumentasi hasil fit out (maks. {field.max_files} foto) untuk lampiran PDF Setelah Fit Out.
+                                            </p>
+                                        </div>
+                                        <Badge color={totalPhotoCount > 0 ? 'blue' : 'gray'} size="sm">
+                                            {totalPhotoCount}/{field.max_files} foto
+                                        </Badge>
+                                    </div>
+                                    {errors[field.name] && (
+                                        <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">
+                                            {errors[field.name]}
+                                        </p>
+                                    )}
+                                    <RoomPhotoUploader
+                                        looId={looId}
+                                        sectionKey={sectionKey}
+                                        existingPaths={existingPaths}
+                                        newFiles={newPhotoFiles}
+                                        maxPhotos={field.max_files}
+                                        emptyText="Belum ada foto dokumentasi Setelah Fit Out."
+                                        onChangeExisting={(next) => setData((prev) => ({ ...prev, [`${field.name}_existing`]: next }))}
+                                        onChangeNewFiles={(next) => setFiles((prev) => ({ ...prev, [field.name]: next }))}
+                                        readOnly={photoReadOnly}
+                                    />
+                                    {!photoReadOnly && newPhotoFiles.length > 0 && (
+                                        <p className="text-[11px] font-medium text-amber-800">
+                                            {newPhotoFiles.length} foto baru siap disimpan — klik Simpan Draft atau Submit Section di bawah agar tersimpan di server.
+                                        </p>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    }
+
                     return (
-                        <div key={field.name} inert={locked} className={`${spanClass(field)} ${locked ? 'opacity-70' : ''}`}>
+                        <div
+                            key={field.name}
+                            inert={isChecklistTable ? undefined : locked}
+                            className={`${spanClass(field)} ${!isChecklistTable && locked ? 'opacity-70' : ''}`}
+                        >
                             <FormField
                                 label={field.label}
                                 error={errors[field.name] || clientError}
                                 required={field.required}
                                 hint={depLocked ? `Aktif setelah "${depLabel}" tersimpan.` : undefined}
                             >
-                                {field.type === 'checklist_table' ? (
+                                {isChecklistTable ? (
                                     <ChecklistTable
                                         field={field}
                                         value={data[field.name]}
                                         onChange={(v) => setValue(field.name, v)}
                                         editableDepartments={locked ? [] : editableDepartments}
-                                        signatures={deptSignatures}
-                                        signatureValues={Object.fromEntries(
-                                            Object.keys(deptSignatures).map((k) => [k, data[`signature_${k}`]])
-                                        )}
-                                        onSignatureChange={(deptKey, file) => setValue(`signature_${deptKey}`, file)}
+                                        legacySignatures={legacySignatures}
                                         idPrefix={sectionKey}
                                         looId={looId}
                                         sectionKey={sectionKey}
+                                        readOnly={readOnly}
+                                        submitting={submitting}
+                                        sectionSubmitted={Boolean(section?.is_submitted)}
+                                        onSignoff={onSignoff}
+                                        defaultTenantName={defaultTenantName}
+                                        canGmAcknowledge={canGmAcknowledge}
+                                        gmBlockedByPriceAdjustment={gmBlockedByPriceAdjustment}
+                                        onGmAcknowledge={onGmAcknowledge}
                                     />
                                 ) : (
                                     <Field field={field} value={data[field.name]} onChange={changeField(field)} options={options} looId={looId} sectionKey={sectionKey} />

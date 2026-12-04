@@ -417,6 +417,24 @@ class LooProgressService
                             'filled' => in_array($status, ['Ok', 'Tidak'], true),
                         ];
                     }
+
+                    $signed = ! empty($data[$name][$dept['key']]['signoff']['signed']);
+                    $items[] = [
+                        'label' => 'Pengesahan '.$dept['label'],
+                        'filled' => $signed,
+                    ];
+                }
+
+                if (($field['show_footer'] ?? true) !== false) {
+                    $footer = $data[$name]['footer'] ?? [];
+                    $items[] = [
+                        'label' => 'Pengesahan Pihak Penyewa',
+                        'filled' => ! empty($footer['tenant_signed']),
+                    ];
+                    $items[] = [
+                        'label' => 'Persetujuan Deputy GM',
+                        'filled' => ! empty($footer['gm_approved']),
+                    ];
                 }
 
                 continue;
