@@ -14,6 +14,7 @@ export default function DataTable({
     compact = true,
     striped = false,
     stickyHeader = false,
+    fixed = false,
     empty = null,
     className = '',
     embedded = false,
@@ -36,7 +37,7 @@ export default function DataTable({
             )}
 
             <div className="overflow-x-auto">
-                <table className={`w-full text-[13px] ${striped ? 'table-enterprise-zebra' : ''}`}>
+                <table className={`w-full text-[13px] ${fixed ? 'table-fixed' : ''} ${striped ? 'table-enterprise-zebra' : ''}`}>
                     {caption && <caption className="sr-only">{caption}</caption>}
                     {hasColumnWidths && (
                         <colgroup>

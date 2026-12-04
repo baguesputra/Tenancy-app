@@ -14,7 +14,7 @@ const textColor = {
 
 const statusLabel = { approved: 'Disetujui', rejected: 'Ditolak', pending: 'Menunggu' };
 
-export default function StepProgressMini({ steps }) {
+export default function StepProgressMini({ steps, align = 'left' }) {
     const [open, setOpen] = useState(false);
     const wrapRef = useRef(null);
 
@@ -55,7 +55,12 @@ export default function StepProgressMini({ steps }) {
                 <span className="ml-1 text-[11px] font-medium text-gray-500 tabular-nums">{done}/{steps.length}</span>
             </button>
             {open && (
-                <div className="absolute left-0 top-full z-20 mt-1.5 w-56 rounded-xl border border-[#E2E5EA] bg-white p-2.5 shadow-lg" onClick={(e) => e.stopPropagation()}>
+                <div
+                    className={`absolute top-full z-20 mt-1.5 w-56 rounded-xl border border-[#E2E5EA] bg-white p-2.5 text-left shadow-lg ${
+                        align === 'right' ? 'right-0' : 'left-0'
+                    }`}
+                    onClick={(e) => e.stopPropagation()}
+                >
                     <ol className="space-y-1.5">
                         {steps.map((s, idx) => (
                             <li key={idx} className="flex items-center gap-2 text-xs">

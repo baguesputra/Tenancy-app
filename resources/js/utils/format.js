@@ -48,9 +48,34 @@ export function maxPermitEndDate(start) {
     return start ? addDaysISO(start, MAX_PERMIT_DAYS - 1) : undefined;
 }
 
+const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+export function formatDateShortID(value) {
+    const d = parseDate(value);
+    if (!d) return typeof value === 'string' && value.trim() !== '' ? value : '—';
+    return `${d.getDate()} ${SHORT_MONTHS_ID[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 export function formatDateRange(start, end) {
     if (!start) return '—';
     return end && end !== start ? `${formatDateID(start)} s/d ${formatDateID(end)}` : formatDateID(start);
+}
+
+export function formatDateRangeShort(start, end) {
+    if (!start) return '—';
+    const s = parseDate(start);
+    const e = end ? parseDate(end) : null;
+    if (!s) return formatDateID(start);
+    if (!e || (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth() && s.getDate() === e.getDate())) {
+        return formatDateShortID(s);
+    }
+    if (s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth()) {
+        return `${s.getDate()}–${e.getDate()} ${SHORT_MONTHS_ID[s.getMonth()]} ${s.getFullYear()}`;
+    }
+    if (s.getFullYear() === e.getFullYear()) {
+        return `${s.getDate()} ${SHORT_MONTHS_ID[s.getMonth()]}–${e.getDate()} ${SHORT_MONTHS_ID[e.getMonth()]} ${s.getFullYear()}`;
+    }
+    return `${formatDateShortID(s)}–${formatDateShortID(e)}`;
 }
 
 export function formatTimeRange(start, end) {

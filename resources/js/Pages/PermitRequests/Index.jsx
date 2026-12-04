@@ -25,7 +25,22 @@ import {
 import { PERMIT_CATEGORY_META, PERMIT_STATUS_META } from '@/Constants/permitMeta';
 import useCan from '@/hooks/useCan';
 import { buildExportUrl } from '@/utils/exportUrl';
-import { formatDateID, formatDateRange, formatRelativeID } from '@/utils/format';
+import { formatDateID, formatDateRange, formatDateRangeShort, formatDateShortID, formatRelativeID } from '@/utils/format';
+
+function compactStepLabel(label) {
+    if (!label) return 'Menunggu';
+    const map = {
+        'Approval Building Service': 'Menunggu BS',
+        'Approval Manager Tenant': 'Menunggu Mgr Tenant',
+        'Approval Manager Cabang': 'Menunggu Mgr Cabang',
+        'Approval Supervisor Tenant': 'Menunggu Spv Tenant',
+        'Approval Marketing': 'Menunggu Marketing',
+        'Approval Keuangan': 'Menunggu Keuangan',
+        'Approval Tenancy': 'Menunggu Tenancy',
+        'Cek Fisik Security': 'Cek Fisik Security',
+    };
+    return map[label] ?? `Menunggu ${label.replace(/^Approval\s+/i, '')}`;
+}
 
 const CATEGORY_ICON = {
     storefront: IconStorefront,
@@ -168,12 +183,10 @@ export default function Index({
     const rows = [...permits.data].sort((a, b) => Number(b.is_my_turn) - Number(a.is_my_turn)).map(deriveRow);
 
     const columns = [
-        { key: 'number', label: 'Pengajuan', width: '20%' },
-        { key: 'location', label: 'Tenant / Lokasi', width: '20%' },
-        { key: 'activity', label: 'Aktivitas', width: '19%' },
-        { key: 'schedule', label: 'Jadwal & Pengajuan', width: '16%' },
-        { key: 'progress', label: 'Progress', width: '11%' },
-        { key: 'status', label: 'Status', width: '14%', align: 'right' },
+        { key: 'permit', label: 'Surat & Aktivitas', width: '29%' },
+        { key: 'tenant', label: 'Tenant & Lokasi', width: '27%' },
+        { key: 'schedule', label: 'Jadwal', width: '19%' },
+        { key: 'status', label: 'Status & Progress', width: '25%', align: 'right' },
     ];
 
     return (
@@ -393,19 +406,26 @@ export default function Index({
                         )}
                     </div>
 
-                    {/* Desktop DataTable */}
-                    <div className="hidden sm:block">
-                        <DataTable embedded columns={columns} caption="Daftar pengajuan surat izin" footer={<Pagination meta={permits} links={permits.links} />}>
+                    {/* Desktop DataTable (4 kolom kompak tanpa scroll samping) */}
+                    <div className="hidden lg:block">
+                        <DataTable embedded fixed columns={columns} caption="Daftar pengajuan surat izin" footer={<Pagination meta={permits} links={permits.links} />}>
                         {rows.map(({ permit: p, category: cat, activities }) => {
-                            const scheduleLabel = p.work_start_date
+                            const fullScheduleLabel = p.work_start_date
                                 ? formatDateRange(p.work_start_date, p.work_end_date)
                                 : formatDateID(p.request_date);
+                            const shortScheduleLabel = p.work_start_date
+                                ? formatDateRangeShort(p.work_start_date, p.work_end_date)
+                                : formatDateShortID(p.request_date);
+                            const locationText = [p.floor_snapshot, p.block_snapshot, p.unit_number_snapshot].filter(Boolean).join(' · ');
+                            const secondaryTenantLine = [cat.label, locationText || 'Lokasi tidak dicantumkan'].filter(Boolean).join(' · ');
 
                             const statusBadgeTitle = p.is_my_turn
                                 ? 'Menunggu Anda'
-                                : p.status === 'pending' && p.current_step_label
-                                    ? `Menunggu ${p.current_step_label.replace('Approval ', '')}`
-                                    : (PERMIT_STATUS_META[p.status]?.label ?? p.status);
+                                : p.is_expired_at_security
+                                    ? 'Lewat Jadwal — Menunggu Tindak Lanjut (Perpanjang/Tutup)'
+                                    : p.status === 'pending' && p.current_step_label
+                                        ? compactStepLabel(p.current_step_label)
+                                        : (PERMIT_STATUS_META[p.status]?.label ?? p.status);
 
                             return (
                                 <tr
@@ -425,66 +445,68 @@ export default function Index({
                                             : 'row-interactive'
                                     }`}
                                 >
-                                    <td className="px-3.5 py-2.5 align-middle">
-                                        <span className="flex min-w-0 items-center gap-2">
+                                    <td className="px-4 py-2.5 align-middle overflow-hidden">
+                                        <div className="flex min-w-0 items-center gap-1.5">
                                             <span className="shrink-0 rounded border border-[#1B365D]/15 bg-[#1B365D]/5 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1B365D]">
                                                 {codeOf(p, cat)}
                                             </span>
-                                            <span className="min-w-0">
-                                                <span className="block truncate font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]">
-                                                    {p.permit_number}
-                                                </span>
-                                                <span className="block truncate text-[11px] text-slate-500">{cat.label}</span>
+                                            <span className="min-w-0 truncate font-mono text-[13px] font-semibold text-slate-900 group-hover:text-[#1B365D]" title={p.permit_number}>
+                                                {p.permit_number}
                                             </span>
-                                        </span>
-                                    </td>
-                                    <td className="px-3.5 py-2.5 align-middle">
-                                        <span className="block max-w-[210px] truncate text-[13px] font-semibold text-slate-900" title={p.store_name_snapshot}>
-                                            {p.store_name_snapshot}
-                                        </span>
-                                        <span
-                                            className="mt-0.5 block max-w-[210px] truncate text-[11px] text-slate-500"
-                                            title={[p.floor_snapshot, p.block_snapshot, p.unit_number_snapshot].filter(Boolean).join(' · ')}
-                                        >
-                                            {[p.floor_snapshot, p.block_snapshot, p.unit_number_snapshot].filter(Boolean).join(' · ') || 'Lokasi tidak dicantumkan'}
-                                        </span>
-                                    </td>
-                                    <td className="px-3.5 py-2.5 align-middle">
-                                        <span className="block max-w-[200px] truncate text-xs font-medium text-slate-700" title={activities}>
-                                            {activities}
-                                        </span>
-                                    </td>
-                                    <td className="whitespace-nowrap px-3.5 py-2.5 align-middle">
-                                        <span className="block text-xs font-medium text-slate-800">{scheduleLabel}</span>
-                                        <span className="mt-0.5 block text-[11px] text-slate-500" title={formatDateID(p.request_date)}>
-                                            Diajukan {formatRelativeID(p.request_date)}
-                                        </span>
-                                    </td>
-                                    <td className="px-3.5 py-2.5 align-middle">
-                                        {p.step_progress?.length > 0 ? (
-                                            <StepProgressMini steps={p.step_progress} />
-                                        ) : (
-                                            <span className="text-xs text-slate-300">—</span>
-                                        )}
-                                    </td>
-                                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle" title={statusBadgeTitle}>
-                                        <span className="inline-flex items-center gap-1.5">
-                                            {p.is_my_turn ? (
-                                                <Badge color="yellow" size="sm" dot>Menunggu Anda</Badge>
-                                            ) : p.status === 'pending' && p.current_step_label ? (
-                                                <Badge color="yellow" size="sm" className="max-w-[155px] truncate">
-                                                    <span className="truncate">Menunggu {p.current_step_label.replace('Approval ', '')}</span>
-                                                </Badge>
-                                            ) : (
-                                                <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm" dot>
-                                                    {PERMIT_STATUS_META[p.status]?.label ?? p.status}
-                                                </Badge>
+                                            {p.extension_number > 0 && (
+                                                <span
+                                                    title={`Perpanjangan ke-${p.extension_number}`}
+                                                    className="inline-flex shrink-0 items-center rounded bg-indigo-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-indigo-700 ring-1 ring-inset ring-indigo-600/20"
+                                                >
+                                                    #{p.extension_number}
+                                                </span>
                                             )}
+                                        </div>
+                                        <p className="mt-1 truncate text-[11.5px] text-slate-500" title={activities}>
+                                            {activities}
+                                        </p>
+                                    </td>
+                                    <td className="px-4 py-2.5 align-middle overflow-hidden">
+                                        <p className="truncate text-[13px] font-semibold text-slate-900" title={p.store_name_snapshot}>
+                                            {p.store_name_snapshot}
+                                        </p>
+                                        <p className="mt-1 truncate text-[11.5px] text-slate-500" title={secondaryTenantLine}>
+                                            {secondaryTenantLine}
+                                        </p>
+                                    </td>
+                                    <td className="px-4 py-2.5 align-middle overflow-hidden">
+                                        <p className="truncate text-xs font-medium text-slate-800" title={fullScheduleLabel}>
+                                            {shortScheduleLabel}
+                                        </p>
+                                        <p className="mt-1 truncate text-[11px] text-slate-500" title={formatDateID(p.request_date)}>
+                                            Diajukan {formatRelativeID(p.request_date)}
+                                        </p>
+                                    </td>
+                                    <td className="px-4 py-2.5 text-right align-middle" title={statusBadgeTitle}>
+                                        <div className="inline-flex items-center justify-end gap-2.5 max-w-full">
+                                            <div className="flex flex-col items-end gap-1 min-w-0">
+                                                {p.is_my_turn ? (
+                                                    <Badge color="yellow" size="sm" dot>Menunggu Anda</Badge>
+                                                ) : p.is_expired_at_security ? (
+                                                    <Badge color="amber" size="sm" dot>Lewat Jadwal</Badge>
+                                                ) : p.status === 'pending' && p.current_step_label ? (
+                                                    <Badge color="yellow" size="sm" className="max-w-full">
+                                                        <span className="truncate">{compactStepLabel(p.current_step_label)}</span>
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm" dot>
+                                                        {PERMIT_STATUS_META[p.status]?.label ?? p.status}
+                                                    </Badge>
+                                                )}
+                                                {p.step_progress?.length > 0 && (
+                                                    <StepProgressMini steps={p.step_progress} align="right" />
+                                                )}
+                                            </div>
                                             <IconArrowRight
-                                                className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
+                                                className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                                 aria-hidden="true"
                                             />
-                                        </span>
+                                        </div>
                                     </td>
                                 </tr>
                             );
@@ -525,9 +547,14 @@ export default function Index({
                     </DataTable>
                 </div>
 
-                    {/* Mobile List */}
-                    <div className="divide-y divide-[#EBF0F6] sm:hidden">
-                        {rows.map(({ permit: p, category: cat, CategoryIcon: CatIcon, activities }) => (
+                    {/* Mobile & Tablet List */}
+                    <div className="divide-y divide-[#EBF0F6] lg:hidden">
+                        {rows.map(({ permit: p, category: cat, CategoryIcon: CatIcon, activities }) => {
+                            const mobileSchedule = p.work_start_date
+                                ? formatDateRangeShort(p.work_start_date, p.work_end_date)
+                                : formatDateShortID(p.request_date);
+
+                            return (
                             <Link
                                 key={p.id}
                                 href={`/permit-requests/${p.id}`}
@@ -535,15 +562,22 @@ export default function Index({
                             >
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate font-mono text-sm font-semibold text-slate-900">{p.permit_number}</p>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <p className="truncate font-mono text-sm font-semibold text-slate-900">{p.permit_number}</p>
+                                            {p.extension_number > 0 && (
+                                                <Badge color="indigo" size="sm">#{p.extension_number}</Badge>
+                                            )}
+                                        </div>
                                         <p className="mt-0.5 truncate text-xs text-slate-500">
-                                            {p.store_name_snapshot} · {formatRelativeID(p.request_date)}
+                                            {p.store_name_snapshot} · {mobileSchedule}
                                         </p>
                                     </div>
                                     {p.is_my_turn ? (
                                         <Badge color="yellow" size="sm">Menunggu Anda</Badge>
+                                    ) : p.is_expired_at_security ? (
+                                        <Badge color="amber" size="sm" dot>Lewat Jadwal</Badge>
                                     ) : p.status === 'pending' && p.current_step_label ? (
-                                        <Badge color="yellow" size="sm">Menunggu {p.current_step_label.replace('Approval ', '')}</Badge>
+                                        <Badge color="yellow" size="sm">{compactStepLabel(p.current_step_label)}</Badge>
                                     ) : (
                                         <Badge color={PERMIT_STATUS_META[p.status]?.color ?? 'gray'} size="sm">
                                             {PERMIT_STATUS_META[p.status]?.label ?? p.status}
@@ -560,7 +594,8 @@ export default function Index({
                                 </div>
                                 {p.step_progress?.length > 0 && <div className="mt-3"><StepProgressMini steps={p.step_progress} /></div>}
                             </Link>
-                        ))}
+                            );
+                        })}
                         {permits.data.length === 0 && (
                             <div className="p-4">
                                 <EmptyState
