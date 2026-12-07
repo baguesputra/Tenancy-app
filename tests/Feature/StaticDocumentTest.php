@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -300,5 +301,55 @@ class StaticDocumentTest extends TestCase
             ->get("/permit-requests/{$lembur->id}/tata-tertib-lembur?preview=1")
             ->assertOk()
             ->assertDownload('lembur.docx');
+    }
+
+    public function test_penitipan_barang_menggunakan_akses_rentang_tanggal_dan_daftar_barang_dinamis(): void
+    {
+        $user = $this->makeUser();
+
+        $captured = null;
+        View::composer('pdf.permit-penitipan-barang', function ($view) use (&$captured) {
+            if ($captured === null) {
+                $captured = $view->getData();
+            }
+        });
+
+        // Case 1: masuk_barang dengan access_route + daftar barang diisi
+        $barang = $this->makePermit($user, ['masuk_barang']);
+        $barang->update([
+            'work_start_date' => '2026-12-07',
+            'work_end_date' => '2026-12-13',
+            'access_route' => 'Loading Dock Barat via Koridor LG',
+        ]);
+        $barang->goods()->createMany([
+            ['description' => 'Rak Display Besi', 'quantity_note' => '4', 'unit' => 'unit'],
+            ['description' => 'Meja Kasir HPL', 'quantity_note' => '1', 'unit' => 'set'],
+        ]);
+
+        $captured = null;
+        $this->actingAs($user)->get("/permit-requests/{$barang->id}/penitipan-barang")->assertOk();
+        $this->assertNotNull($captured);
+
+        $htmlBarang = view('pdf.permit-penitipan-barang', $captured)->render();
+        $this->assertStringContainsString('di area Loading Dock Barat via Koridor LG.', $htmlBarang);
+        $this->assertStringContainsString('Rak Display Besi (4 unit)', $htmlBarang);
+        $this->assertStringContainsString('Meja Kasir HPL (1 set)', $htmlBarang);
+        $this->assertStringContainsString('loading barang berlangsung pada tanggal 07 Desember 2026 – 13 Desember 2026.', $htmlBarang);
+        $this->assertStringContainsString('Akses Loading Dock Barat via Koridor LG (penitipan tidak boleh melebihi 24 jam, dari hari Senin – Jumat)', $htmlBarang);
+        $this->assertStringNotContainsString('loading dock DM 1', $htmlBarang);
+        $this->assertStringNotContainsString('Material Fit Out', $htmlBarang);
+
+        // Case 2: pull_out tanpa barang dan tanpa access_route (pakai fallback)
+        $pullout = $this->makePermit($user, ['pull_out']);
+        $captured = null;
+        $this->actingAs($user)->get("/permit-requests/{$pullout->id}/penitipan-barang?jenis=pull_out")->assertOk();
+        $this->assertNotNull($captured);
+
+        $htmlPullout = view('pdf.permit-penitipan-barang', $captured)->render();
+        $this->assertStringContainsString('di area Loading Dock.', $htmlPullout);
+        $this->assertStringContainsString('Material Pull Out', $htmlPullout);
+        $this->assertStringContainsString('Furniture / Meuble', $htmlPullout);
+        $this->assertStringContainsString('selama pull out berlangsung', $htmlPullout);
+        $this->assertStringContainsString('Akses Loading Dock (penitipan tidak boleh melebihi 24 jam, dari hari Senin – Jumat)', $htmlPullout);
     }
 }

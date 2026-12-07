@@ -39,6 +39,7 @@ class BreadcrumbService
             'inspections.show' => [$webHome, self::item('Sesi Sidak', '/inspection-sessions'), ...self::inspectionParents($request), self::item(self::inspectionLabel($request))],
             'permit-requests.index' => [$webHome, self::item('Surat Izin', '/permit-requests')],
             'permit-requests.create' => [$webHome, self::item('Surat Izin', '/permit-requests'), self::item('Tambah')],
+            'permit-requests.public-forms.index' => [$webHome, self::item('Surat Izin', '/permit-requests'), self::item('QR Form Publik')],
             'permit-requests.show' => [$webHome, self::item('Surat Izin', '/permit-requests'), self::item(self::permitLabel($request, 'permitRequest'))],
             'settings.index' => [$webHome, self::item('Pengaturan')],
             'settings.users.index' => [$webHome, self::item('Pengaturan', '/settings'), self::item('Manajemen User')],

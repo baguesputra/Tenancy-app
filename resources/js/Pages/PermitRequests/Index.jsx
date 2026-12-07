@@ -19,6 +19,7 @@ import {
     IconDownload,
     IconFileText,
     IconPlus,
+    IconQr,
     IconSearch,
     IconStorefront,
     IconWrench,
@@ -203,6 +204,15 @@ export default function Index({
                     description={`${summary.filtered_total ?? summary.total} pengajuan${activeCategory ? ' pada kategori ini' : ' terdaftar'}`}
                     actions={
                         <>
+                            {canCreate && !locked && (
+                                <Link
+                                    href="/permit-requests/public-forms"
+                                    className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                >
+                                    <IconQr className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                                    <span>QR Form Publik</span>
+                                </Link>
+                            )}
                             <a
                                 href={buildExportUrl('/permit-requests/export', filters)}
                                 className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"

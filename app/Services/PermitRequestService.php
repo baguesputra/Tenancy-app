@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PermitRequest;
 use App\Models\PermitRevision;
+use App\Models\PublicFormInvite;
 use App\Models\ScannableCode;
 use App\Models\Tenant;
 use App\Models\User;
@@ -26,6 +27,179 @@ class PermitRequestService
     {
         return \DB::transaction(function () use ($data, $requestedBy) {
             return $this->createOnce($data, $requestedBy);
+        }, 3);
+    }
+
+    public function createFromPublic(array $data, array $meta): PermitRequest
+    {
+        return \DB::transaction(function () use ($data, $meta) {
+            $lockedInvite = null;
+
+            if (($meta['invite'] ?? null) instanceof PublicFormInvite) {
+                $lockedInvite = PublicFormInvite::query()
+                    ->whereKey($meta['invite']->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $lockedInvite || ! $lockedInvite->isUsable()) {
+                    throw ValidationException::withMessages([
+                        'form' => 'Tautan undangan formulir sudah kedaluwarsa, dicabut, atau mencapai batas pengisian.',
+                    ]);
+                }
+            }
+
+            $formType = $data['form_type'] ?? $lockedInvite?->form_type;
+            $isParkir = $formType === 'parkir';
+            $isCustomer = $formType === 'customer';
+
+            $branchId = (int) ($lockedInvite?->branch_id ?? $meta['branch_id']);
+            $tenantId = $lockedInvite?->tenant_id;
+            $tenant = $tenantId ? Tenant::with('activeTenancy.unit')->find($tenantId) : null;
+
+            if ($tenant && ! $tenant->activeTenancy && $isParkir) {
+                throw ValidationException::withMessages([
+                    'form' => 'Tenancy tenant belum aktif, formulir parkir tidak dapat diajukan.',
+                ]);
+            }
+
+            if ($isParkir) {
+                $normalizedPlate = preg_replace('/\s+/', '', strtoupper((string) ($data['vehicle_plate'] ?? '')));
+                $recentPendingParkir = PermitRequest::query()
+                    ->where('branch_id', $branchId)
+                    ->where('status', 'pending')
+                    ->where('created_at', '>=', now()->subHours(24))
+                    ->whereNotNull('vehicle_plate')
+                    ->get(['id', 'activity_types', 'vehicle_plate']);
+
+                $duplicatePlate = $recentPendingParkir->first(function (PermitRequest $existing) use ($normalizedPlate) {
+                    return in_array('langganan_parkir', $existing->activity_types ?? [], true)
+                        && preg_replace('/\s+/', '', strtoupper((string) $existing->vehicle_plate)) === $normalizedPlate;
+                });
+
+                if ($duplicatePlate) {
+                    throw ValidationException::withMessages([
+                        'vehicle_plate' => 'Nomor polisi tersebut sudah memiliki pengajuan parkir yang sedang diproses dalam 24 jam terakhir.',
+                    ]);
+                }
+            } elseif ($isCustomer) {
+                $companyKey = mb_strtolower(trim((string) ($data['customer_company_name'] ?? '')));
+                $emailKey = mb_strtolower(trim((string) ($data['customer_pic_email'] ?? '')));
+                $recentPendingCustomer = PermitRequest::query()
+                    ->where('branch_id', $branchId)
+                    ->where('status', 'pending')
+                    ->where('created_at', '>=', now()->subMinutes(15))
+                    ->get(['id', 'activity_types', 'customer_form_data']);
+
+                $duplicateCustomer = $recentPendingCustomer->first(function (PermitRequest $existing) use ($companyKey, $emailKey) {
+                    if (! in_array('customer_form', $existing->activity_types ?? [], true)) {
+                        return false;
+                    }
+                    $existingData = $existing->customer_form_data ?? [];
+                    $existingCompany = mb_strtolower(trim((string) ($existingData['customer_company_name'] ?? '')));
+                    $existingEmail = mb_strtolower(trim((string) ($existingData['customer_pic_email'] ?? '')));
+
+                    return $existingCompany === $companyKey && $existingEmail === $emailKey;
+                });
+
+                if ($duplicateCustomer) {
+                    throw ValidationException::withMessages([
+                        'customer_company_name' => 'Formulir customer yang sama baru saja dikirim. Mohon tunggu proses verifikasi Tenancy.',
+                    ]);
+                }
+            }
+
+            if ($tenant) {
+                $unit = $tenant->activeTenancy?->unit;
+                $locationSnapshot = [
+                    'store_name_snapshot' => $tenant->name,
+                    'floor_snapshot' => $unit?->floor,
+                    'block_snapshot' => $unit?->block,
+                    'unit_number_snapshot' => $unit?->unit_number,
+                ];
+            } elseif ($isCustomer) {
+                $locationSnapshot = [
+                    'store_name_snapshot' => $data['customer_company_name'],
+                    'floor_snapshot' => null,
+                    'block_snapshot' => null,
+                    'unit_number_snapshot' => null,
+                ];
+            } else {
+                $locationSnapshot = [
+                    'store_name_snapshot' => $data['store_name_snapshot'],
+                    'floor_snapshot' => $data['floor_snapshot'] ?? null,
+                    'block_snapshot' => $data['block_snapshot'] ?? null,
+                    'unit_number_snapshot' => $data['unit_number_snapshot'] ?? null,
+                ];
+            }
+
+            $activityTypes = $isParkir ? ['langganan_parkir'] : ['customer_form'];
+            $requestDate = $isCustomer
+                ? ($data['customer_request_date'] ?? now('Asia/Makassar')->toDateString())
+                : ($data['request_date'] ?? now('Asia/Makassar')->toDateString());
+
+            $customerFormData = null;
+            if ($isCustomer) {
+                $customerFormData = collect($data)
+                    ->filter(fn ($value, $key) => str_starts_with($key, 'customer_'))
+                    ->all();
+                if ($tenant && empty($customerFormData['customer_tenant_relation'])) {
+                    $customerFormData['customer_tenant_relation'] = $tenant->name;
+                }
+            }
+
+            $permit = PermitRequest::create([
+                'permit_number' => $this->numberService->next($activityTypes),
+                'activity_types' => $activityTypes,
+                'request_date' => $requestDate,
+                'tenant_id' => $tenant?->id,
+                'branch_id' => $branchId,
+                ...$locationSnapshot,
+                'pic_name' => $isCustomer ? ($data['customer_pic_name'] ?? null) : ($data['pic_name'] ?? null),
+                'pic_phone' => $isCustomer ? ($data['customer_pic_phone'] ?? null) : null,
+                'is_external' => false,
+                'vehicle_plate' => $isParkir ? ($data['vehicle_plate'] ?? null) : null,
+                'vehicle_type' => $isParkir ? ($data['vehicle_type'] ?? null) : null,
+                'applicant_name' => $isParkir ? ($data['applicant_name'] ?? null) : null,
+                'applicant_position' => $isParkir ? ($data['applicant_position'] ?? null) : null,
+                'customer_form_data' => $customerFormData,
+                'requested_by_type' => null,
+                'requested_by_id' => null,
+                'submission_source' => $meta['source'] ?? 'public_invite',
+                'public_invite_id' => $lockedInvite?->id,
+                'submitted_ip' => isset($meta['ip']) ? mb_substr((string) $meta['ip'], 0, 45) : null,
+                'submitted_user_agent' => isset($meta['user_agent']) ? mb_substr((string) $meta['user_agent'], 0, 255) : null,
+                'status' => 'pending',
+                'barcode_token' => (string) Str::uuid(),
+            ]);
+
+            if ($lockedInvite) {
+                $lockedInvite->update([
+                    'used_count' => $lockedInvite->used_count + 1,
+                    'last_used_at' => now(),
+                ]);
+            }
+
+            $this->setupApprovalSteps($permit);
+
+            $tenancyDeptId = $this->departmentResolver->id('tenancy', $permit->branch_id);
+            if ($tenancyDeptId) {
+                $jenisLabel = $isParkir ? 'Langganan Parkir' : 'Customer Isi Form';
+                $this->notificationService->notifyDepartment(
+                    $tenancyDeptId,
+                    'Pengajuan Publik Menunggu Verifikasi',
+                    "{$permit->permit_number} ({$jenisLabel}) — {$permit->store_name_snapshot} dikirim melalui QR Publik dan menunggu persetujuan Tenancy.",
+                    "/permit-requests/{$permit->id}",
+                    'document'
+                );
+            }
+
+            ScannableCode::create([
+                'token' => (string) Str::uuid(),
+                'scannable_type' => PermitRequest::class,
+                'scannable_id' => $permit->id,
+            ]);
+
+            return $permit;
         }, 3);
     }
 

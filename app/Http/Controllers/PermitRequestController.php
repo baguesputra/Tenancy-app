@@ -298,7 +298,9 @@ class PermitRequestController extends Controller
             $permit->activity_labels = collect($permit->activity_types ?? [])
                 ->map(fn ($v) => collect(self::ACTIVITY_TYPES)->firstWhere('value', $v)['label'] ?? $v)
                 ->values();
-            $permit->source = in_array($permit->requested_by_id, $marketingIds) ? 'marketing' : 'staff';
+            $permit->source = $permit->submission_source
+                ? 'public'
+                : (in_array($permit->requested_by_id, $marketingIds) ? 'marketing' : 'staff');
 
             return $permit;
         });
@@ -655,9 +657,13 @@ class PermitRequestController extends Controller
             && $permitRequest->branch_id === $user->branch_id;
 
         $requestedBy = $permitRequest->requestedBy;
-        $permitRequest->requested_by_label = $requestedBy instanceof User
-            ? $requestedBy->name
-            : ($permitRequest->tenant->name ?? '—');
+        $permitRequest->requested_by_label = match ($permitRequest->submission_source) {
+            'public_invite' => 'Tenant via QR Undangan',
+            'public_counter' => 'Tenant via QR Konter',
+            default => $requestedBy instanceof User
+                ? $requestedBy->name
+                : ($permitRequest->tenant?->name ?? $permitRequest->store_name_snapshot ?? '—'),
+        };
 
         $isExpired = $permitRequest->is_expired;
         $isExpiredAtSecurity = $permitRequest->isExpiredAtSecurity();
@@ -834,7 +840,7 @@ class PermitRequestController extends Controller
         $requestedBy = $permitRequest->requestedBy;
         $requestedByLabel = $requestedBy instanceof User
             ? $requestedBy->name
-            : ($permitRequest->tenant->name ?? '—');
+            : ($permitRequest->tenant?->name ?? $permitRequest->store_name_snapshot ?? '—');
 
         $activityLabels = collect($permitRequest->activity_types ?? [])
             ->map(fn ($v) => collect(self::ACTIVITY_TYPES)->firstWhere('value', $v)['label'] ?? $v)
@@ -1045,7 +1051,7 @@ class PermitRequestController extends Controller
 
         $pdf = Pdf::loadView('pdf.permit-langganan-parkir', [
             'permit' => $permitRequest,
-            'tenantName' => $permitRequest->tenant->name ?? $permitRequest->store_name_snapshot,
+            'tenantName' => $permitRequest->tenant?->name ?? $permitRequest->store_name_snapshot,
             'lantai' => $permitRequest->floor_snapshot ?: '—',
             'blok' => $permitRequest->block_snapshot ?: '—',
             'nomor' => $permitRequest->unit_number_snapshot ?: '—',
@@ -1246,7 +1252,7 @@ class PermitRequestController extends Controller
             return $doc->downloadResponse($preview);
         }
 
-        $permitRequest->loadMissing(['tenant', 'branch']);
+        $permitRequest->loadMissing(['tenant', 'branch', 'goods']);
 
         $start = $permitRequest->work_start_date;
         $end = $permitRequest->work_end_date;
@@ -1255,12 +1261,53 @@ class PermitRequestController extends Controller
             ? $fmtTgl($start).' – '.$fmtTgl($end)
             : ((($start ?? $end) ? $fmtTgl($start ?? $end) : '—'));
 
+        $jenisLabel = match ($jenis) {
+            'pull_out' => 'Pull Out',
+            'fit_out' => 'Fit Out',
+            default => 'Masuk Barang',
+        };
+        $kegiatanText = match ($jenis) {
+            'pull_out' => 'pull out',
+            'fit_out' => 'fit out',
+            default => 'loading barang',
+        };
+        $aksesRaw = trim((string) ($permitRequest->access_route ?? ''));
+        $akses = $aksesRaw !== '' ? $aksesRaw : 'Loading Dock';
+
+        $barangList = $permitRequest->goods
+            ->map(function ($g) {
+                $desc = trim((string) ($g->description ?? ''));
+                if ($desc === '') {
+                    return null;
+                }
+                $qty = trim(implode(' ', array_filter([
+                    $g->quantity_note ? trim((string) $g->quantity_note) : null,
+                    $g->unit ? trim((string) $g->unit) : null,
+                ])));
+
+                return $qty !== '' ? "{$desc} ({$qty})" : $desc;
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        if ($barangList === []) {
+            $barangList = match ($jenis) {
+                'pull_out' => ['Material Pull Out', 'Furniture / Meuble'],
+                'fit_out' => ['Material Fit Out', 'Furniture / Meuble'],
+                default => ['Barang & Material Tenant', 'Perlengkapan / Furniture'],
+            };
+        }
+
         $pdf = Pdf::loadView('pdf.permit-penitipan-barang', [
             'permit' => $permitRequest,
             'jenis' => $jenis,
-            'jenisLabel' => $jenis === 'pull_out' ? 'Pull Out' : 'Fit Out',
+            'jenisLabel' => $jenisLabel,
+            'kegiatanText' => $kegiatanText,
+            'akses' => $akses,
+            'barangList' => $barangList,
             'nama' => $permitRequest->contractor_pic ?: $permitRequest->pic_name ?: '—',
-            'namaTenant' => $permitRequest->tenant->name ?? $permitRequest->store_name_snapshot ?? '—',
+            'namaTenant' => $permitRequest->tenant?->name ?? $permitRequest->store_name_snapshot ?? '—',
             'unit' => collect([$permitRequest->floor_snapshot, $permitRequest->block_snapshot, $permitRequest->unit_number_snapshot])
                 ->filter()->join(' / ') ?: '—',
             'telepon' => $permitRequest->contractor_phone ?: $permitRequest->pic_phone ?: '—',

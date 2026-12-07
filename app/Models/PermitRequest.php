@@ -26,6 +26,7 @@ class PermitRequest extends Model
         'event_name', 'event_area',
         'vehicle_plate', 'vehicle_type', 'applicant_name', 'applicant_position',
         'requested_by_type', 'requested_by_id',
+        'submission_source', 'public_invite_id', 'submitted_ip', 'submitted_user_agent',
         'status', 'expired_at', 'closed_by', 'closed_at', 'closed_reason',
         'barcode_token',
         'is_flagged',
@@ -93,6 +94,11 @@ class PermitRequest extends Model
     public function requestedBy()
     {
         return $this->morphTo(__FUNCTION__, 'requested_by_type', 'requested_by_id');
+    }
+
+    public function publicInvite()
+    {
+        return $this->belongsTo(PublicFormInvite::class, 'public_invite_id');
     }
 
     public function workers()

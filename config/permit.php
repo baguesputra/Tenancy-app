@@ -12,4 +12,8 @@ return [
 
     'excluded_roles' => ['super_admin', 'admin'],
 
+    'public_min_fill_seconds' => (int) env('PERMIT_PUBLIC_MIN_FILL_SECONDS', 3),
+
+    'public_guard_ttl_minutes' => (int) env('PERMIT_PUBLIC_GUARD_TTL_MINUTES', 120),
+
 ];

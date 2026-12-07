@@ -587,6 +587,9 @@ export default function Show({
                             {permit.extension_number > 0 && (
                                 <Badge color="indigo" size="sm">Perpanjangan #{permit.extension_number}</Badge>
                             )}
+                            {permit.submission_source && (
+                                <Badge color="indigo" size="sm">Via QR Publik</Badge>
+                            )}
                             <Badge color={statusColor[permit.status] ?? 'gray'} size="sm">
                                 {statusLabel[permit.status] ?? permit.status}
                             </Badge>

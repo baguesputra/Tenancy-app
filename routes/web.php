@@ -12,9 +12,11 @@ use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\InspectionFindingController;
 use App\Http\Controllers\InspectionSessionController;
 use App\Http\Controllers\PermitCheckController;
+use App\Http\Controllers\PermitPublicFormController;
 use App\Http\Controllers\PermitRequestController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\PublicFindingController;
+use App\Http\Controllers\PublicPermitFormController;
 use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\Settings\AccessControlController;
@@ -255,6 +257,12 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:permits.create')->group(function () {
         // PENTING: taruh SEBELUM route wildcard {permitRequest}
         Route::get('/permit-requests/create', [PermitRequestController::class, 'create'])->name('permit-requests.create');
+        Route::get('/permit-requests/public-forms', [PermitPublicFormController::class, 'index'])->name('permit-requests.public-forms.index');
+        Route::post('/permit-requests/public-forms/counter/rotate', [PermitPublicFormController::class, 'rotateCounter'])->name('permit-requests.public-forms.counter.rotate');
+        Route::post('/permit-requests/public-forms/counter/toggle', [PermitPublicFormController::class, 'toggleCounter'])->name('permit-requests.public-forms.counter.toggle');
+        Route::get('/permit-requests/public-forms/poster/{type}', [PermitPublicFormController::class, 'posterPdf'])->name('permit-requests.public-forms.poster');
+        Route::post('/permit-requests/public-forms/invites', [PermitPublicFormController::class, 'storeInvite'])->name('permit-requests.public-forms.invites.store');
+        Route::post('/permit-requests/public-forms/invites/{invite}/revoke', [PermitPublicFormController::class, 'revokeInvite'])->name('permit-requests.public-forms.invites.revoke');
         Route::post('/permit-requests', [PermitRequestController::class, 'store'])->name('permit-requests.store')->middleware('permit.time-lock');
         Route::post('/permit-requests/{permitRequest}/cancel', [PermitRequestController::class, 'cancel'])->name('permit-requests.cancel');
         Route::post('/permit-requests/{permitRequest}/extend', [PermitRequestController::class, 'extend'])->name('permit-requests.extend');
@@ -350,3 +358,16 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware('throttle:30,1')->get('/scan/{token}', ScanController::class)->name('scan.resolve');
 Route::middleware('throttle:10,1')->post('/scan/{token}/findings/{finding}/submit', [PublicFindingController::class, 'submit'])->name('scan.findings.submit');
+
+Route::middleware('public.security-headers')->prefix('formulir')->name('public-forms.')->group(function () {
+    Route::middleware('throttle:public-form-view')->group(function () {
+        Route::get('/undangan/{token}', [PublicPermitFormController::class, 'showInvite'])->name('invite.show');
+        Route::get('/konter/{publicToken}/{type}', [PublicPermitFormController::class, 'showCounter'])->name('counter.show');
+        Route::get('/terkirim', [PublicPermitFormController::class, 'submitted'])->name('submitted');
+    });
+
+    Route::middleware('throttle:public-form-submit')->group(function () {
+        Route::post('/undangan/{token}', [PublicPermitFormController::class, 'submitInvite'])->name('invite.submit');
+        Route::post('/konter/{publicToken}/{type}', [PublicPermitFormController::class, 'submitCounter'])->name('counter.submit');
+    });
+});

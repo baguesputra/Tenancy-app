@@ -55,6 +55,18 @@ class AppServiceProvider extends ServiceProvider
             });
         });
 
+        RateLimiter::for('public-form-view', function (Request $request) {
+            return Limit::perMinute(20)->by('pf-view:'.$request->ip());
+        });
+
+        RateLimiter::for('public-form-submit', function (Request $request) {
+            return Limit::perMinutes(10, 12)->by('pf-submit:'.$request->ip())->response(function () {
+                return back()->withErrors([
+                    'rate_limit' => 'Terlalu banyak pengajuan dari koneksi Anda. Silakan tunggu beberapa menit sebelum mengirim lagi.',
+                ]);
+            });
+        });
+
         PreventRequestForgery::except([
             '/auth/sso/callback',
             '/auth/sso/slo',

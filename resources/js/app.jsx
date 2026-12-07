@@ -74,7 +74,8 @@ createInertiaApp({
         if (
             name.startsWith('Auth/') ||
             name.startsWith('Scan/') ||
-            name.startsWith('ApiDocs/')
+            name.startsWith('ApiDocs/') ||
+            name.startsWith('PublicForm/')
         ) {
             return null;
         }
