@@ -176,7 +176,11 @@ class PermitLanggananParkirTest extends TestCase
         $this->assertSame('Budi Customer', $permit->pic_name);
         $this->assertSame('2026-10-20', $permit->request_date->format('Y-m-d'));
         $this->assertSame(['tenancy'], $permit->approvals()->pluck('step_key')->all());
-        $this->assertSame('Tenancy', $permit->approvals()->first()->department->name);
+        $tenancyApproval = $permit->approvals()->first();
+        $this->assertSame('Tenancy', $tenancyApproval->department->name);
+        $this->assertSame('approved', $tenancyApproval->status);
+        $this->assertSame($staff->id, $tenancyApproval->approved_by);
+        $this->assertSame('completed', $permit->status);
         $this->assertSame('1500000', (string) $permit->customer_form_data['customer_amount']);
 
         $this->actingAs($staff)
@@ -221,8 +225,8 @@ class PermitLanggananParkirTest extends TestCase
         $this->assertSame('2026-10-20', $revision->changes['customer_request_date']['old']);
         $this->assertSame('2026-10-21', $revision->changes['customer_request_date']['new']);
         $this->assertSame('2026-10-21', $permit->fresh()->request_date->format('Y-m-d'));
-        $this->assertSame('pending', $permit->fresh()->status);
-        $this->assertSame('pending', $permit->approvals()->first()->status);
+        $this->assertSame('completed', $permit->fresh()->status);
+        $this->assertSame('approved', $permit->approvals()->first()->status);
     }
 
     public function test_customer_approval_rejects_user_outside_tenancy_department(): void
@@ -236,12 +240,15 @@ class PermitLanggananParkirTest extends TestCase
             'customer_pic_name' => 'Budi Customer',
             'customer_pic_phone' => '081234567890',
         ], $staff);
+        $step = $permit->approvals()->firstOrFail();
+        $step->update(['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+        $permit->update(['status' => 'pending']);
 
         $this->actingAs($otherDepartmentStaff)
-            ->post("/approvals/{$permit->approvals()->first()->id}/approve")
+            ->post("/approvals/{$step->id}/approve")
             ->assertSessionHasErrors('approval');
 
-        $this->assertSame('pending', $permit->approvals()->first()->fresh()->status);
+        $this->assertSame('pending', $step->fresh()->status);
     }
 
     public function test_store_parkir_via_http_ignores_standard_permit_fields(): void
@@ -353,9 +360,8 @@ class PermitLanggananParkirTest extends TestCase
         $permit = app(PermitRequestService::class)->create($this->payload($tenant), $staff);
 
         $tenancyStep = $permit->approvals()->where('step_key', 'tenancy')->firstOrFail();
-        $this->actingAs($staff)
-            ->post("/approvals/{$tenancyStep->id}/approve")
-            ->assertRedirect();
+        $this->assertSame('approved', $tenancyStep->status);
+        $this->assertSame($staff->id, $tenancyStep->approved_by);
 
         $managerStep = $permit->approvals()->where('step_key', 'branch_manager')->firstOrFail();
         $otherManager = $this->user('manager', null, $this->branch('OTH'));
@@ -405,7 +411,7 @@ class PermitLanggananParkirTest extends TestCase
         $this->assertSame(1, $props['summary']['counts']['parkir']);
         $this->assertSame(0, $props['summary']['counts']['tenant']);
         $this->assertSame(1, $props['summary']['status']['pending']);
-        $this->assertSame(1, $props['summary']['my_turn']);
+        $this->assertSame(0, $props['summary']['my_turn']);
 
         $row = collect($props['permits']['data'])->firstWhere('id', $permit->id);
         $this->assertNotNull($row);
@@ -419,7 +425,7 @@ class PermitLanggananParkirTest extends TestCase
         $categoryProps = $this->actingAs($staff)->get('/permit-requests?category=parkir')->viewData('page')['props'];
         $this->assertSame(1, $categoryProps['summary']['filtered_total']);
         $this->assertSame(1, $categoryProps['summary']['status']['pending']);
-        $this->assertSame(1, $categoryProps['summary']['my_turn']);
+        $this->assertSame(0, $categoryProps['summary']['my_turn']);
         $this->assertSame(0, $categoryProps['summary']['counts']['tenant']);
     }
 

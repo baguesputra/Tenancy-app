@@ -33,7 +33,7 @@ import {
     IconTrash,
     IconWrench,
 } from '@/Components/Icons';
-import { formatDateRange, formatTimeRange, maxPermitEndDate } from '@/utils/format';
+import { defaultPermitEndDate, formatDateRange, formatTimeRange, getPermitDurationRule, maxPermitEndDate, todayISO } from '@/utils/format';
 
 function formatCurrencyIDR(value) {
     if (value === '' || value === null || value === undefined) return null;
@@ -43,7 +43,7 @@ function formatCurrencyIDR(value) {
 }
 
 function buildInitialFormData(mode, prefillDate = '') {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayISO();
 
     return {
         form_mode: mode,
@@ -187,6 +187,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     const [clientErrors, setClientErrors] = useState({});
     const [confirmOpen, setConfirmOpen] = useState(false);
     const draftsRef = useRef({});
+    const endDateCustomizedRef = useRef(false);
     const [dirtyModes, setDirtyModes] = useState({});
 
     const activeTenants = useMemo(() => {
@@ -236,7 +237,32 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
         return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : '';
     })();
 
+    const today = todayISO();
+
     const { data, setData, post, processing, errors, clearErrors } = useForm(buildInitialFormData(initialMode, prefillDate));
+
+    const durationRule = useMemo(() => getPermitDurationRule(data.activity_types), [data.activity_types]);
+    const durationSig = `${activeMode}:${durationRule.defaultDays}:${durationRule.maxDays ?? 'open'}`;
+    const prevDurationSigRef = useRef(durationSig);
+
+    useEffect(() => {
+        if (prevDurationSigRef.current === durationSig) return;
+        const prevMode = prevDurationSigRef.current.split(':')[0];
+        prevDurationSigRef.current = durationSig;
+
+        // Jangan timpa draft saat hanya berpindah tab mode pengajuan.
+        if (prevMode !== activeMode) return;
+        if (isPameran || isKegiatan || isParkir || isCustomer) return;
+
+        endDateCustomizedRef.current = false;
+        setData((prev) => {
+            const start = prev.work_start_date;
+            if (!start) return prev;
+            const nextEnd = defaultPermitEndDate(start, prev.activity_types);
+            if (prev.work_end_date === nextEnd) return prev;
+            return { ...prev, work_end_date: nextEnd };
+        });
+    }, [durationSig, activeMode, isPameran, isKegiatan, isParkir, isCustomer, setData]);
 
     const selectLocationType = (type) => {
         setLocationType(type);
@@ -245,15 +271,38 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     };
 
     const toggleActivityType = (value) => {
-        const current = data.activity_types || [];
-        if (EXCLUSIVE_ACTIVITY_TYPES.includes(value)) {
-            const next = current.includes(value)
-                ? current.filter((v) => v !== value)
-                : [...current.filter((v) => !EXCLUSIVE_ACTIVITY_TYPES.includes(v)), value];
-            setData('activity_types', next);
-            return;
-        }
-        setData('activity_types', current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
+        setData((prev) => {
+            const current = prev.activity_types || [];
+            const next = EXCLUSIVE_ACTIVITY_TYPES.includes(value)
+                ? (current.includes(value)
+                    ? current.filter((v) => v !== value)
+                    : [...current.filter((v) => !EXCLUSIVE_ACTIVITY_TYPES.includes(v)), value])
+                : (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]);
+
+            const prevRule = getPermitDurationRule(current);
+            const nextRule = getPermitDurationRule(next);
+
+            let workStart = prev.work_start_date;
+            let workEnd = prev.work_end_date;
+
+            if (prevRule.defaultDays !== nextRule.defaultDays || prevRule.maxDays !== nextRule.maxDays) {
+                endDateCustomizedRef.current = false;
+                if (!workStart && nextRule.defaultDays > 7) {
+                    workStart = today;
+                }
+                if (workStart) {
+                    workEnd = defaultPermitEndDate(workStart, next);
+                }
+            }
+
+            return {
+                ...prev,
+                activity_types: next,
+                work_start_date: workStart,
+                work_end_date: workEnd,
+            };
+        });
+        setClientErrors((prev) => ({ ...prev, activity_types: undefined, work_start_date: undefined, work_end_date: undefined }));
     };
 
     const updateGood = (idx, field, value) => {
@@ -272,17 +321,22 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     const addExhibitionGood = (key) => setData(key, [...data[key], { description: '', quantity_note: '', unit: '' }]);
     const removeExhibitionGood = (key, idx) => setData(key, data[key].filter((_, i) => i !== idx));
 
-    // Form umum/kerja: izin dibatasi 7 hari kalender. End date auto-isi 1 minggu bila kosong, sisanya di-clamp.
+    // Form umum/kerja: Kerja biasa maks. 7 hari; Fit Out otomatis 30 hari & Pull Out otomatis 14 hari (ke depan bebas, sebelum mulai terkunci).
     const handleWorkStartDateChange = (value) => {
         setData((prev) => {
-            let end = prev.work_end_date;
-            if (!end) {
-                end = maxPermitEndDate(value) ?? '';
-            } else {
-                const max = maxPermitEndDate(value);
-                if (end > max) end = max;
-                else if (end < value) end = value;
+            if (!value) {
+                return { ...prev, work_start_date: '', work_end_date: '' };
             }
+            const autoEnd = defaultPermitEndDate(value, prev.activity_types);
+            const max = maxPermitEndDate(value, prev.activity_types);
+            let end = prev.work_end_date;
+
+            if (!end || !endDateCustomizedRef.current || end < value) {
+                end = autoEnd;
+            } else if (max && end > max) {
+                end = max;
+            }
+
             return { ...prev, work_start_date: value, work_end_date: end };
         });
         setClientErrors((prev) => ({ ...prev, work_start_date: undefined, work_end_date: undefined }));
@@ -318,12 +372,13 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
         }
         if (s === 2) {
             const hasBothProjectTypes = EXCLUSIVE_ACTIVITY_TYPES.every((value) => data.activity_types.includes(value));
+            const maxEnd = maxPermitEndDate(data.work_start_date, data.activity_types);
             if (data.activity_types.length === 0) errs.activity_types = 'Pilih minimal 1 jenis kegiatan.';
             else if (hasBothProjectTypes) errs.activity_types = 'Fit Out dan Pull Out hanya bisa dipilih salah satu.';
             if (!data.work_start_date) errs.work_start_date = 'Tanggal mulai wajib diisi.';
             if (!data.work_end_date) errs.work_end_date = 'Tanggal selesai wajib diisi.';
             else if (data.work_start_date && data.work_end_date < data.work_start_date) errs.work_end_date = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
-            else if (data.work_start_date && data.work_end_date > maxPermitEndDate(data.work_start_date)) errs.work_end_date = 'Tanggal selesai maksimal 7 hari setelah tanggal mulai.';
+            else if (data.work_start_date && maxEnd && data.work_end_date > maxEnd) errs.work_end_date = 'Tanggal selesai maksimal 7 hari setelah tanggal mulai.';
         }
         if (s === 3) {
             const n = parseInt(data.worker_count, 10);
@@ -439,6 +494,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
         setData(() => nextData);
         clearErrors();
         setClientErrors({});
+        endDateCustomizedRef.current = false;
         setConfirmOpen(false);
         setStep(saved ? saved.step : 1);
         setUnlocked(saved ? saved.unlocked : nextMode === 'pameran');
@@ -491,7 +547,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     const nomorHint = isPameran
         ? 'kode E&P'
         : isKegiatan
-        ? (kegiatanMeta ? `kode ${kegiatanMeta.code}` : 'kode EVT/MTG/STO')
+        ? (kegiatanMeta ? `kode ${kegiatanMeta.code}` : 'kode EVT/MTG/STO/TRN')
         : isParkir
         ? 'kode PRK'
         : isCustomer
@@ -506,16 +562,16 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     const approvalSteps = isPameran
         ? ['Marketing', 'Keuangan', 'Building Service', 'Security']
         : isCustomer
-        ? ['Tenancy']
+        ? ['Tenancy (Otomatis)']
         : isParkir
-        ? ['Supervisor Tenant', 'Manager Cabang']
+        ? ['Supervisor Tenant (Otomatis)', 'Manager Cabang']
         : isKegiatan
-        ? ['Tenancy', 'Manager Tenant']
-        : ['Tenancy', ...(data.needs_manager_approval ? ['Manager Tenant'] : []), 'Building Service', 'Security'];
+        ? ['Tenancy (Otomatis)', 'Manager Tenant']
+        : ['Tenancy (Otomatis)', ...(data.needs_manager_approval ? ['Manager Tenant'] : []), 'Building Service', 'Security'];
     const approvalPath = approvalSteps.join(' › ');
     const modeOptions = [
         { value: 'kerja', code: 'TC', label: 'Kerja', desc: 'Tenant / vendor', Icon: IconWrench },
-        { value: 'kegiatan', code: 'EVT', label: 'Kegiatan', desc: 'Event, meeting, stock', Icon: IconCalendarEvent },
+        { value: 'kegiatan', code: 'EVT', label: 'Kegiatan', desc: 'Event, meeting, stock, training', Icon: IconCalendarEvent },
         { value: 'pameran', code: 'E&P', label: 'Pameran', desc: 'Open counter', Icon: IconStorefront },
         { value: 'parkir', code: 'PRK', label: 'Parkir', desc: 'Langganan bulanan', Icon: IconCar },
         { value: 'customer', code: 'CST', label: 'Customer', desc: 'Tagihan customer', Icon: IconFileText },
@@ -526,12 +582,12 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     const formSubtitle = isPameran
         ? (canChooseMode ? 'Mode pameran — nomor E&P otomatis, approval Marketing › Keuangan › BS › Security' : 'Form khusus Marketing — nomor E&P otomatis, approval Marketing › Keuangan › BS › Security')
         : isKegiatan
-        ? 'Mode kegiatan — nomor EVT/MTG/STO otomatis, approval Tenancy › Manager Tenant'
+        ? 'Mode kegiatan — nomor EVT/MTG/STO/TRN otomatis, Tenancy auto-approve › Manager Tenant'
         : isParkir
-        ? 'Mode parkir — nomor PRK otomatis, approval Supervisor Tenant › Manager Cabang'
+        ? 'Mode parkir — nomor PRK otomatis, Supervisor Tenant auto-approve › Manager Cabang'
         : isCustomer
-        ? 'Mode Customer Isi Form — nomor CST otomatis, approval Tenancy'
-        : 'Mode kerja — nomor TC otomatis, approval Tenancy › Building Service › Security';
+        ? 'Mode Customer Isi Form — nomor CST otomatis, Tenancy auto-approve (langsung selesai)'
+        : 'Mode kerja — nomor TC otomatis, Tenancy auto-approve › Building Service › Security';
 
     return (
         <>
@@ -900,7 +956,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                             <TextInput value={tenantUnit ?? ''} placeholder="Pilih tenant untuk melihat unit" readOnly disabled />
                                         </FormField>
                                         <FormField label="Jenis Kegiatan" error={clientErrors.kegiatan_type || errors.kegiatan_type} required>
-                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-1">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-1">
                                                 {KEGIATAN_TYPES.map((type) => (
                                                     <button
                                                         key={type.value}
@@ -1145,14 +1201,33 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
 
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <FormField label="Tanggal Mulai" error={clientErrors.work_start_date} required>
-                                                <DateInput value={data.work_start_date} onChange={(e) => handleWorkStartDateChange(e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Tanggal Selesai" error={clientErrors.work_end_date} hint="Maksimal 7 hari dari tanggal mulai." required>
                                                 <DateInput
+                                                    value={data.work_start_date}
+                                                    minDate={prefillDate && prefillDate < today ? prefillDate : today}
+                                                    onChange={(e) => handleWorkStartDateChange(e.target.value)}
+                                                />
+                                            </FormField>
+                                            <FormField
+                                                label="Tanggal Selesai"
+                                                error={clientErrors.work_end_date}
+                                                hint={
+                                                    durationRule.defaultDays === 30
+                                                        ? 'Otomatis 30 hari ke depan (Fit Out — tanggal sebelum mulai terkunci, ke depan bebas).'
+                                                        : durationRule.defaultDays === 14
+                                                            ? 'Otomatis 14 hari ke depan (Pull Out — tanggal sebelum mulai terkunci, ke depan bebas).'
+                                                            : 'Otomatis 7 hari — maksimal 7 hari dari tanggal mulai.'
+                                                }
+                                                required
+                                            >
+                                                <DateInput
+                                                    key={`work-end-${durationRule.maxDays ?? 'open'}`}
                                                     value={data.work_end_date}
-                                                    minDate={data.work_start_date || undefined}
-                                                    maxDate={maxPermitEndDate(data.work_start_date)}
-                                                    onChange={(e) => setData('work_end_date', e.target.value)}
+                                                    minDate={data.work_start_date || today}
+                                                    maxDate={maxPermitEndDate(data.work_start_date, data.activity_types)}
+                                                    onChange={(e) => {
+                                                        endDateCustomizedRef.current = true;
+                                                        setData('work_end_date', e.target.value);
+                                                    }}
                                                 />
                                             </FormField>
                                         </div>
@@ -1437,8 +1512,8 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                 <span className="block text-sm font-semibold text-slate-900">Butuh persetujuan Manager Tenant</span>
                                                 <span className="block text-xs text-slate-500 mt-1 leading-relaxed">
                                                     {data.needs_manager_approval
-                                                        ? 'Aktif — alur menjadi Tenancy › Manager Tenant › Building Service › Security.'
-                                                        : 'Alur standar: Tenancy › Building Service › Security. Ketuk untuk mengaktifkan.'}
+                                                        ? 'Aktif — Tenancy otomatis disetujui › Manager Tenant › Building Service › Security.'
+                                                        : 'Alur standar: Tenancy otomatis disetujui › Building Service › Security. Ketuk untuk mengaktifkan.'}
                                                 </span>
                                             </span>
                                         </button>

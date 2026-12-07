@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PermitRequest;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 
 class RevisePermitRequestRequest extends FormRequest
 {
-    private const MAX_PERMIT_DAYS = 7;
-
-    private const SPECIAL_ACTIVITY_TYPES = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'];
 
     public function authorize(): bool
     {
@@ -58,7 +56,7 @@ class RevisePermitRequestRequest extends FormRequest
                 $permit = $this->route('permitRequest');
                 $types = $permit?->activity_types ?? [];
 
-                if (array_intersect($types, self::SPECIAL_ACTIVITY_TYPES)
+                if (array_intersect($types, PermitRequest::SPECIAL_DURATION_TYPES)
                     || ! $this->filled('work_start_date')
                     || ! $this->filled('work_end_date')) {
                     return;
@@ -71,10 +69,12 @@ class RevisePermitRequestRequest extends FormRequest
                     return;
                 }
 
+                $rule = PermitRequest::durationRuleForTypes($types);
+
                 if ($end->lt($start)) {
                     $validator->errors()->add('work_end_date', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
-                } elseif ($end->gt($start->copy()->addDays(self::MAX_PERMIT_DAYS - 1))) {
-                    $validator->errors()->add('work_end_date', 'Tanggal selesai maksimal '.self::MAX_PERMIT_DAYS.' hari setelah tanggal mulai.');
+                } elseif ($rule['max_days'] !== null && $end->gt($start->copy()->addDays($rule['max_days'] - 1))) {
+                    $validator->errors()->add('work_end_date', 'Tanggal selesai maksimal '.$rule['max_days'].' hari setelah tanggal mulai.');
                 }
             },
         ];

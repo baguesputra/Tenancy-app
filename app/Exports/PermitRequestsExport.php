@@ -129,7 +129,7 @@ class PermitRequestsExport implements FromQuery, ShouldAutoSize, WithFreezePane,
         if (in_array('customer_form', $types, true)) {
             return 'customer';
         }
-        if (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname'], $types))) {
+        if (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname', 'training'], $types))) {
             return 'kegiatan';
         }
 

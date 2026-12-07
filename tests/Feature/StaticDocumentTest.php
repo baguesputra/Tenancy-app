@@ -246,4 +246,59 @@ class StaticDocumentTest extends TestCase
             'file' => UploadedFile::fake()->create('jahat.exe', 100, 'application/x-msdownload'),
         ])->assertSessionHasErrors('file');
     }
+
+    public function test_preview_mengirim_pdf_inline_tetap_unduh_docx_dan_fallback_blade(): void
+    {
+        Storage::fake('local');
+        $user = $this->makeUser();
+        $fitout = $this->makePermit($user, ['fit_out']);
+
+        // Fallback Blade bawaan: preview=1 inline, default attachment
+        $bladePreview = $this->actingAs($user)->get("/permit-requests/{$fitout->id}/peraturan-fitout?preview=1");
+        $bladePreview->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $bladePreview->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', (string) $bladePreview->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $bladePreview->headers->get('Cache-Control'));
+
+        // Uploaded PDF StaticDocument: preview=1 inline, default attachment
+        Storage::disk('local')->put('static-documents/aturan.pdf', '%PDF-1.4 test');
+        StaticDocument::create([
+            'key' => 'peraturan-fitout',
+            'branch_id' => $user->branch_id,
+            'file_path' => 'static-documents/aturan.pdf',
+            'original_name' => 'aturan.pdf',
+            'mime' => 'application/pdf',
+            'size' => 13,
+            'uploaded_by' => $user->id,
+        ]);
+
+        $uploadedPdfPreview = $this->actingAs($user)->get("/permit-requests/{$fitout->id}/peraturan-fitout?preview=1");
+        $uploadedPdfPreview->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $uploadedPdfPreview->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', (string) $uploadedPdfPreview->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $uploadedPdfPreview->headers->get('Cache-Control'));
+
+        $this->actingAs($user)
+            ->get("/permit-requests/{$fitout->id}/peraturan-fitout")
+            ->assertOk()
+            ->assertDownload('aturan.pdf');
+
+        // Uploaded DOCX StaticDocument: tetap attachment meski preview=1
+        Storage::disk('local')->put('static-documents/lembur.docx', 'isi-docx');
+        StaticDocument::create([
+            'key' => 'tata-tertib-lembur',
+            'branch_id' => $user->branch_id,
+            'file_path' => 'static-documents/lembur.docx',
+            'original_name' => 'lembur.docx',
+            'mime' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'size' => 8,
+            'uploaded_by' => $user->id,
+        ]);
+        $lembur = $this->makePermit($user, ['lembur']);
+
+        $this->actingAs($user)
+            ->get("/permit-requests/{$lembur->id}/tata-tertib-lembur?preview=1")
+            ->assertOk()
+            ->assertDownload('lembur.docx');
+    }
 }

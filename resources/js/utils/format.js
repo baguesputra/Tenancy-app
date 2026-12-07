@@ -36,6 +36,29 @@ export function formatTimeID(value) {
 }
 
 export const MAX_PERMIT_DAYS = 7;
+export const FITOUT_DEFAULT_DAYS = 30;
+export const PULLOUT_DEFAULT_DAYS = 14;
+
+const SPECIAL_PERMIT_DURATION_TYPES = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'];
+
+export function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function getPermitDurationRule(activityTypes = []) {
+    const types = Array.isArray(activityTypes) ? activityTypes : [];
+    if (types.includes('fit_out')) {
+        return { defaultDays: FITOUT_DEFAULT_DAYS, maxDays: null };
+    }
+    if (types.includes('pull_out')) {
+        return { defaultDays: PULLOUT_DEFAULT_DAYS, maxDays: null };
+    }
+    if (types.some((t) => SPECIAL_PERMIT_DURATION_TYPES.includes(t))) {
+        return { defaultDays: MAX_PERMIT_DAYS, maxDays: null };
+    }
+    return { defaultDays: MAX_PERMIT_DAYS, maxDays: MAX_PERMIT_DAYS };
+}
 
 export function addDaysISO(value, days) {
     const d = parseDate(value);
@@ -44,8 +67,16 @@ export function addDaysISO(value, days) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export function maxPermitEndDate(start) {
-    return start ? addDaysISO(start, MAX_PERMIT_DAYS - 1) : undefined;
+export function defaultPermitEndDate(start, activityTypes = []) {
+    if (!start) return '';
+    const { defaultDays } = getPermitDurationRule(activityTypes);
+    return addDaysISO(start, defaultDays - 1);
+}
+
+export function maxPermitEndDate(start, activityTypes = []) {
+    if (!start) return undefined;
+    const { maxDays } = getPermitDurationRule(activityTypes);
+    return maxDays ? addDaysISO(start, maxDays - 1) : undefined;
 }
 
 const SHORT_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];

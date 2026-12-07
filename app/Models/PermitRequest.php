@@ -51,6 +51,40 @@ class PermitRequest extends Model
         ];
     }
 
+    public const SPECIAL_DURATION_TYPES = [
+        'pameran',
+        'event',
+        'meeting_internal',
+        'stock_opname',
+        'training',
+        'langganan_parkir',
+        'customer_form',
+    ];
+
+    public static function durationRuleForTypes(?array $activityTypes): array
+    {
+        $types = array_values(array_filter(array_map('strval', $activityTypes ?? [])));
+
+        if (in_array('fit_out', $types, true)) {
+            return ['default_days' => 30, 'max_days' => null];
+        }
+
+        if (in_array('pull_out', $types, true)) {
+            return ['default_days' => 14, 'max_days' => null];
+        }
+
+        if (! empty(array_intersect(self::SPECIAL_DURATION_TYPES, $types))) {
+            return ['default_days' => 7, 'max_days' => null];
+        }
+
+        return ['default_days' => 7, 'max_days' => 7];
+    }
+
+    public function durationRule(): array
+    {
+        return self::durationRuleForTypes($this->activity_types);
+    }
+
     public function tenant()
     {
         return $this->belongsTo(Tenant::class);
@@ -128,7 +162,7 @@ class PermitRequest extends Model
     public function getIsKegiatanAttribute(): bool
     {
         return ! empty(array_intersect(
-            ['event', 'meeting_internal', 'stock_opname'],
+            ['event', 'meeting_internal', 'stock_opname', 'training'],
             $this->activity_types ?? []
         ));
     }
@@ -137,7 +171,7 @@ class PermitRequest extends Model
     public function isScanWindowLimited(): bool
     {
         return empty(array_intersect(
-            ['pameran', 'event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'],
+            ['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'],
             $this->activity_types ?? []
         ));
     }
@@ -175,7 +209,7 @@ class PermitRequest extends Model
         }
 
         return empty(array_intersect(
-            ['event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'],
+            ['event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'],
             $types
         ));
     }

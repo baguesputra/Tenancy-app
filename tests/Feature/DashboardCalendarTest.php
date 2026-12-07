@@ -353,6 +353,7 @@ class DashboardCalendarTest extends TestCase
         for ($i = 1; $i <= 8; $i++) {
             app(PermitRequestService::class)->create([
                 'activity_types' => ['kerja'],
+                'needs_manager_approval' => true,
                 'request_date' => now()->toDateString(),
                 'store_name_snapshot' => "Toko {$i}",
                 'work_start_date' => now()->toDateString(),

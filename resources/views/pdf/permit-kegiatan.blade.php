@@ -26,9 +26,6 @@
         .sign td { vertical-align: top; font-size: 14px; }
         .sign .right { text-align: center; width: 280px; }
         .sign .name { font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
-        .qrbox { width: 170px; text-align: center; }
-        .qrbox img { width: 130px; height: 130px; border: 1px solid #9ca3af; }
-        .qrbox .cap { font-size: 9px; color: #4b5563; margin-top: 3px; }
         .foot { margin-top: 50px; border-top: 1px solid #d1d5db; padding-top: 6px; font-size: 9px; color: #6b7280; text-align: right; }
     </style>
 </head>
@@ -59,21 +56,15 @@
             <table class="rows">
                 <tr><td class="k">NAMA TENANT</td><td class="sep">:</td><td>{{ strtoupper($permit->tenant->name ?? $permit->store_name_snapshot) }}</td></tr>
                 <tr><td class="k">PENANGGUNG JAWAB</td><td class="sep">:</td><td>{{ strtoupper($permit->pic_name ?? '—') }}</td></tr>
-                <tr><td class="k">{{ strtoupper($nameLabel) }}</td><td class="sep">:</td><td>{{ strtoupper($permit->event_name ?? '—') }}</td></tr>
-                <tr><td class="k">TANGGAL {{ $kindWord }}</td><td class="sep">:</td><td>{{ $tanggalStr }}</td></tr>
-                <tr><td class="k">JAM {{ $kindWord }}</td><td class="sep">:</td><td>{{ $jamStr }}</td></tr>
-                <tr><td class="k">AREA {{ $kindWord }}</td><td class="sep">:</td><td>{{ strtoupper($permit->event_area ?? '—') }}</td></tr>
+                <tr><td class="k">NAMA KEGIATAN</td><td class="sep">:</td><td>{{ strtoupper($permit->event_name ?? '—') }}</td></tr>
+                <tr><td class="k">TANGGAL KEGIATAN</td><td class="sep">:</td><td>{{ $tanggalStr }}</td></tr>
+                <tr><td class="k">JAM KEGIATAN</td><td class="sep">:</td><td>{{ $jamStr }}</td></tr>
+                <tr><td class="k">AREA KEGIATAN</td><td class="sep">:</td><td>{{ strtoupper($permit->event_area ?? '—') }}</td></tr>
             </table>
 
             <div class="sign">
                 <table>
                     <tr>
-                        <td class="qrbox">
-                            @if ($scanUrl)
-                                <img src="data:image/svg+xml;base64,{{ base64_encode((string) QrCode::size(200)->generate($scanUrl)) }}" alt="QR verifikasi">
-                                <div class="cap">Pindai untuk verifikasi</div>
-                            @endif
-                        </td>
                         <td></td>
                         <td class="right">
                             {{ $kota }}, {{ $requestDate }}<br>

@@ -14,10 +14,12 @@ export const ACTIVITY_TYPES = [
     { value: 'event', label: 'Event', code: 'EVT' },
     { value: 'meeting_internal', label: 'Meeting Internal', code: 'MTG' },
     { value: 'stock_opname', label: 'Stock Opname', code: 'STO' },
+    { value: 'training', label: 'Training', code: 'TRN' },
 ];
 
 export const KEGIATAN_TYPES = [
     { value: 'event', label: 'Event', code: 'EVT', nameLabel: 'Nama Event', namePlaceholder: 'cth. Launching Produk Baru' },
     { value: 'meeting_internal', label: 'Meeting Internal', code: 'MTG', nameLabel: 'Nama Meeting', namePlaceholder: 'cth. Rapat Koordinasi Tenant' },
     { value: 'stock_opname', label: 'Stock Opname', code: 'STO', nameLabel: 'Nama Stock Opname', namePlaceholder: 'cth. Stock Opname Gudang Januari' },
+    { value: 'training', label: 'Training', code: 'TRN', nameLabel: 'Nama Training', namePlaceholder: 'cth. Training Karyawan Baru' },
 ];

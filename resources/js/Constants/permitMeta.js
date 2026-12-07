@@ -7,6 +7,14 @@ export const PERMIT_CATEGORY_META = {
     customer: { label: 'Customer Isi Form', code: 'CST', icon: 'building', tint: 'text-violet-600', color: 'violet' },
 };
 
+export const PERMIT_CATEGORY_TABS = [
+    { key: 'kerja', label: 'Kerja', code: 'TC', icon: 'wrench', tint: 'text-sky-600' },
+    { key: 'kegiatan', label: 'Kegiatan', code: 'EVT', icon: 'calendar', tint: 'text-indigo-500' },
+    { key: 'pameran', label: 'Pameran', code: 'E&P', icon: 'storefront', tint: 'text-[#FF6B6B]' },
+    { key: 'parkir', label: 'Parkir', code: 'PRK', icon: 'car', tint: 'text-orange-500' },
+    { key: 'customer', label: 'Customer', code: 'CST', icon: 'file', tint: 'text-violet-600' },
+];
+
 export const PERMIT_SOURCE_META = {
     marketing: { label: 'Marketing' },
     staff: { label: 'Staff' },

@@ -14,6 +14,7 @@ class PermitNumberService
         'event' => 'EVT',
         'meeting_internal' => 'MTG',
         'stock_opname' => 'STO',
+        'training' => 'TRN',
     ];
 
     // Form parkir & customer punya seri nomor sendiri agar tidak bercampur dengan TC.

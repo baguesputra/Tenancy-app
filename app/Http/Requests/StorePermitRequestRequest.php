@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\PermitRequest;
 use App\Services\PermitRequestVisibilityService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -48,8 +49,8 @@ class StorePermitRequestRequest extends FormRequest
 
             'permit_number' => 'prohibited',
             'activity_types' => $isSpecialForm ? 'exclude' : 'required|array|min:1',
-            'activity_types.*' => 'in:kerja,lembur,masuk_barang,keluar_barang,masuk_alat,keluar_alat,fit_out,pull_out,renovasi,pameran,event,meeting_internal,stock_opname,langganan_parkir,customer_form',
-            'kegiatan_type' => $isKegiatan ? 'required|in:event,meeting_internal,stock_opname' : 'exclude',
+            'activity_types.*' => 'in:kerja,lembur,masuk_barang,keluar_barang,masuk_alat,keluar_alat,fit_out,pull_out,renovasi,pameran,event,meeting_internal,stock_opname,training,langganan_parkir,customer_form',
+            'kegiatan_type' => $isKegiatan ? 'required|in:event,meeting_internal,stock_opname,training' : 'exclude',
             'event_name' => $isKegiatan ? 'required|string|min:3|max:255' : 'exclude',
             'event_area' => $isKegiatan ? 'required|string|min:3|max:255' : 'exclude',
             'request_date' => $isCustomerForm ? 'exclude' : 'required|date',
@@ -130,10 +131,12 @@ class StorePermitRequestRequest extends FormRequest
                     return;
                 }
 
+                $rule = PermitRequest::durationRuleForTypes(is_array($types) ? $types : []);
+
                 if ($end->lt($start)) {
                     $validator->errors()->add('work_end_date', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
-                } elseif ($end->gt($start->copy()->addDays(self::MAX_PERMIT_DAYS - 1))) {
-                    $validator->errors()->add('work_end_date', 'Tanggal selesai maksimal '.self::MAX_PERMIT_DAYS.' hari setelah tanggal mulai.');
+                } elseif ($rule['max_days'] !== null && $end->gt($start->copy()->addDays($rule['max_days'] - 1))) {
+                    $validator->errors()->add('work_end_date', 'Tanggal selesai maksimal '.$rule['max_days'].' hari setelah tanggal mulai.');
                 }
             },
         ];

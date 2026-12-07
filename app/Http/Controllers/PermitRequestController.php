@@ -56,7 +56,7 @@ class PermitRequestController extends Controller
     private function isKegiatanForm(PermitRequest $permit): bool
     {
         return ! empty(array_intersect(
-            ['event', 'meeting_internal', 'stock_opname'],
+            ['event', 'meeting_internal', 'stock_opname', 'training'],
             $permit->activity_types ?? []
         ));
     }
@@ -103,11 +103,12 @@ class PermitRequestController extends Controller
         ['value' => 'event', 'label' => 'Event', 'code' => 'EVT'],
         ['value' => 'meeting_internal', 'label' => 'Meeting Internal', 'code' => 'MTG'],
         ['value' => 'stock_opname', 'label' => 'Stock Opname', 'code' => 'STO'],
+        ['value' => 'training', 'label' => 'Training', 'code' => 'TRN'],
         ['value' => 'langganan_parkir', 'label' => 'Langganan Parkir', 'code' => 'PRK'],
         ['value' => 'customer_form', 'label' => 'Customer Isi Form', 'code' => 'CST'],
     ];
 
-    private const KEGIATAN_TYPES = ['event', 'meeting_internal', 'stock_opname'];
+    private const KEGIATAN_TYPES = ['event', 'meeting_internal', 'stock_opname', 'training'];
 
     /**
      * Flag otoritas approval berdasarkan departemen, jabatan, dan role user login.
@@ -257,8 +258,9 @@ class PermitRequestController extends Controller
                 'total' => (int) ($agg->total ?? 0),
                 'filtered_total' => $filteredTotal,
                 'counts' => [
-                    'pameran' => (int) ($agg->pameran ?? 0),
+                    'kerja' => (int) ($agg->tenant ?? 0) + (int) ($agg->vendor ?? 0),
                     'kegiatan' => (int) ($agg->kegiatan ?? 0),
+                    'pameran' => (int) ($agg->pameran ?? 0),
                     'parkir' => (int) ($agg->parkir ?? 0),
                     'customer' => (int) ($agg->customer ?? 0),
                     'tenant' => (int) ($agg->tenant ?? 0),
@@ -397,8 +399,8 @@ class PermitRequestController extends Controller
 
         $has = fn (string $type) => "exists (select 1 from json_each(permit_requests.activity_types) where value = '{$type}')";
         $pameran = $has('pameran');
-        $kegiatan = $has('event').' or '.$has('meeting_internal').' or '.$has('stock_opname');
-        $special = collect(['pameran', 'event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'])
+        $kegiatan = $has('event').' or '.$has('meeting_internal').' or '.$has('stock_opname').' or '.$has('training');
+        $special = collect(['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'])
             ->map(fn ($type) => 'not '.$has($type))
             ->implode(' and ');
 
@@ -805,7 +807,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("QR-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "QR-{$safeNumber}.pdf", $request->boolean('preview'));
     }
 
     public function pdf(PermitRequest $permitRequest, Request $request)
@@ -813,19 +815,20 @@ class PermitRequestController extends Controller
         $user = $request->user();
         abort_unless($this->visibility->canView($user, $permitRequest), 403);
 
+        $preview = $request->boolean('preview');
         $permitRequest->load(['tenant', 'requestedBy', 'workers', 'goods', 'ktpPhotos', 'accompanyingDepartments', 'approvals.department', 'approvals.approvedBy']);
 
         if ($this->isParkirForm($permitRequest)) {
-            return $this->parkirPdf($permitRequest);
+            return $this->parkirPdf($permitRequest, $preview);
         }
 
         if ($this->isCustomerForm($permitRequest)) {
-            return $this->customerFormPdf($permitRequest);
+            return $this->customerFormPdf($permitRequest, $preview);
         }
 
         // Sertifikat tempel satu halaman khusus surat ijin kegiatan (gaya cetakan foto).
         if ($this->isKegiatanForm($permitRequest)) {
-            return $this->kegiatanPdf($permitRequest);
+            return $this->kegiatanPdf($permitRequest, $preview);
         }
 
         $requestedBy = $permitRequest->requestedBy;
@@ -868,6 +871,7 @@ class PermitRequestController extends Controller
             'event' => 'Nama Event',
             'meeting_internal' => 'Nama Meeting',
             'stock_opname' => 'Nama Stock Opname',
+            'training' => 'Nama Training',
             default => 'Nama Kegiatan',
         };
 
@@ -957,35 +961,33 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Surat-Izin-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Surat-Izin-{$safeNumber}.pdf", $preview);
+    }
+
+    private function pdfResponse($pdf, string $filename, bool $preview)
+    {
+        if ($preview) {
+            return $pdf->stream($filename)
+                ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+        }
+
+        return $pdf->download($filename);
     }
 
     /**
      * Sertifikat tempel satu halaman untuk surat ijin kegiatan (gaya cetakan foto).
      * Penandatangan = approver Tenancy (pengeluar dokumen).
      */
-    private function kegiatanPdf(PermitRequest $permitRequest)
+    private function kegiatanPdf(PermitRequest $permitRequest, bool $preview = false)
     {
-        $permitRequest->loadMissing(['tenant', 'branch', 'approvals.approvedBy.position', 'scannableCode']);
-
-        if (! $permitRequest->scannableCode) {
-            $permitRequest->setRelation('scannableCode', ScannableCode::create([
-                'token' => (string) Str::uuid(),
-                'scannable_type' => PermitRequest::class,
-                'scannable_id' => $permitRequest->id,
-            ]));
-        }
+        $permitRequest->loadMissing(['tenant', 'branch', 'approvals.approvedBy.position']);
 
         $kind = $permitRequest->activity_types[0] ?? 'event';
         $kindWord = match ($kind) {
             'meeting_internal' => 'MEETING',
             'stock_opname' => 'STOCK OPNAME',
+            'training' => 'TRAINING',
             default => 'EVENT',
-        };
-        $nameLabel = match ($kind) {
-            'meeting_internal' => 'Nama Meeting',
-            'stock_opname' => 'Nama Stock Opname',
-            default => 'Nama Event',
         };
 
         $start = $permitRequest->work_start_date;
@@ -1014,26 +1016,23 @@ class PermitRequestController extends Controller
         $pdf = Pdf::loadView('pdf.permit-kegiatan', [
             'permit' => $permitRequest,
             'title' => "IZIN {$kindWord} TENANT",
-            'kindWord' => $kindWord,
-            'nameLabel' => $nameLabel,
             'tanggalStr' => $tanggalStr,
             'jamStr' => $jamStr,
             'kota' => strtoupper($permitRequest->branch?->name ?? 'Banjarmasin'),
             'requestDate' => strtoupper($permitRequest->request_date?->locale('id')->translatedFormat('d F Y') ?? '—'),
             'signerName' => $signerName,
             'signerRole' => $signerRole,
-            'scanUrl' => $permitRequest->scanUrl,
             'logoData' => $logoData,
             'printedAt' => now()->locale('id')->translatedFormat('d F Y, H:i').' WITA',
         ])->setPaper('a4');
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Izin-Kegiatan-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Izin-Kegiatan-{$safeNumber}.pdf", $preview);
     }
 
     /** Form pengantar langganan parkir, compact satu halaman A4. */
-    private function parkirPdf(PermitRequest $permitRequest)
+    private function parkirPdf(PermitRequest $permitRequest, bool $preview = false)
     {
         $permitRequest->loadMissing(['tenant', 'branch']);
 
@@ -1060,10 +1059,10 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Form-Langganan-Parkir-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Form-Langganan-Parkir-{$safeNumber}.pdf", $preview);
     }
 
-    private function customerFormPdf(PermitRequest $permitRequest)
+    private function customerFormPdf(PermitRequest $permitRequest, bool $preview = false)
     {
         $permitRequest->loadMissing(['tenant', 'branch', 'approvals.department', 'approvals.approvedBy']);
         $data = $permitRequest->customer_form_data ?? [];
@@ -1085,7 +1084,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Form-Data-Customer-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Form-Data-Customer-{$safeNumber}.pdf", $preview);
     }
 
     /** Ijin kerja fitout untuk dilekatkan di depan unit — tanpa nomor & QR sesuai template. */
@@ -1136,16 +1135,17 @@ class PermitRequestController extends Controller
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
         $jenisLabel = $jenis === 'pull_out' ? 'Pullout' : 'Fitout';
 
-        return $pdf->download("Ijin-Tempel-{$jenisLabel}-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Ijin-Tempel-{$jenisLabel}-{$safeNumber}.pdf", $request->boolean('preview'));
     }
 
     /** Peraturan Pekerja Fit Out — file upload (branch → semua branch) atau Blade bawaan. */
     public function peraturanFitout(PermitRequest $permitRequest, Request $request)
     {
         $jenis = $this->guardFitoutDownload($permitRequest, $request);
+        $preview = $request->boolean('preview');
 
         if ($doc = StaticDocument::forPermit('peraturan-fitout', $permitRequest->branch_id)) {
-            return $doc->downloadResponse();
+            return $doc->downloadResponse($preview);
         }
 
         $pdf = Pdf::loadView('pdf.permit-peraturan-fitout', [
@@ -1159,7 +1159,7 @@ class PermitRequestController extends Controller
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
         $jenisLabel = $jenis === 'pull_out' ? 'Pullout' : 'Fitout';
 
-        return $pdf->download("Peraturan-{$jenisLabel}-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Peraturan-{$jenisLabel}-{$safeNumber}.pdf", $preview);
     }
 
     /** Tata Tertib Pekerja Lembur — file upload (branch → semua branch) atau Blade bawaan. */
@@ -1169,8 +1169,10 @@ class PermitRequestController extends Controller
         abort_unless($this->visibility->canView($user, $permitRequest), 403);
         abort_unless(in_array('lembur', $permitRequest->activity_types ?? [], true), 403, 'Tata tertib lembur hanya untuk izin lembur.');
 
+        $preview = $request->boolean('preview');
+
         if ($doc = StaticDocument::forPermit('tata-tertib-lembur', $permitRequest->branch_id)) {
-            return $doc->downloadResponse();
+            return $doc->downloadResponse($preview);
         }
 
         $permitRequest->loadMissing('branch');
@@ -1186,7 +1188,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Tata-Tertib-Lembur-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Tata-Tertib-Lembur-{$safeNumber}.pdf", $preview);
     }
 
     /** Kode Fit Out — kartu kontraktor/unit, penanggung jawab dari PIC surat ijin. */
@@ -1225,7 +1227,7 @@ class PermitRequestController extends Controller
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
         $jenisLabel = $jenis === 'pull_out' ? 'Pullout' : 'Fitout';
 
-        return $pdf->download("Kode-{$jenisLabel}-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Kode-{$jenisLabel}-{$safeNumber}.pdf", $request->boolean('preview'));
     }
 
     /** Penitipan barang — file upload (branch → semua branch) atau Blade bawaan. */
@@ -1238,9 +1240,10 @@ class PermitRequestController extends Controller
         $jenis = array_intersect(['fit_out', 'pull_out'], $permitRequest->activity_types ?? [])
             ? $this->resolveDocVariant($permitRequest, $request)
             : null;
+        $preview = $request->boolean('preview');
 
         if ($doc = StaticDocument::forPermit('penitipan-barang', $permitRequest->branch_id)) {
-            return $doc->downloadResponse();
+            return $doc->downloadResponse($preview);
         }
 
         $permitRequest->loadMissing(['tenant', 'branch']);
@@ -1271,7 +1274,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Penitipan-Barang-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Penitipan-Barang-{$safeNumber}.pdf", $preview);
     }
 
     private function photoDataUri(?string $path): ?string
@@ -1384,7 +1387,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Pernyataan-Tenant-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Pernyataan-Tenant-{$safeNumber}.pdf", $request->boolean('preview'));
     }
 
     /** Surat Pernyataan Kontraktor — data vendor/kontraktor di surat ijin itu. */
@@ -1406,7 +1409,7 @@ class PermitRequestController extends Controller
 
         $safeNumber = str_replace(['/', '\\'], '-', $permitRequest->permit_number);
 
-        return $pdf->download("Pernyataan-Kontraktor-{$safeNumber}.pdf");
+        return $this->pdfResponse($pdf, "Pernyataan-Kontraktor-{$safeNumber}.pdf", $request->boolean('preview'));
     }
 
     public function revise(PermitRequest $permitRequest, RevisePermitRequestRequest $request)

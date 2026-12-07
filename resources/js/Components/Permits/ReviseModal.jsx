@@ -7,9 +7,9 @@ import Textarea from '@/Components/Form/Textarea';
 import TextInput from '@/Components/Form/TextInput';
 import FormField from '@/Components/Form/FormField';
 import Button from '@/Components/Form/Button';
-import { maxPermitEndDate } from '@/utils/format';
+import { defaultPermitEndDate, getPermitDurationRule, maxPermitEndDate } from '@/utils/format';
 
-const SPECIAL_ACTIVITY_TYPES = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'];
+const SPECIAL_ACTIVITY_TYPES = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'];
 
 const FIELD_LABEL = {
     work_start_date: 'Tgl mulai', work_end_date: 'Tgl selesai', work_end_time: 'Jam selesai', access_route: 'Akses',
@@ -53,16 +53,17 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
     const [form, setForm] = useState({ work_start_date: '', work_end_date: '', work_end_time: '', access_route: '', reason: '' });
     const isCustomer = (permit?.activity_types ?? []).includes('customer_form');
     const isLimited = !(permit?.activity_types ?? []).some((t) => SPECIAL_ACTIVITY_TYPES.includes(t));
+    const durationRule = getPermitDurationRule(permit?.activity_types);
 
     const handleStartDateChange = (value) => {
         setForm((prev) => {
             let end = prev.work_end_date;
             if (isLimited) {
                 if (!end) {
-                    end = maxPermitEndDate(value) ?? '';
+                    end = defaultPermitEndDate(value, permit?.activity_types) ?? '';
                 } else {
-                    const max = maxPermitEndDate(value);
-                    if (end > max) end = max;
+                    const max = maxPermitEndDate(value, permit?.activity_types);
+                    if (max && end > max) end = max;
                     else if (end < value) end = value;
                 }
             }
@@ -120,7 +121,7 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
                 </div>
                 <div className="p-5 space-y-3">
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                        {isCustomer ? 'Perubahan dicatat di riwayat dan form dikirim kembali ke Tenancy untuk persetujuan.' : 'Revisi mengulang approval Marketing/Keuangan/BS/Security. Tenancy tetap.'}
+                        {isCustomer ? 'Perubahan dicatat di riwayat dan otomatis disetujui oleh Tenancy.' : 'Revisi mengulang approval Marketing/Keuangan/BS/Security. Tenancy tetap disetujui.'}
                     </p>
                     {isCustomer ? (
                         <>
@@ -149,11 +150,24 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
                         <FormField compact label="Tgl mulai" required>
                             <DateInput value={form.work_start_date} onChange={(e) => handleStartDateChange(e.target.value)} />
                         </FormField>
-                        <FormField compact label="Tgl selesai" hint={isLimited ? 'Maks. 7 hari' : undefined} required>
+                        <FormField
+                            compact
+                            label="Tgl selesai"
+                            hint={
+                                !isLimited
+                                    ? undefined
+                                    : durationRule.maxDays
+                                        ? `Maks. ${durationRule.maxDays} hari`
+                                        : durationRule.defaultDays === 30
+                                            ? 'Fit Out · default 30 hari (ke depan bebas)'
+                                            : 'Pull Out · default 14 hari (ke depan bebas)'
+                            }
+                            required
+                        >
                             <DateInput
                                 value={form.work_end_date}
                                 minDate={isLimited ? form.work_start_date || undefined : undefined}
-                                maxDate={isLimited ? maxPermitEndDate(form.work_start_date) : undefined}
+                                maxDate={isLimited ? maxPermitEndDate(form.work_start_date, permit?.activity_types) : undefined}
                                 onChange={(e) => setForm({ ...form, work_end_date: e.target.value })}
                             />
                         </FormField>

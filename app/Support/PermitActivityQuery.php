@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
  */
 class PermitActivityQuery
 {
-    public const KEGIATAN = ['event', 'meeting_internal', 'stock_opname'];
+    public const KEGIATAN = ['event', 'meeting_internal', 'stock_opname', 'training'];
 
-    public const SPECIAL = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'langganan_parkir', 'customer_form'];
+    public const SPECIAL = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'];
 
     public static function usesGeneratedColumn(): bool
     {
@@ -76,10 +76,15 @@ class PermitActivityQuery
         }
 
         if (self::usesGeneratedColumn()) {
+            if ($category === 'kerja') {
+                return $query->whereIn('activity_category', ['tenant', 'vendor']);
+            }
+
             return $query->where('activity_category', $category);
         }
 
         return match ($category) {
+            'kerja' => self::missingAll($query, self::SPECIAL),
             'pameran' => self::contains($query, 'pameran'),
             'parkir' => self::contains($query, 'langganan_parkir'),
             'customer' => self::contains($query, 'customer_form'),

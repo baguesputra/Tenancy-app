@@ -115,7 +115,7 @@ function actionItemBadge(item) {
     if (types.includes('customer_form') || num.includes('/CST/')) {
         return { label: 'Customer', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
     }
-    if (types.some((t) => ['event', 'meeting_internal', 'stock_opname'].includes(t))) {
+    if (types.some((t) => ['event', 'meeting_internal', 'stock_opname', 'training'].includes(t))) {
         return { label: 'Kegiatan', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
     }
     return { label: 'Izin Kerja', cls: 'bg-sky-50 text-sky-800 border-sky-200' };

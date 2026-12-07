@@ -200,5 +200,12 @@ class PermitLetterPdfTest extends TestCase
         $this->assertStringContainsString('3. Lembar kuning untuk building service', $html);
         $this->assertStringContainsString('4. Lembar merah untuk arsip', $html);
         $this->assertStringContainsString('Jl. A. Yani Km. 2', $html);
+
+        $previewRes = $this->actingAs($staff)->get("/permit-requests/{$permit->id}/pdf?preview=1");
+        $previewRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $previewRes->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', (string) $previewRes->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Surat-Izin-', (string) $previewRes->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $previewRes->headers->get('Cache-Control'));
     }
 }

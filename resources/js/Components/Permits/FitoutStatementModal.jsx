@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import Button from '@/Components/Form/Button';
 
-export default function FitoutStatementModal({ open, onClose, permit, jenis = 'fit_out' }) {
+export default function FitoutStatementModal({ open, onClose, onPreview, permit, jenis = 'fit_out' }) {
     const [source, setSource] = useState('surat');
 
     useEffect(() => {
@@ -88,12 +88,29 @@ export default function FitoutStatementModal({ open, onClose, permit, jenis = 'f
                 </div>
                 <div className="flex gap-2 p-5 pt-0">
                     <Button type="button" variant="secondary" onClick={onClose} className="shrink-0">Batal</Button>
-                    <a href={downloadUrl} className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F1E36] text-white text-sm font-medium hover:bg-[#1a2d4d] transition-colors min-h-[44px]">
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
-                        </svg>
-                        Unduh PDF
-                    </a>
+                    {onPreview ? (
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                onClose?.();
+                                onPreview({
+                                    title: `Surat Pernyataan Tenant (${jenis === 'pull_out' ? 'Pull Out' : 'Fit Out'})`,
+                                    subtitle: `${permit.permit_number} · ${source === 'master' ? 'PIC Utama Master Tenant' : 'Penanggung Jawab Surat Izin'}`,
+                                    url: downloadUrl,
+                                });
+                            }}
+                            className="flex-1 min-h-[44px]"
+                        >
+                            Pratinjau PDF
+                        </Button>
+                    ) : (
+                        <a href={downloadUrl} className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0F1E36] text-white text-sm font-medium hover:bg-[#1a2d4d] transition-colors min-h-[44px]">
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+                            </svg>
+                            Unduh PDF
+                        </a>
+                    )}
                 </div>
             </div>
         </div>,

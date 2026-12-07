@@ -17,12 +17,13 @@ import {
     IconCar,
     IconChevronDown,
     IconDownload,
+    IconFileText,
     IconPlus,
     IconSearch,
     IconStorefront,
     IconWrench,
 } from '@/Components/Icons';
-import { PERMIT_CATEGORY_META, PERMIT_STATUS_META } from '@/Constants/permitMeta';
+import { PERMIT_CATEGORY_META, PERMIT_CATEGORY_TABS, PERMIT_STATUS_META } from '@/Constants/permitMeta';
 import useCan from '@/hooks/useCan';
 import { buildExportUrl } from '@/utils/exportUrl';
 import { formatDateID, formatDateRange, formatDateRangeShort, formatDateShortID, formatRelativeID } from '@/utils/format';
@@ -48,6 +49,7 @@ const CATEGORY_ICON = {
     building: IconBuilding,
     wrench: IconWrench,
     car: IconCar,
+    file: IconFileText,
 };
 
 const codeOf = (p, cat) => (p.permit_number?.split('/')?.[1]) || cat.code || '—';
@@ -169,14 +171,16 @@ export default function Index({
 
     const categoryFilters = [
         { key: '', label: 'Semua', value: summary.total ?? 0 },
-        ...Object.entries(PERMIT_CATEGORY_META)
-            .filter(([key]) => !hiddenCategories.includes(key))
-            .map(([key, meta]) => ({
-                key,
-                label: meta.label,
-                value: counts[key] ?? 0,
-                icon: CATEGORY_ICON[meta.icon] ?? IconBuilding,
-                tint: meta.tint,
+        ...PERMIT_CATEGORY_TABS
+            .filter((tab) => !hiddenCategories.includes(tab.key))
+            .map((tab) => ({
+                key: tab.key,
+                label: tab.label,
+                value: tab.key === 'kerja'
+                    ? (counts.kerja ?? ((counts.tenant ?? 0) + (counts.vendor ?? 0)))
+                    : (counts[tab.key] ?? 0),
+                icon: CATEGORY_ICON[tab.icon] ?? IconBuilding,
+                tint: tab.tint,
             })),
     ];
 
@@ -258,7 +262,8 @@ export default function Index({
                             <nav className="-mx-1 overflow-x-auto overscroll-x-contain" aria-label="Kategori surat izin">
                                 <div className="flex min-w-max snap-x snap-mandatory items-center gap-1 border-b border-[#E4EAF2] px-1">
                                     {categoryFilters.map((category) => {
-                                        const active = activeCategory === category.key;
+                                        const active = activeCategory === category.key
+                                            || (category.key === 'kerja' && (activeCategory === 'tenant' || activeCategory === 'vendor'));
                                         const CategoryIcon = category.icon;
 
                                         return (

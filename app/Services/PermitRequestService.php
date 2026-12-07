@@ -66,7 +66,7 @@ class PermitRequestService
             'access_route' => $data['access_route'] ?? null,
             'notes' => $data['notes'] ?? null,
             'worker_count' => $data['worker_count'] ?? null,
-            'needs_manager_approval' => (bool) ($data['needs_manager_approval'] ?? in_array($data['activity_types'][0] ?? null, ['event', 'meeting_internal', 'stock_opname'], true)),
+            'needs_manager_approval' => (bool) ($data['needs_manager_approval'] ?? in_array($data['activity_types'][0] ?? null, ['event', 'meeting_internal', 'stock_opname', 'training'], true)),
             'event_name' => $data['event_name'] ?? null,
             'event_area' => $data['event_area'] ?? null,
             'vehicle_plate' => $data['vehicle_plate'] ?? null,
@@ -123,15 +123,34 @@ class PermitRequestService
 
         $this->setupApprovalSteps($permit);
 
-        $firstStep = $permit->approvals()->orderBy('order')->first();
-        if ($firstStep && $firstStep->department_id) {
-            $this->notificationService->notifyDepartment(
-                $firstStep->department_id,
-                'Surat Izin Menunggu Persetujuan',
-                "{$permit->permit_number} — {$permit->store_name_snapshot} menunggu: {$firstStep->label}",
-                "/permit-requests/{$permit->id}",
-                'document'
-            );
+        $tenancyStep = $permit->approvals()->where('step_key', 'tenancy')->first();
+        if ($tenancyStep) {
+            $tenancyStep->update([
+                'status' => 'approved',
+                'approved_by' => $requestedBy->id,
+                'approved_at' => now(),
+                'notes' => 'Disetujui otomatis oleh pembuat surat (Tenancy).',
+            ]);
+            $this->syncStatus($permit);
+        }
+
+        $nextStep = $permit->approvals()
+            ->where('status', 'pending')
+            ->orderBy('order')
+            ->first();
+
+        if ($nextStep) {
+            $title = 'Surat Izin Menunggu Persetujuan';
+            $message = "{$permit->permit_number} — {$permit->store_name_snapshot} menunggu: {$nextStep->label}";
+            $url = "/permit-requests/{$permit->id}";
+
+            if ($nextStep->step_key === 'branch_manager') {
+                if ($permit->branch_id) {
+                    $this->notificationService->notifyBranchManagers((int) $permit->branch_id, $title, $message, $url, 'document');
+                }
+            } elseif ($nextStep->department_id) {
+                $this->notificationService->notifyDepartment($nextStep->department_id, $title, $message, $url, 'document');
+            }
         }
 
         ScannableCode::create([
@@ -204,7 +223,7 @@ class PermitRequestService
         $securityDeptId = $this->departmentResolver->id('security', $permit->branch_id);
 
         // Surat ijin kegiatan: approval Tenancy → Manager Tenant saja.
-        if (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname'], $permit->activity_types ?? []))) {
+        if (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname', 'training'], $permit->activity_types ?? []))) {
             $this->approvalService->setupSteps($permit, [
                 ['step_key' => 'tenancy', 'label' => 'Approval Tenancy', 'department_id' => $tenancyDeptId],
                 ['step_key' => 'tenant_manager', 'label' => 'Approval Manager Tenant', 'department_id' => $tenancyDeptId],
@@ -339,15 +358,17 @@ class PermitRequestService
             : $today->copy();
 
         $start = $afterOld->greaterThan($today) ? $afterOld : $today;
-        $end = $start->copy()->addDays(6);
-        $isPameran = in_array('pameran', $permit->activity_types ?? [], true);
+        $rule = $permit->durationRule();
+        $defaultDays = $rule['default_days'];
+        $end = $start->copy()->addDays($defaultDays - 1);
 
         return [
             'work_start_date' => $start->toDateString(),
             'work_end_date' => $end->toDateString(),
             'work_start_time' => $permit->work_start_time?->format('H:i') ?? '',
             'work_end_time' => $permit->work_end_time?->format('H:i') ?? '',
-            'max_days' => $isPameran ? null : 7,
+            'default_days' => $defaultDays,
+            'max_days' => $rule['max_days'],
         ];
     }
 
@@ -389,6 +410,7 @@ class PermitRequestService
                 $start = Carbon::parse($data['work_start_date'])->startOfDay();
                 $end = Carbon::parse($data['work_end_date'])->startOfDay();
                 $isPameran = in_array('pameran', $locked->activity_types ?? [], true);
+                $durationRule = $locked->durationRule();
 
                 if ($end->lt($start)) {
                     throw ValidationException::withMessages([
@@ -396,9 +418,9 @@ class PermitRequestService
                     ]);
                 }
 
-                if (! $isPameran && $end->gt($start->copy()->addDays(6))) {
+                if ($durationRule['max_days'] !== null && $end->gt($start->copy()->addDays($durationRule['max_days'] - 1))) {
                     throw ValidationException::withMessages([
-                        'work_end_date' => 'Durasi perpanjangan surat izin maksimal 7 hari (1 minggu).',
+                        'work_end_date' => "Durasi perpanjangan surat izin maksimal {$durationRule['max_days']} hari (1 minggu).",
                     ]);
                 }
 
@@ -690,7 +712,10 @@ class PermitRequestService
             ]);
 
             $permit->approvals()->where('step_key', 'tenancy')->update([
-                'status' => 'pending', 'approved_by' => null, 'approved_at' => null, 'notes' => null,
+                'status' => 'approved',
+                'approved_by' => $revisedBy->id,
+                'approved_at' => now(),
+                'notes' => 'Disetujui otomatis setelah revisi oleh Tenancy.',
             ]);
             $this->syncStatus($permit->fresh());
 

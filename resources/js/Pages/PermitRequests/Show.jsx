@@ -10,10 +10,11 @@ import Button from '@/Components/Form/Button';
 import Modal from '@/Components/Modal';
 import ExtendPermitModal from '@/Components/Permits/ExtendPermitModal';
 import FitoutStatementModal from '@/Components/Permits/FitoutStatementModal';
+import PermitPdfPreviewModal from '@/Components/Permits/PermitPdfPreviewModal';
 import ReviseModal, { RevisionTimeline } from '@/Components/Permits/ReviseModal';
 import GoodPhotoCapture from '@/Components/Security/GoodPhotoCapture';
 import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
-import { IconAlert, IconArrowRight, IconCheck, IconDocument, IconDownload, IconQr, IconRefresh, IconTrash, IconX } from '@/Components/Icons';
+import { IconAlert, IconArrowRight, IconCheck, IconDocument, IconPrinter, IconQr, IconRefresh, IconTrash, IconX } from '@/Components/Icons';
 import { formatDateID, formatDateRange, formatDateTimeID, formatTimeRange } from '@/utils/format';
 import useCan from '@/hooks/useCan';
 
@@ -231,6 +232,7 @@ export default function Show({
     const [confirmLoading, setConfirmLoading] = useState(false);
     const [submittingAction, setSubmittingAction] = useState(false);
     const [photoPreview, setPhotoPreview] = useState(null);
+    const [pdfPreview, setPdfPreview] = useState(null);
     const [rejectError, setRejectError] = useState('');
 
     const approve = (approvalId) => {
@@ -408,7 +410,7 @@ export default function Show({
 
     const location = [permit.floor_snapshot, permit.block_snapshot, permit.unit_number_snapshot]
         .filter(Boolean).join(' / ') || '—';
-    const isKegiatan = (permit.activity_types ?? []).some((v) => ['event', 'meeting_internal', 'stock_opname'].includes(v));
+    const isKegiatan = (permit.activity_types ?? []).some((v) => ['event', 'meeting_internal', 'stock_opname', 'training'].includes(v));
     const isParkir = (permit.activity_types ?? []).includes('langganan_parkir');
     const isCustomer = (permit.activity_types ?? []).includes('customer_form');
     const isFitout = (permit.activity_types ?? []).includes('fit_out');
@@ -419,7 +421,7 @@ export default function Show({
     ];
     const isLembur = (permit.activity_types ?? []).includes('lembur');
     const hasContractor = Boolean(permit.contractor_pic);
-    const kegiatanNameLabel = { event: 'Nama Kegiatan / Event', meeting_internal: 'Agenda Rapat Internal', stock_opname: 'Kegiatan Stock Opname' }[permit.activity_types?.[0]] ?? 'Nama Kegiatan';
+    const kegiatanNameLabel = { event: 'Nama Kegiatan / Event', meeting_internal: 'Agenda Rapat Internal', stock_opname: 'Kegiatan Stock Opname', training: 'Nama Training' }[permit.activity_types?.[0]] ?? 'Nama Kegiatan';
     const category = (permit.activity_types ?? []).includes('pameran')
         ? { key: 'pameran', label: 'Pameran / Open Counter', color: PERMIT_CATEGORY_META.pameran.color }
         : isKegiatan
@@ -457,16 +459,61 @@ export default function Show({
         <IconDocument className="w-4 h-4 text-slate-400" aria-hidden="true" />
     );
 
+    const openPdfPreview = ({ title, subtitle = null, url }) => {
+        setPdfPreview({
+            title,
+            subtitle: subtitle || permit.permit_number,
+            url,
+            openedAt: Date.now(),
+        });
+    };
+
+    const docItem = ({ label, description, url, format = 'PDF' }) => {
+        const isPdf = String(format || 'PDF').toUpperCase() === 'PDF';
+        return isPdf
+            ? {
+                label,
+                description,
+                onClick: () => openPdfPreview({ title: label, subtitle: `${permit.permit_number} · ${description}`, url }),
+                icon: docIcon,
+                format,
+            }
+            : {
+                label,
+                description,
+                href: url,
+                icon: docIcon,
+                format,
+            };
+    };
+
     const docSections = [
         ...(isParkir || isCustomer ? [{
             title: 'Surat Izin Resmi',
             items: [
-                { label: isCustomer ? 'Customer Isi Form' : 'Formulir Langganan Parkir', description: 'Dokumen permohonan resmi & persetujuan', href: `/permit-requests/${permit.id}/pdf`, icon: docIcon, format: 'PDF' },
+                docItem({
+                    label: isCustomer ? 'Customer Isi Form' : 'Formulir Langganan Parkir',
+                    description: 'Dokumen permohonan resmi & persetujuan',
+                    url: `/permit-requests/${permit.id}/pdf`,
+                }),
+            ],
+        }] : isKegiatan ? [{
+            title: 'Surat Izin Resmi',
+            items: [
+                docItem({
+                    label: 'Surat Izin Kegiatan',
+                    description: 'Sertifikat izin kegiatan tenant',
+                    url: `/permit-requests/${permit.id}/pdf`,
+                }),
             ],
         }] : [{
             title: 'Surat Izin Resmi',
             items: [
-                { label: 'Surat Izin Kerja (SIK)', description: 'Dokumen otorisasi kerja & persetujuan', href: `/permit-requests/${permit.id}/pdf`, icon: docIcon, format: 'PDF' },
+                docItem({
+                    label: 'Surat Izin Kerja (SIK)',
+                    description: 'Dokumen otorisasi kerja & persetujuan',
+                    url: `/permit-requests/${permit.id}/pdf`,
+                }),
             ],
         }]),
         ...fitoutDocVariants.map(({ value, label }) => ({
@@ -474,35 +521,44 @@ export default function Show({
             items: [
                 { label: `Surat Pernyataan Tenant (${label})`, description: 'Pernyataan kesanggupan penyewa', onClick: () => setFitoutModal({ jenis: value }), icon: docIcon, format: 'PDF' },
                 ...(hasContractor
-                    ? [{ label: `Surat Pernyataan Kontraktor (${label})`, description: 'Pernyataan kepatuhan kontraktor pelaksana', href: `/permit-requests/${permit.id}/pernyataan-kontraktor?jenis=${value}`, icon: docIcon, format: 'PDF' }]
+                    ? [docItem({ label: `Surat Pernyataan Kontraktor (${label})`, description: 'Pernyataan kepatuhan kontraktor pelaksana', url: `/permit-requests/${permit.id}/pernyataan-kontraktor?jenis=${value}` })]
                     : [{ label: `Surat Pernyataan Kontraktor (${label})`, disabled: true, disabledHint: 'Lengkapi identitas kontraktor terlebih dahulu', icon: docIcon, format: 'PDF' }]),
-                { label: `Lembar Tempel Unit (${label})`, description: 'Instruksi display fisik di pintu unit', href: `/permit-requests/${permit.id}/fitout-tempel?jenis=${value}`, icon: docIcon, format: 'PDF' },
-                { label: `Kartu Identitas Kerja (${label})`, description: 'Tanda pengenal pekerja unit', href: `/permit-requests/${permit.id}/kode-fitout?jenis=${value}`, icon: docIcon, format: 'PDF' },
-                { label: `Ketentuan & Regulasi ${label}`, description: `Standar operasional pelaksanaan ${label.toLowerCase()}`, href: `/permit-requests/${permit.id}/peraturan-fitout?jenis=${value}`, icon: docIcon, format: activeDocFiles['peraturan-fitout'] ?? 'PDF' },
+                docItem({ label: `Lembar Tempel Unit (${label})`, description: 'Instruksi display fisik di pintu unit', url: `/permit-requests/${permit.id}/fitout-tempel?jenis=${value}` }),
+                docItem({ label: `Kartu Identitas Kerja (${label})`, description: 'Tanda pengenal pekerja unit', url: `/permit-requests/${permit.id}/kode-fitout?jenis=${value}` }),
+                docItem({ label: `Ketentuan & Regulasi ${label}`, description: `Standar operasional pelaksanaan ${label.toLowerCase()}`, url: `/permit-requests/${permit.id}/peraturan-fitout?jenis=${value}`, format: activeDocFiles['peraturan-fitout'] ?? 'PDF' }),
             ],
         })),
         ...((permit.activity_types ?? []).some((v) => ['masuk_barang', 'fit_out', 'pull_out'].includes(v)) ? [{
             title: 'Logistik & Penitipan',
             items: fitoutDocVariants.length
-                ? fitoutDocVariants.map(({ value, label }) => ({
+                ? fitoutDocVariants.map(({ value, label }) => docItem({
                     label: `Izin Penitipan Barang (${label})`,
                     description: 'Otorisasi akses loading dock & bongkar muat',
-                    href: `/permit-requests/${permit.id}/penitipan-barang?jenis=${value}`,
-                    icon: docIcon,
+                    url: `/permit-requests/${permit.id}/penitipan-barang?jenis=${value}`,
                     format: activeDocFiles['penitipan-barang'] ?? 'PDF',
                 }))
-                : [{ label: 'Izin Penitipan Barang', description: 'Otorisasi akses loading dock & bongkar muat', href: `/permit-requests/${permit.id}/penitipan-barang`, icon: docIcon, format: activeDocFiles['penitipan-barang'] ?? 'PDF' }],
+                : [docItem({
+                    label: 'Izin Penitipan Barang',
+                    description: 'Otorisasi akses loading dock & bongkar muat',
+                    url: `/permit-requests/${permit.id}/penitipan-barang`,
+                    format: activeDocFiles['penitipan-barang'] ?? 'PDF',
+                })],
         }] : []),
         ...(isLembur ? [{
             title: 'Izin Lembur',
             items: [
-                { label: 'Regulasi & Tata Tertib Lembur', description: 'Standar keselamatan & jam operasional malam', href: `/permit-requests/${permit.id}/tata-tertib-lembur`, icon: docIcon, format: activeDocFiles['tata-tertib-lembur'] ?? 'PDF' },
+                docItem({
+                    label: 'Regulasi & Tata Tertib Lembur',
+                    description: 'Standar keselamatan & jam operasional malam',
+                    url: `/permit-requests/${permit.id}/tata-tertib-lembur`,
+                    format: activeDocFiles['tata-tertib-lembur'] ?? 'PDF',
+                }),
             ],
         }] : []),
     ];
 
     const docsMenuIcon = (
-        <IconDownload className="w-4 h-4 text-slate-500" aria-hidden="true" />
+        <IconPrinter className="w-4 h-4 text-slate-500" aria-hidden="true" />
     );
 
     const picWa = formatWaLink(permit.pic_phone);
@@ -571,7 +627,7 @@ export default function Show({
                             </button>
                         )}
 
-                        <DropdownMenu label="Unduh Dokumen" icon={docsMenuIcon} sections={docSections} />
+                        <DropdownMenu label="Dokumen & Cetak" icon={docsMenuIcon} sections={docSections} />
 
                         {can_revise && (
                             <button
@@ -1580,7 +1636,17 @@ export default function Show({
                 open={Boolean(fitoutModal)}
                 jenis={fitoutModal?.jenis ?? 'fit_out'}
                 onClose={() => setFitoutModal(null)}
+                onPreview={openPdfPreview}
                 permit={permit}
+            />
+
+            <PermitPdfPreviewModal
+                open={Boolean(pdfPreview)}
+                onClose={() => setPdfPreview(null)}
+                title={pdfPreview?.title}
+                subtitle={pdfPreview?.subtitle}
+                url={pdfPreview?.url ?? ''}
+                cacheKey={pdfPreview?.openedAt}
             />
 
             {/* Modal Kartu Akses QR Digital */}
@@ -1635,13 +1701,21 @@ export default function Show({
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-2 pt-1">
-                                        <a
-                                            href={`/permit-requests/${permit.id}/qr-label`}
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setQrModalOpen(false);
+                                                openPdfPreview({
+                                                    title: 'Label QR Akses Digital',
+                                                    subtitle: `${permit.permit_number} · Label cetak A6`,
+                                                    url: `/permit-requests/${permit.id}/qr-label`,
+                                                });
+                                            }}
                                             className="py-2.5 px-3 text-center text-xs font-semibold text-white bg-[#1B365D] hover:bg-[#1a2f52] rounded-lg transition flex items-center justify-center gap-1.5"
                                         >
-                                            <IconDownload className="w-4 h-4" aria-hidden="true" />
-                                            <span>Unduh Label PDF</span>
-                                        </a>
+                                            <IconPrinter className="w-4 h-4" aria-hidden="true" />
+                                            <span>Pratinjau Label PDF</span>
+                                        </button>
                                         <a
                                             href={share.url}
                                             target="_blank"

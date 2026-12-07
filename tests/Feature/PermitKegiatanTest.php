@@ -17,6 +17,7 @@ use Carbon\Carbon;
 use Database\Seeders\DepartmentSeeder;
 use Database\Seeders\TenantCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -102,6 +103,7 @@ class PermitKegiatanTest extends TestCase
         $this->assertSame('EVT', PermitNumberService::codeFor(['event']));
         $this->assertSame('MTG', PermitNumberService::codeFor(['meeting_internal']));
         $this->assertSame('STO', PermitNumberService::codeFor(['stock_opname']));
+        $this->assertSame('TRN', PermitNumberService::codeFor(['training']));
         $this->assertSame('TC', PermitNumberService::codeFor(['kerja']));
     }
 
@@ -218,5 +220,127 @@ class PermitKegiatanTest extends TestCase
         $res->assertOk();
         $this->assertStringContainsString('application/pdf', $res->headers->get('Content-Type'));
         $this->assertStringContainsString('Izin-Kegiatan-', $res->headers->get('Content-Disposition'));
+    }
+
+    public function test_training_kegiatan_creates_trn_permit_filters_and_generates_pdf(): void
+    {
+        $staff = $this->staff();
+        $tenant = $this->tenant();
+
+        $res = $this->actingAs($staff)
+            ->from('/permit-requests/create?mode=kegiatan')
+            ->post('/permit-requests', $this->kegiatanPayload($tenant, [
+                'kegiatan_type' => 'training',
+                'event_name' => 'Training Kasir & POS',
+            ]));
+
+        $res->assertRedirect();
+        $permit = PermitRequest::latest('created_at')->firstOrFail();
+
+        $this->assertSame(['training'], $permit->activity_types);
+        $this->assertStringContainsString('/TRN/', $permit->permit_number);
+        $this->assertTrue($permit->is_kegiatan);
+
+        $approvals = $permit->approvals()->orderBy('order')->get()->keyBy('step_key');
+        $this->assertSame('approved', $approvals['tenancy']->status);
+        $this->assertSame('pending', $approvals['tenant_manager']->status);
+
+        $indexRes = $this->actingAs($staff)->get('/permit-requests?category=kegiatan')->assertOk();
+        $ids = collect($indexRes->viewData('page')['props']['permits']['data'])->pluck('id')->all();
+        $this->assertContains($permit->id, $ids);
+
+        $pdfRes = $this->actingAs($staff)->get("/permit-requests/{$permit->id}/pdf");
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', $pdfRes->headers->get('Content-Type'));
+        $this->assertStringContainsString('Izin-Kegiatan-', $pdfRes->headers->get('Content-Disposition'));
+    }
+
+    public function test_kegiatan_pdf_uses_flexible_title_general_labels_and_no_qr_code(): void
+    {
+        $staff = $this->staff();
+        $tenant = $this->tenant();
+
+        $capturedData = null;
+        View::composer('pdf.permit-kegiatan', function ($view) use (&$capturedData) {
+            if ($capturedData === null) {
+                $capturedData = $view->getData();
+            }
+        });
+
+        $cases = [
+            'stock_opname' => [
+                'expectedTitle' => '<u>IZIN STOCK OPNAME TENANT</u>',
+                'forbiddenLabels' => ['NAMA STOCK OPNAME', 'TANGGAL STOCK OPNAME'],
+            ],
+            'training' => [
+                'expectedTitle' => '<u>IZIN TRAINING TENANT</u>',
+                'forbiddenLabels' => ['NAMA TRAINING', 'TANGGAL TRAINING'],
+            ],
+        ];
+
+        foreach ($cases as $type => $case) {
+            $permit = app(PermitRequestService::class)->create([
+                'activity_types' => [$type],
+                'request_date' => Carbon::today()->toDateString(),
+                'tenant_id' => $tenant->id,
+                'event_name' => 'Kegiatan '.strtoupper($type),
+                'event_area' => 'Dalam Unit Tenant',
+                'pic_name' => 'Ibu Mila',
+                'work_start_date' => Carbon::today()->toDateString(),
+                'work_end_date' => Carbon::today()->toDateString(),
+                'work_start_time' => '15:00',
+                'work_end_time' => '18:00',
+            ], $staff);
+
+            $capturedData = null;
+            $res = $this->actingAs($staff)->get("/permit-requests/{$permit->id}/pdf");
+            $res->assertOk();
+            $this->assertNotNull($capturedData);
+
+            $html = view('pdf.permit-kegiatan', $capturedData)->render();
+
+            $this->assertStringContainsString($case['expectedTitle'], $html);
+            $this->assertStringContainsString('NAMA KEGIATAN', $html);
+            $this->assertStringContainsString('TANGGAL KEGIATAN', $html);
+            $this->assertStringContainsString('JAM KEGIATAN', $html);
+            $this->assertStringContainsString('AREA KEGIATAN', $html);
+            $this->assertStringContainsString('DIKELUARKAN OLEH,', $html);
+
+            foreach ($case['forbiddenLabels'] as $forbidden) {
+                $this->assertStringNotContainsString($forbidden, $html);
+            }
+            $this->assertStringNotContainsString('qrbox', $html);
+            $this->assertStringNotContainsString('Pindai untuk verifikasi', $html);
+            $this->assertStringNotContainsString('data:image/svg+xml', $html);
+        }
+    }
+
+    public function test_kegiatan_pdf_supports_inline_preview_and_download_modes(): void
+    {
+        $staff = $this->staff();
+        $tenant = $this->tenant();
+
+        $permit = app(PermitRequestService::class)->create([
+            'activity_types' => ['event'],
+            'request_date' => Carbon::today()->toDateString(),
+            'tenant_id' => $tenant->id,
+            'event_name' => 'Festival Kuliner Nusantara',
+            'event_area' => 'Atrium Utama GF',
+            'pic_name' => 'Ibu Mila',
+            'work_start_date' => Carbon::today()->toDateString(),
+            'work_end_date' => Carbon::today()->toDateString(),
+        ], $staff);
+
+        $previewRes = $this->actingAs($staff)->get("/permit-requests/{$permit->id}/pdf?preview=1");
+        $previewRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $previewRes->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', (string) $previewRes->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Izin-Kegiatan-', (string) $previewRes->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('no-store', (string) $previewRes->headers->get('Cache-Control'));
+
+        $downloadRes = $this->actingAs($staff)->get("/permit-requests/{$permit->id}/pdf");
+        $downloadRes->assertOk();
+        $this->assertStringContainsString('attachment', (string) $downloadRes->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('Izin-Kegiatan-', (string) $downloadRes->headers->get('Content-Disposition'));
     }
 }

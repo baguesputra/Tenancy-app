@@ -122,11 +122,13 @@ class DashboardCalendarService
                 $type = 'pameran';
                 $title = "{$p->permit_number} — {$p->store_name_snapshot}";
                 $displayTitle = $p->store_name_snapshot ?: ($p->event_name ?: $p->permit_number);
-            } elseif (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname'], $types))) {
+            } elseif (! empty(array_intersect(['event', 'meeting_internal', 'stock_opname', 'training'], $types))) {
                 $type = 'kegiatan';
                 $kind = in_array('event', $types, true)
                     ? 'Event'
-                    : (in_array('meeting_internal', $types, true) ? 'Meeting' : 'Stock Opname');
+                    : (in_array('meeting_internal', $types, true)
+                        ? 'Meeting'
+                        : (in_array('stock_opname', $types, true) ? 'Stock Opname' : 'Training'));
                 $title = "{$kind}: {$p->store_name_snapshot}".($p->event_name ? " — {$p->event_name}" : '')." ({$p->permit_number})";
                 $displayTitle = $p->event_name ? "{$store} · {$p->event_name}" : "{$kind} · {$store}";
             } elseif (in_array('langganan_parkir', $types, true)) {

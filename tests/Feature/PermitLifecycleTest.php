@@ -383,4 +383,103 @@ class PermitLifecycleTest extends TestCase
 
         Carbon::setTestNow();
     }
+
+    public function test_fit_out_and_pull_out_extensions_and_revisions_follow_opsi_a_duration_rules(): void
+    {
+        $ctx = $this->seedActors();
+        Carbon::setTestNow('2026-10-01 09:00:00');
+        $service = app(PermitRequestService::class);
+
+        $fitOut = $service->create([
+            'activity_types' => ['fit_out'],
+            'request_date' => '2026-10-01',
+            'tenant_id' => $ctx['tenant']->id,
+            'work_start_date' => '2026-10-01',
+            'work_end_date' => '2026-10-30',
+            'worker_count' => 2,
+        ], $ctx['tenancyStaff']);
+
+        // Revisi Fit Out > 7 hari (mis. 40 hari) diizinkan.
+        $this->actingAs($ctx['tenancyStaff'])
+            ->post("/permit-requests/{$fitOut->id}/revise", [
+                'work_start_date' => '2026-10-01',
+                'work_end_date' => '2026-11-09',
+                'reason' => 'Material utama datang terlambat sehingga butuh tambahan waktu.',
+            ])
+            ->assertRedirect();
+        $this->assertSame('2026-11-09', $fitOut->fresh()->work_end_date->toDateString());
+
+        $fitOut->approvals()->where('step_key', 'bs')->update(['status' => 'approved', 'approved_at' => now()]);
+        Carbon::setTestNow('2026-11-10 09:00:00');
+
+        $fitProps = $this->actingAs($ctx['tenancyStaff'])
+            ->get("/permit-requests/{$fitOut->id}")
+            ->assertOk()
+            ->viewData('page')['props'];
+
+        $this->assertSame(30, $fitProps['extend_defaults']['default_days']);
+        $this->assertNull($fitProps['extend_defaults']['max_days']);
+        $this->assertSame('2026-11-10', $fitProps['extend_defaults']['work_start_date']);
+        $this->assertSame('2026-12-09', $fitProps['extend_defaults']['work_end_date']);
+
+        // Perpanjang Fit Out 45 hari lolos (Opsi A tanpa batas atas).
+        $this->actingAs($ctx['tenancyStaff'])
+            ->post("/permit-requests/{$fitOut->id}/extend", [
+                'work_start_date' => '2026-11-10',
+                'work_end_date' => '2026-12-24',
+                'extension_note' => 'Pekerjaan interior berlanjut hingga akhir Desember.',
+            ])
+            ->assertRedirect();
+
+        // Pull Out: default perpanjangan 14 hari & bebas batas atas.
+        Carbon::setTestNow('2026-10-01 09:00:00');
+        $pullOut = $service->create([
+            'activity_types' => ['pull_out'],
+            'request_date' => '2026-10-01',
+            'tenant_id' => $ctx['tenant']->id,
+            'work_start_date' => '2026-10-01',
+            'work_end_date' => '2026-10-14',
+            'worker_count' => 2,
+        ], $ctx['tenancyStaff']);
+        $pullOut->approvals()->where('step_key', 'bs')->update(['status' => 'approved', 'approved_at' => now()]);
+
+        Carbon::setTestNow('2026-10-15 09:00:00');
+        $pullProps = $this->actingAs($ctx['tenancyStaff'])
+            ->get("/permit-requests/{$pullOut->id}")
+            ->assertOk()
+            ->viewData('page')['props'];
+
+        $this->assertSame(14, $pullProps['extend_defaults']['default_days']);
+        $this->assertNull($pullProps['extend_defaults']['max_days']);
+        $this->assertSame('2026-10-15', $pullProps['extend_defaults']['work_start_date']);
+        $this->assertSame('2026-10-28', $pullProps['extend_defaults']['work_end_date']);
+
+        $this->actingAs($ctx['tenancyStaff'])
+            ->post("/permit-requests/{$pullOut->id}/extend", [
+                'work_start_date' => '2026-10-15',
+                'work_end_date' => '2026-11-05',
+                'extension_note' => 'Pembongkaran aset masih berlanjut 22 hari.',
+            ])
+            ->assertRedirect();
+
+        // Kerja biasa saat revisi > 7 hari tetap ditolak.
+        $kerja = $service->create([
+            'activity_types' => ['kerja'],
+            'request_date' => '2026-10-15',
+            'tenant_id' => $ctx['tenant']->id,
+            'work_start_date' => '2026-10-15',
+            'work_end_date' => '2026-10-17',
+            'worker_count' => 1,
+        ], $ctx['tenancyStaff']);
+
+        $this->actingAs($ctx['tenancyStaff'])
+            ->post("/permit-requests/{$kerja->id}/revise", [
+                'work_start_date' => '2026-10-15',
+                'work_end_date' => '2026-10-25',
+                'reason' => 'Mencoba memperpanjang jadwal kerja biasa melebihi 7 hari.',
+            ])
+            ->assertSessionHasErrors('work_end_date');
+
+        Carbon::setTestNow();
+    }
 }

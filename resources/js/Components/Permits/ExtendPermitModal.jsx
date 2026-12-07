@@ -7,7 +7,7 @@ import Textarea from '@/Components/Form/Textarea';
 import TimeInput from '@/Components/Form/TimeInput';
 import { IconRefresh } from '@/Components/Icons';
 import Modal from '@/Components/Modal';
-import { addDaysISO, formatDateID } from '@/utils/format';
+import { addDaysISO, formatDateID, getPermitDurationRule, todayISO } from '@/utils/format';
 
 function diffDaysInclusive(startIso, endIso) {
     if (!startIso || !endIso) return null;
@@ -30,7 +30,10 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
     });
 
     const isPameran = (permit?.activity_types ?? []).includes('pameran');
-    const maxDays = defaults?.max_days ?? (isPameran ? null : 7);
+    const fallbackRule = getPermitDurationRule(permit?.activity_types);
+    const defaultDays = defaults?.default_days ?? fallbackRule.defaultDays;
+    const maxDays = defaults && 'max_days' in defaults ? defaults.max_days : fallbackRule.maxDays;
+    const today = todayISO();
 
     useEffect(() => {
         if (!open || !permit) return;
@@ -57,7 +60,7 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
             const prevDays = diffDaysInclusive(prev.work_start_date, prev.work_end_date);
             const targetDays = prevDays && prevDays >= 1
                 ? (maxDays ? Math.min(prevDays, maxDays) : prevDays)
-                : 7;
+                : defaultDays;
             const nextEnd = addDaysISO(nextStart, targetDays - 1);
             return { ...prev, work_start_date: nextStart, work_end_date: nextEnd };
         });
@@ -157,6 +160,7 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                         <FormField compact label="Tanggal Mulai Baru" required error={serverErrors.work_start_date}>
                             <DateInput
                                 value={form.work_start_date}
+                                minDate={defaults?.work_start_date && defaults.work_start_date < today ? defaults.work_start_date : today}
                                 onChange={(e) => handleStartDateChange(e.target.value)}
                             />
                         </FormField>
@@ -164,12 +168,20 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                             compact
                             label="Tanggal Selesai Baru"
                             required
-                            hint={maxDays ? `Default 1 minggu, maks. ${maxDays} hari` : 'Default 1 minggu (bisa disesuaikan)'}
+                            hint={
+                                maxDays
+                                    ? `Default ${defaultDays} hari, maks. ${maxDays} hari`
+                                    : defaultDays === 30
+                                        ? 'Otomatis 30 hari (Fit Out · tanggal sebelum mulai terkunci, ke depan bebas)'
+                                        : defaultDays === 14
+                                            ? 'Otomatis 14 hari (Pull Out · tanggal sebelum mulai terkunci, ke depan bebas)'
+                                            : 'Default 1 minggu (tanggal sebelum mulai terkunci, ke depan bebas)'
+                            }
                             error={serverErrors.work_end_date}
                         >
                             <DateInput
                                 value={form.work_end_date}
-                                minDate={form.work_start_date || undefined}
+                                minDate={form.work_start_date || today}
                                 maxDate={maxEndDate}
                                 onChange={(e) => setForm({ ...form, work_end_date: e.target.value })}
                             />
@@ -179,12 +191,32 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-[11px] font-medium text-slate-500">Durasi cepat:</span>
-                            {[
-                                { label: '2 Hari', days: 2 },
-                                { label: '3 Hari', days: 3 },
-                                { label: '5 Hari', days: 5 },
-                                { label: '1 Minggu', days: 7 },
-                            ].map((preset) => {
+                            {(maxDays === 7
+                                ? [
+                                    { label: '2 Hari', days: 2 },
+                                    { label: '3 Hari', days: 3 },
+                                    { label: '5 Hari', days: 5 },
+                                    { label: '1 Minggu', days: 7 },
+                                ]
+                                : defaultDays === 30
+                                    ? [
+                                        { label: '7 Hari', days: 7 },
+                                        { label: '14 Hari', days: 14 },
+                                        { label: '30 Hari', days: 30 },
+                                    ]
+                                    : defaultDays === 14
+                                        ? [
+                                            { label: '3 Hari', days: 3 },
+                                            { label: '7 Hari', days: 7 },
+                                            { label: '14 Hari', days: 14 },
+                                        ]
+                                        : [
+                                            { label: '3 Hari', days: 3 },
+                                            { label: '7 Hari', days: 7 },
+                                            { label: '14 Hari', days: 14 },
+                                            { label: '30 Hari', days: 30 },
+                                        ]
+                            ).map((preset) => {
                                 const active = durationDays === preset.days;
                                 return (
                                     <button

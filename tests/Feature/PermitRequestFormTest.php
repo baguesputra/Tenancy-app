@@ -293,10 +293,11 @@ class PermitRequestFormTest extends TestCase
         $permit = app(PermitRequestService::class)->create($this->payload(['needs_manager_approval' => true]), $staff);
         $steps = $permit->approvals()->orderBy('order')->get()->keyBy('step_key');
 
-        // Staff tenancy biasa menyetujui tahap tenancy...
-        $this->actingAs($staff)->post("/approvals/{$steps['tenancy']->id}/approve")->assertRedirect();
+        // Tahap tenancy otomatis disetujui saat pengajuan oleh Tenancy.
+        $this->assertSame('approved', $steps['tenancy']->status);
+        $this->assertSame($staff->id, $steps['tenancy']->approved_by);
 
-        // ...tapi tidak boleh approve tahap manager.
+        // Staff tenancy biasa tidak boleh approve tahap manager.
         $this->actingAs($staff)
             ->post("/approvals/{$steps['tenant_manager']->id}/approve")
             ->assertSessionHasErrors('approval');
@@ -362,6 +363,12 @@ class PermitRequestFormTest extends TestCase
         ]), $tenancyUser);
 
         $step = $permit->approvals()->where('step_key', 'tenancy')->firstOrFail();
+        $this->assertSame('approved', $step->status);
+        $this->assertSame('completed', $permit->fresh()->status);
+
+        // Uji guard departemen pada data legacy berstatus pending.
+        $step->update(['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+        $permit->update(['status' => 'pending']);
 
         $this->actingAs($bsUser)
             ->post("/approvals/{$step->id}/approve")
@@ -372,6 +379,90 @@ class PermitRequestFormTest extends TestCase
             ->post("/approvals/{$step->id}/approve")
             ->assertRedirect();
         $this->assertSame('approved', $step->fresh()->status);
+    }
+
+    public function test_fit_out_dan_pull_out_bebas_batas_maksimal_opsi_a_saat_buat(): void
+    {
+        $user = $this->makeUser();
+        $start = Carbon::today()->toDateString();
+
+        // Fit Out: 30 hari & > 30 hari lolos (hanya tanggal sebelum mulai yang ditolak).
+        $this->actingAs($user)
+            ->from('/permit-requests/create')
+            ->post('/permit-requests', $this->payload([
+                'activity_types' => ['fit_out'],
+                'work_start_date' => $start,
+                'work_end_date' => Carbon::today()->addDays(29)->toDateString(),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->from('/permit-requests/create')
+            ->post('/permit-requests', $this->payload([
+                'activity_types' => ['kerja', 'fit_out'],
+                'work_start_date' => $start,
+                'work_end_date' => Carbon::today()->addDays(44)->toDateString(),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        // Pull Out: 14 hari & > 14 hari lolos.
+        $this->actingAs($user)
+            ->from('/permit-requests/create')
+            ->post('/permit-requests', $this->payload([
+                'activity_types' => ['pull_out'],
+                'work_start_date' => $start,
+                'work_end_date' => Carbon::today()->addDays(13)->toDateString(),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($user)
+            ->from('/permit-requests/create')
+            ->post('/permit-requests', $this->payload([
+                'activity_types' => ['kerja', 'pull_out'],
+                'work_start_date' => $start,
+                'work_end_date' => Carbon::today()->addDays(20)->toDateString(),
+            ]))
+            ->assertSessionHasNoErrors();
+
+        // Tanggal sebelum mulai tetap ditolak untuk Fit Out / Pull Out.
+        $this->actingAs($user)
+            ->from('/permit-requests/create')
+            ->post('/permit-requests', $this->payload([
+                'activity_types' => ['fit_out'],
+                'work_start_date' => Carbon::today()->addDays(5)->toDateString(),
+                'work_end_date' => Carbon::today()->addDays(2)->toDateString(),
+            ]))
+            ->assertSessionHasErrors('work_end_date');
+
+        $this->assertDatabaseCount('permit_requests', 4);
+    }
+
+    public function test_create_auto_approves_tenancy_and_notifies_next_department(): void
+    {
+        $tenancyStaff = $this->makeUser();
+        $bsDept = Department::firstOrCreate(['name' => 'Building Service']);
+        $bsUser = User::create([
+            'name' => 'BS Staff',
+            'email' => 'bs-auto-'.uniqid().'@t.id',
+            'employee_number' => 'BSA-'.uniqid(),
+            'branch_id' => $tenancyStaff->branch_id,
+            'department_id' => $bsDept->id,
+            'password' => bcrypt('password'),
+        ]);
+
+        $permit = app(PermitRequestService::class)->create($this->payload(['goods' => []]), $tenancyStaff);
+
+        $approvals = $permit->approvals()->orderBy('order')->get()->keyBy('step_key');
+        $this->assertSame('approved', $approvals['tenancy']->status);
+        $this->assertSame($tenancyStaff->id, $approvals['tenancy']->approved_by);
+        $this->assertSame('pending', $approvals['bs']->status);
+        $this->assertSame('pending', $permit->status);
+
+        // Notifikasi langsung menuju BS, bukan Tenancy.
+        $bsNotifs = $bsUser->notifications()->get();
+        $this->assertCount(1, $bsNotifs);
+        $this->assertSame('Surat Izin Menunggu Persetujuan', $bsNotifs->first()->data['title'] ?? null);
+        $this->assertSame(0, $tenancyStaff->notifications()->count());
     }
 
     public function test_security_check_resolves_department_per_branch_and_blocks_cross_branch(): void
@@ -547,5 +638,47 @@ class PermitRequestFormTest extends TestCase
 
         $this->assertDatabaseHas('notifications', ['notifiable_id' => $activeUser->id]);
         $this->assertDatabaseMissing('notifications', ['notifiable_id' => $inactiveUser->id]);
+    }
+
+    public function test_index_category_kerja_combines_tenant_and_vendor_counts(): void
+    {
+        $staff = $this->makeUser();
+        $service = app(PermitRequestService::class);
+
+        $tenantPermit = $service->create($this->payload(['goods' => []]), $staff);
+        $vendorPermit = $service->create([
+            'activity_types' => ['kerja'],
+            'request_date' => Carbon::today()->toDateString(),
+            'is_external' => true,
+            'contractor_company' => 'PT Kontraktor Test',
+            'contractor_pic' => 'Budi',
+            'contractor_phone' => '0812345',
+            'work_start_date' => Carbon::today()->toDateString(),
+            'work_end_date' => Carbon::today()->toDateString(),
+            'worker_count' => 1,
+        ], $staff);
+        $parkirPermit = $service->create([
+            'tenant_id' => $tenantPermit->tenant_id,
+            'activity_types' => ['langganan_parkir'],
+            'request_date' => Carbon::today()->toDateString(),
+            'vehicle_plate' => 'DA 9999 XX',
+            'vehicle_type' => 'mobil',
+            'applicant_name' => 'Siti',
+            'applicant_position' => 'Manager',
+        ], $staff);
+
+        $res = $this->actingAs($staff)->get('/permit-requests?category=kerja')->assertOk();
+        $props = $res->viewData('page')['props'];
+
+        $this->assertSame(2, $props['summary']['counts']['kerja']);
+        $this->assertSame(1, $props['summary']['counts']['tenant']);
+        $this->assertSame(1, $props['summary']['counts']['vendor']);
+        $this->assertSame(1, $props['summary']['counts']['parkir']);
+        $this->assertSame(2, $props['summary']['filtered_total']);
+
+        $ids = collect($props['permits']['data'])->pluck('id')->all();
+        $this->assertContains($tenantPermit->id, $ids);
+        $this->assertContains($vendorPermit->id, $ids);
+        $this->assertNotContains($parkirPermit->id, $ids);
     }
 }
