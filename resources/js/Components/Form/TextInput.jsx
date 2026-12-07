@@ -10,15 +10,17 @@ export default function TextInput({
     inputMask = null,
     debounceMs,
     type = 'text',
+    value: controlledValue,
+    onChange: externalOnChange,
     ...props
 }) {
-    const [value, setValue] = useState(props.value ?? '');
+    const [uncontrolledValue, setUncontrolledValue] = useState(controlledValue ?? '');
 
     useEffect(() => {
-        if (props.value !== undefined && props.value !== value) {
-            setValue(props.value ?? '');
+        if (controlledValue !== undefined) {
+            setUncontrolledValue(controlledValue ?? '');
         }
-    }, [props.value]);
+    }, [controlledValue]);
 
     const handleChange = (e) => {
         let inputValue = e.target.value;
@@ -41,18 +43,22 @@ export default function TextInput({
             }
         }
 
-        setValue(inputValue);
-        if (props.onChange) props.onChange(e);
+        if (controlledValue === undefined) {
+            setUncontrolledValue(inputValue);
+        }
+        if (externalOnChange) externalOnChange(e);
     };
 
     const handleClear = () => {
-        setValue('');
-        if (props.onChange) {
-            props.onChange({ target: { value: '', name: props.name } });
+        if (controlledValue === undefined) {
+            setUncontrolledValue('');
+        }
+        if (externalOnChange) {
+            externalOnChange({ target: { value: '', name: props.name } });
         }
     };
 
-    const displayValue = props.value !== undefined ? (props.value ?? '') : value;
+    const displayValue = controlledValue !== undefined ? (controlledValue ?? '') : uncontrolledValue;
 
     return (
         <div className="relative min-w-0">
