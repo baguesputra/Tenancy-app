@@ -1,25 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-const ANNOT_COLOR = '#ff0000';
-
-function getPosition(timeoutMs = 8000) {
-    return new Promise((resolve) => {
-        if (!navigator.geolocation) return resolve(null);
-        let done = false;
-        const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
-        navigator.geolocation.getCurrentPosition(
-            (pos) => { if (!done) { done = true; clearTimeout(timer); resolve(pos.coords); } },
-            () => { if (!done) { done = true; clearTimeout(timer); resolve(null); } },
-            { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 }
-        );
-    });
-}
-
-function stampWita(date = new Date()) {
-    const d = date.toLocaleDateString('id-ID', { timeZone: 'Asia/Makassar', day: '2-digit', month: 'short', year: 'numeric' });
-    const t = date.toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-    return `${d}, ${t} WITA`;
-}
+const ANNOT_COLORS = [
+    { key: 'red', label: 'Merah', hex: '#EF4444' },
+    { key: 'yellow', label: 'Kuning', hex: '#FACC15' },
+    { key: 'cyan', label: 'Biru Cyan', hex: '#06B6D4' },
+];
 
 function loadImage(blob) {
     return new Promise((resolve, reject) => {
@@ -31,23 +16,64 @@ function loadImage(blob) {
     });
 }
 
+function drawShape(ctx, shape, w, h, dashed = false) {
+    const strokeColor = shape.color || ANNOT_COLORS[0].hex;
+    const lineW = Math.max(3, Math.min(w, h) * 0.008);
+    const p = shape.p.map(([rx, ry]) => [rx * w, ry * h]);
+    const [[x1, y1], [x2, y2]] = p;
+
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.fillStyle = strokeColor;
+    ctx.lineWidth = lineW;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(0,0,0,0.55)';
+    ctx.shadowBlur = 3;
+    if (dashed) {
+        ctx.setLineDash([8, 6]);
+    }
+
+    if (shape.type === 'circle') {
+        ctx.beginPath();
+        ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 || 8, Math.abs(y2 - y1) / 2 || 8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        if (!dashed) {
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            const head = Math.max(12, Math.min(w, h) * 0.035);
+            [ang - 0.42, ang + 0.42].forEach((a) => {
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - head * Math.cos(a), y2 - head * Math.sin(a));
+                ctx.stroke();
+            });
+        }
+    }
+
+    ctx.restore();
+}
+
 /**
- * Kamera realtime-only untuk sidak: jepret → overlay jam+koordinat dibakar ke gambar
- * → anotasi lingkaran/panah → hasil File diserahkan ke parent. Tanpa jalur upload.
+ * Kamera realtime-only untuk sidak: jepret -> pure foto murni (tanpa watermark jam/lokasi)
+ * -> anotasi lingkaran/panah dengan pilihan 3 warna kontras -> hasil File diserahkan ke parent.
  */
-export default function RealtimePhotoCapture({ tenantName = '', disabled = false, buttonLabel = 'Ambil Foto', buttonHint = 'Kamera realtime', onCapture }) {
+export default function RealtimePhotoCapture({ tenantName: _tenantName = '', disabled = false, buttonLabel = 'Ambil Foto', buttonHint = 'Kamera realtime', onCapture }) {
     const [cameraOpen, setCameraOpen] = useState(false);
     const [cameraError, setCameraError] = useState('');
     const [phase, setPhase] = useState('idle'); // idle | preview
     const [baseImg, setBaseImg] = useState(null);
-    const [meta, setMeta] = useState(null);
     const [tool, setTool] = useState('circle'); // circle | arrow
+    const [color, setColor] = useState(ANNOT_COLORS[0].hex);
     const [shapes, setShapes] = useState([]);
     const [saving, setSaving] = useState(false);
 
     const videoRef = useRef(null);
     const streamRef = useRef(null);
-    const coordsRef = useRef(null);
     const canvasRef = useRef(null);
     const drawRef = useRef(null);
     const [, forceTick] = useState(0);
@@ -68,7 +94,6 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
         setCameraOpen(false);
         setPhase('idle');
         setBaseImg(null);
-        setMeta(null);
         setShapes([]);
         setCameraError('');
         setSaving(false);
@@ -80,8 +105,6 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
             setCameraError('Kamera realtime butuh HTTPS atau localhost. Buka halaman ini via HTTPS.');
             return;
         }
-        // Minta lokasi lebih awal selagi user membidik, biar siap saat jepret.
-        getPosition().then((c) => { coordsRef.current = c; });
         try {
             let stream;
             try {
@@ -119,14 +142,10 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
         setCameraOpen(false);
         try {
             const img = await loadImage(blob);
-            const coords = coordsRef.current;
-            setMeta({
-                at: new Date(),
-                coords: coords ? { lat: coords.latitude, lng: coords.longitude } : null,
-            });
             setBaseImg(img);
             setShapes([]);
             setTool('circle');
+            setColor(ANNOT_COLORS[0].hex);
             setPhase('preview');
         } catch {
             setCameraError('Gagal memproses foto. Coba jepret ulang.');
@@ -146,52 +165,7 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
         const w = box.width;
         const h = box.width * (baseImg.height / baseImg.width);
         ctx.drawImage(baseImg, 0, 0, w, h);
-        drawOverlayPreview(ctx, w, h);
-        ctx.strokeStyle = ANNOT_COLOR;
-        ctx.fillStyle = ANNOT_COLOR;
-        ctx.lineWidth = Math.max(3, Math.min(w, h) * 0.008);
-        ctx.lineCap = 'round';
-        shapes.forEach((s) => {
-            const p = s.p.map(([rx, ry]) => [rx * w, ry * h]);
-            if (s.type === 'circle') {
-                const [[x1, y1], [x2, y2]] = p;
-                ctx.beginPath();
-                ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 || 8, Math.abs(y2 - y1) / 2 || 8, 0, 0, Math.PI * 2);
-                ctx.stroke();
-            } else {
-                const [[x1, y1], [x2, y2]] = p;
-                ctx.beginPath();
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-                ctx.stroke();
-                const ang = Math.atan2(y2 - y1, x2 - x1);
-                const head = Math.max(12, Math.min(w, h) * 0.035);
-                [ang - 0.42, ang + 0.42].forEach((a) => {
-                    ctx.beginPath();
-                    ctx.moveTo(x2, y2);
-                    ctx.lineTo(x2 - head * Math.cos(a), y2 - head * Math.sin(a));
-                    ctx.stroke();
-                });
-            }
-        });
-    };
-
-    // Pratinjau overlay (dibakar ulang resolusi penuh saat simpan).
-    const drawOverlayPreview = (ctx, w, h) => {
-        if (!meta) return;
-        const stripH = Math.max(44, h * 0.09);
-        ctx.fillStyle = 'rgba(0,0,0,0.62)';
-        ctx.fillRect(0, h - stripH, w, stripH);
-        ctx.fillStyle = '#ffffff';
-        ctx.textBaseline = 'middle';
-        const pad = stripH * 0.18;
-        ctx.font = `bold ${Math.round(stripH * 0.3)}px sans-serif`;
-        ctx.fillText((tenantName || '').toUpperCase().slice(0, 40), pad, h - stripH + stripH * 0.3);
-        ctx.font = `${Math.round(stripH * 0.24)}px sans-serif`;
-        const coord = meta.coords
-            ? `${meta.coords.lat.toFixed(4)}, ${meta.coords.lng.toFixed(4)}`
-            : 'GPS nonaktif';
-        ctx.fillText(`${stampWita(meta.at)} • ${coord}`, pad, h - stripH * 0.22);
+        shapes.forEach((s) => drawShape(ctx, s, w, h));
     };
 
     useEffect(() => { redraw(); });
@@ -224,43 +198,28 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
         drawRef.current = null;
         const dist = Math.hypot(end[0] - start[0], end[1] - start[1]);
         if (dist < 0.01) return;
-        setShapes((prev) => [...prev, { type: tool, p: [start, end] }]);
+        setShapes((prev) => [...prev, { type: tool, color, p: [start, end] }]);
     };
 
     // Ghost bentuk yang sedang digambar.
     useEffect(() => {
         if (!drawRef.current || !canvasRef.current || !baseImg) return;
         const canvas = canvasRef.current;
-        const ctx = canvas.getContext('2d');
         const box = canvas.getBoundingClientRect();
         const dpr = window.devicePixelRatio || 1;
         const w = box.width;
         const h = box.width * (baseImg.height / baseImg.width);
         const { start, current } = drawRef.current;
-        const p = [start, current].map(([rx, ry]) => [rx * w, ry * h]);
         redraw();
         const c2 = canvas.getContext('2d');
         c2.save();
         c2.setTransform(dpr, 0, 0, dpr, 0, 0);
-        c2.strokeStyle = ANNOT_COLOR;
-        c2.lineWidth = Math.max(3, Math.min(w, h) * 0.008);
-        c2.setLineDash([8, 6]);
-        const [[x1, y1], [x2, y2]] = p;
-        if (tool === 'circle') {
-            c2.beginPath();
-            c2.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 || 8, Math.abs(y2 - y1) / 2 || 8, 0, 0, Math.PI * 2);
-            c2.stroke();
-        } else {
-            c2.beginPath();
-            c2.moveTo(x1, y1);
-            c2.lineTo(x2, y2);
-            c2.stroke();
-        }
+        drawShape(c2, { type: tool, color, p: [start, current] }, w, h, true);
         c2.restore();
     });
 
     const finalize = async () => {
-        if (!baseImg || !meta) return;
+        if (!baseImg) return;
         setSaving(true);
         try {
             const maxSide = 1600;
@@ -272,48 +231,7 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
             canvas.height = h;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(baseImg, 0, 0, w, h);
-            // Bakar overlay jam + koordinat.
-            const stripH = Math.max(44, h * 0.09);
-            ctx.fillStyle = 'rgba(0,0,0,0.62)';
-            ctx.fillRect(0, h - stripH, w, stripH);
-            ctx.fillStyle = '#ffffff';
-            ctx.textBaseline = 'middle';
-            const pad = stripH * 0.18;
-            ctx.font = `bold ${Math.round(stripH * 0.3)}px sans-serif`;
-            ctx.fillText((tenantName || '').toUpperCase().slice(0, 40), pad, h - stripH + stripH * 0.3);
-            ctx.font = `${Math.round(stripH * 0.24)}px sans-serif`;
-            const coord = meta.coords
-                ? `${meta.coords.lat.toFixed(4)}, ${meta.coords.lng.toFixed(4)}`
-                : 'GPS nonaktif';
-            ctx.fillText(`${stampWita(meta.at)} • ${coord}`, pad, h - stripH * 0.22);
-            // Bakar anotasi.
-            ctx.strokeStyle = ANNOT_COLOR;
-            ctx.fillStyle = ANNOT_COLOR;
-            ctx.lineWidth = Math.max(3, Math.min(w, h) * 0.008);
-            ctx.lineCap = 'round';
-            shapes.forEach((s) => {
-                const p = s.p.map(([rx, ry]) => [rx * w, ry * h]);
-                if (s.type === 'circle') {
-                    const [[x1, y1], [x2, y2]] = p;
-                    ctx.beginPath();
-                    ctx.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 || 8, Math.abs(y2 - y1) / 2 || 8, 0, 0, Math.PI * 2);
-                    ctx.stroke();
-                } else {
-                    const [[x1, y1], [x2, y2]] = p;
-                    ctx.beginPath();
-                    ctx.moveTo(x1, y1);
-                    ctx.lineTo(x2, y2);
-                    ctx.stroke();
-                    const ang = Math.atan2(y2 - y1, x2 - x1);
-                    const head = Math.max(12, Math.min(w, h) * 0.035);
-                    [ang - 0.42, ang + 0.42].forEach((a) => {
-                        ctx.beginPath();
-                        ctx.moveTo(x2, y2);
-                        ctx.lineTo(x2 - head * Math.cos(a), y2 - head * Math.sin(a));
-                        ctx.stroke();
-                    });
-                }
-            });
+            shapes.forEach((s) => drawShape(ctx, s, w, h));
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
             if (!blob) throw new Error('gagal');
             onCapture(new File([blob], `sidak-${Date.now()}.jpg`, { type: 'image/jpeg' }));
@@ -365,7 +283,7 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
                     <div className="w-full max-w-lg bg-white rounded-2xl overflow-hidden my-auto">
                         <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
                             <p className="text-sm font-semibold text-gray-900">Tandai Foto</p>
-                            <p className="text-[11px] text-gray-400">Lingkari / panah bagian yang perlu perhatian</p>
+                            <p className="text-[11px] text-gray-400">Pilih bentuk &amp; warna agar jelas terlihat</p>
                         </div>
                         <div className="px-4">
                             <canvas
@@ -382,7 +300,7 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
                             />
                         </div>
                         {cameraError && <p className="text-xs text-red-600 px-4 pt-2">{cameraError}</p>}
-                        <div className="flex items-center gap-2 px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                             {[
                                 { value: 'circle', label: '○ Lingkaran' },
                                 { value: 'arrow', label: '→ Panah' },
@@ -392,21 +310,41 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
                                     type="button"
                                     onClick={() => setTool(t.value)}
                                     aria-pressed={tool === t.value}
-                                    className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors ${
+                                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                                         tool === t.value
-                                            ? 'border-[#0F1E36] bg-[#0F1E36]/5 text-[#0F1E36]'
+                                            ? 'border-[#1B365D] bg-[#1B365D]/5 text-[#1B365D]'
                                             : 'border-gray-200 text-gray-600'
                                     }`}
                                 >
                                     {t.label}
                                 </button>
                             ))}
+                            <div className="flex items-center gap-1.5 pl-1 border-l border-gray-200" role="group" aria-label="Pilih warna tanda">
+                                {ANNOT_COLORS.map((c) => {
+                                    const active = color === c.hex;
+                                    return (
+                                        <button
+                                            key={c.key}
+                                            type="button"
+                                            onClick={() => setColor(c.hex)}
+                                            aria-label={`Warna ${c.label}`}
+                                            aria-pressed={active}
+                                            title={c.label}
+                                            className={`h-7 w-7 rounded-full border-2 flex items-center justify-center transition-transform ${
+                                                active ? 'scale-110 border-[#1B365D] ring-2 ring-[#1B365D]/20' : 'border-gray-200 hover:scale-105'
+                                            }`}
+                                        >
+                                            <span className="h-4 w-4 rounded-full border border-black/15" style={{ backgroundColor: c.hex }} />
+                                        </button>
+                                    );
+                                })}
+                            </div>
                             <div className="flex-1" />
                             <button
                                 type="button"
                                 onClick={() => setShapes((prev) => prev.slice(0, -1))}
                                 disabled={shapes.length === 0}
-                                className="px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
+                                className="px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
                             >
                                 Urungkan
                             </button>
@@ -414,7 +352,7 @@ export default function RealtimePhotoCapture({ tenantName = '', disabled = false
                                 type="button"
                                 onClick={() => setShapes([])}
                                 disabled={shapes.length === 0}
-                                className="px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
+                                className="px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
                             >
                                 Hapus Semua
                             </button>
