@@ -83,7 +83,7 @@ export default function Index({
 
     const columns = [
         { key: 'schedule', label: 'Jadwal & Durasi', width: '25%' },
-        { key: 'pic', label: 'PIC & Tim', width: '22%' },
+        { key: 'team', label: 'Tim & Riwayat', width: '22%' },
         { key: 'branch', label: 'Cabang', width: '16%' },
         { key: 'coverage', label: 'Cakupan & Temuan', width: '21%' },
         { key: 'status', label: 'Status', width: '16%', align: 'right' },
@@ -205,6 +205,10 @@ export default function Index({
                                     const flaggedTenants = inspections.filter((i) => i.is_flagged).length;
                                     const participants = session.participants ?? [];
                                     const participantNames = participants.map((p) => p.name_snapshot).filter(Boolean).join(', ');
+                                    const inspectorNames = Array.from(new Set(
+                                        inspections.map((i) => i.inspector_name).filter(Boolean)
+                                    ));
+                                    const creatorLabel = session.creator_name ?? session.pic_name ?? '—';
                                     const durationText = formatDurationID(session.started_at, session.ended_at);
 
                                     return (
@@ -232,11 +236,12 @@ export default function Index({
                                                 </span>
                                             </td>
                                             <td className="px-3.5 py-2.5 align-middle">
-                                                <span className="block truncate text-[13px] font-semibold text-slate-900">
-                                                    {session.pic_name ?? '—'}
+                                                <span className="block truncate text-[13px] font-semibold text-slate-900" title={`Dibuka oleh ${creatorLabel}`}>
+                                                    {inspectorNames.length > 0 ? inspectorNames.join(', ') : `Dibuka: ${creatorLabel}`}
                                                 </span>
                                                 <span className="mt-0.5 block truncate text-[11px] text-slate-500" title={participantNames || undefined}>
-                                                    {participants.length > 0 ? `+${participants.length} peserta tim` : 'Inspeksi mandiri'}
+                                                    {inspectorNames.length > 0 ? `Dibuka: ${creatorLabel} · ` : ''}
+                                                    {participants.length > 0 ? `+${participants.length} tim pendamping` : 'Tanpa tim pendamping'}
                                                 </span>
                                             </td>
                                             <td className="whitespace-nowrap px-3.5 py-2.5 align-middle text-[13px] text-slate-600">
@@ -312,7 +317,7 @@ export default function Index({
                                                     Selesai: {session.ended_at ? formatDateTimeShortID(session.ended_at) : '—'} · {formatDurationID(session.started_at, session.ended_at)}
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                                                    <span className="truncate">PIC: {session.pic_name ?? '—'}</span>
+                                                    <span className="truncate">Dibuka: {session.creator_name ?? session.pic_name ?? '—'}</span>
                                                     <span className="truncate">{session.branch?.name ?? '—'}</span>
                                                     <span className="font-mono tabular-nums">{completedTenants}/{totalTenants} tenant</span>
                                                     {flaggedTenants > 0 && (

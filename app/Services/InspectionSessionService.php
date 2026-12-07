@@ -34,18 +34,31 @@ class InspectionSessionService
 
     public function getOrCreateActiveSession(User $user): InspectionSession
     {
-        $active = InspectionSession::where('user_id', $user->id)
+        $own = InspectionSession::where('branch_id', $user->branch_id)
+            ->where('user_id', $user->id)
             ->where('status', 'in_progress')
+            ->latest('started_at')
             ->first();
 
-        return $active ?? $this->startOrSync($user, null);
+        if ($own) {
+            return $own;
+        }
+
+        $branchActive = InspectionSession::where('branch_id', $user->branch_id)
+            ->where('status', 'in_progress')
+            ->latest('started_at')
+            ->first();
+
+        return $branchActive ?? $this->startOrSync($user, null);
     }
 
-    public function markCompleted(InspectionSession $session): InspectionSession
+    public function markCompleted(InspectionSession $session, ?User $actor = null): InspectionSession
     {
         $session->update([
             'status' => 'completed',
             'ended_at' => now(),
+            'completed_by' => $actor?->id,
+            'completed_by_name_snapshot' => $actor?->name,
         ]);
 
         $findingService = app(InspectionFindingService::class);
@@ -94,7 +107,7 @@ class InspectionSessionService
                 throw ValidationException::withMessages(['participant_ids' => 'Ada peserta yang tidak dikenal.']);
             }
             if ($u->id === $session->user_id) {
-                throw ValidationException::withMessages(['participant_ids' => 'PIC sudah otomatis tercatat, tidak perlu dipilih lagi.']);
+                throw ValidationException::withMessages(['participant_ids' => 'Pembuat sesi sudah otomatis tercatat di riwayat sesi.']);
             }
             if ((string) $u->branch_id !== (string) $session->branch_id) {
                 throw ValidationException::withMessages(['participant_ids' => "Peserta {$u->name} beda cabang."]);
@@ -120,7 +133,16 @@ class InspectionSessionService
 
     public function getSessionsForUser(User $user, array $filters = [])
     {
-        $query = InspectionSession::with(['branch', 'user', 'participants', 'inspections.tenant'])
+        $query = InspectionSession::with([
+            'branch',
+            'user:id,name,photo_url',
+            'completedBy:id,name',
+            'participants',
+            'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at,inspected_by,inspector_name_snapshot,added_via,completed_by,completed_by_name_snapshot',
+            'inspections.tenant:id,name',
+            'inspections.inspector:id,name',
+            'inspections.completedBy:id,name',
+        ])
             ->when(! empty($filters['status']), fn ($q) => $q->where('status', $filters['status']))
             ->when(! empty($filters['date_from']), fn ($q) => $q->whereDate('started_at', '>=', $filters['date_from']))
             ->when(! empty($filters['date_to']), fn ($q) => $q->whereDate('started_at', '<=', $filters['date_to']))

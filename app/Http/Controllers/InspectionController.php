@@ -30,7 +30,12 @@ class InspectionController extends Controller
         $inspection->load([
             'tenant.productCategory',
             'tenant.activeTenancy.unit:id,unit_code,floor,block,unit_number',
-            'session', 'session.user:id,name,photo_url', 'session.participants.user:id,photo_url',
+            'inspector:id,name,photo_url',
+            'completedBy:id,name',
+            'session',
+            'session.user:id,name,photo_url',
+            'session.completedBy:id,name',
+            'session.participants.user:id,photo_url',
             'answers.photos', 'extraPhotos',
             'findings.verifier:id,name',
         ]);
@@ -94,8 +99,13 @@ class InspectionController extends Controller
                     'department' => $p->department_name_snapshot,
                     'photo_url' => $p->user?->photo_url,
                 ])->values(),
-                'pic' => $inspection->session->user?->name,
-                'pic_photo_url' => $inspection->session->user?->photo_url,
+                'inspector' => $inspection->inspector_name ?? $inspection->session->creator_name,
+                'inspector_photo_url' => $inspection->inspector?->photo_url ?? $inspection->session->user?->photo_url,
+                'added_via' => $inspection->added_via,
+                'completed_by' => $inspection->completed_by_name,
+                'session_creator' => $inspection->session->creator_name,
+                'session_creator_photo_url' => $inspection->session->user?->photo_url,
+                'session_completed_by' => $inspection->session->completed_by_name,
             ],
             'checklistSnapshot' => $snapshot,
             'findings' => $findings,
@@ -217,7 +227,7 @@ class InspectionController extends Controller
     {
         $this->authorizeAccess($inspection, $request);
 
-        $this->inspectionService->markCompleted($inspection);
+        $this->inspectionService->markCompleted($inspection, $request->user());
 
         return redirect()->route('sessions.show', $inspection->inspection_session_id)
             ->with('success', 'Checklist tenant ini selesai disimpan.');
@@ -272,6 +282,7 @@ class InspectionController extends Controller
         $user = $request->user();
         $inspection->loadMissing('session');
         $isOwner = $inspection->session->user_id === $user->id;
-        abort_unless($isOwner || $user->canViewAllBranches(), 403);
+        $isSameBranch = $user->branch_id && (int) $inspection->session->branch_id === (int) $user->branch_id;
+        abort_unless($isOwner || $isSameBranch || $user->canViewAllBranches(), 403);
     }
 }

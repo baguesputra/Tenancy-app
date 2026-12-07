@@ -229,20 +229,13 @@ class ScanController extends Controller
 
     private function startInspection($tenant, $webUser, InspectionSessionService $sessions, InspectionService $inspections)
     {
-        $ongoing = $inspections->findOngoingInspection($webUser, $tenant);
+        $ongoing = $inspections->findOngoingInspectionInBranch((int) $webUser->branch_id, $tenant);
         if ($ongoing) {
             return redirect()->route('inspections.show', $ongoing->id);
         }
 
-        $other = $inspections->findOtherOngoingInspection($webUser, $tenant);
-        if ($other) {
-            $name = $other->session->user->name ?? 'inspector lain';
-
-            return back()->withErrors(['token' => "Tenant {$tenant->name} sedang disidak {$name}."]);
-        }
-
         $session = $sessions->getOrCreateActiveSession($webUser);
-        $inspection = $inspections->addInspection($session, $tenant);
+        $inspection = $inspections->addInspection($session, $tenant, null, $webUser, 'qr');
 
         return redirect()->route('inspections.show', $inspection->id);
     }

@@ -139,6 +139,27 @@ export default function Show({
     const startedDateLabel = formatSessionHeadingDate(session.started_at);
     const totalFindings = Number(findingsSummary?.total ?? 0);
     const openFindings = Number(findingsSummary?.open ?? 0);
+    const creatorName = session.creator_name ?? session.pic_name ?? '—';
+
+    const tenancyInspectors = useMemo(() => {
+        const map = new Map();
+        inspections.forEach((insp) => {
+            const name = insp.inspector_name || creatorName;
+            if (!name || name === '—') return;
+            const key = insp.inspected_by ? `u:${insp.inspected_by}` : `n:${name}`;
+            const cur = map.get(key) ?? {
+                key,
+                name,
+                photo_url: insp.inspector?.photo_url ?? (insp.inspected_by === session.user_id ? session.user?.photo_url : null),
+                count: 0,
+            };
+            cur.count += 1;
+            map.set(key, cur);
+        });
+        return Array.from(map.values());
+    }, [inspections, creatorName, session.user_id, session.user?.photo_url]);
+
+    const totalFieldStaff = Math.max(1, tenancyInspectors.length) + participants.length;
 
     // Urutan divisi tetap (Building Service, Engineering, Security), sama dengan
     // form "Ubah tim". Tanpa ini tampilan mengikuti urutan penyimpanan, yang
@@ -183,7 +204,8 @@ export default function Show({
             const name = (i.tenant?.name ?? '').toLowerCase();
             const unit = (i.tenant?.active_tenancy?.unit?.unit_code ?? '').toLowerCase();
             const cat = (i.tenant?.product_category?.name ?? '').toLowerCase();
-            return name.includes(q) || unit.includes(q) || cat.includes(q);
+            const inspName = (i.inspector_name ?? '').toLowerCase();
+            return name.includes(q) || unit.includes(q) || cat.includes(q) || inspName.includes(q);
         });
     }, [inspections, filter, sessionSearch]);
 
@@ -421,7 +443,7 @@ export default function Show({
                             </p>
                             <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
                                 <IconUsers className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                                <span className="font-mono tabular-nums text-slate-700 font-medium">{participants.length + 1}</span>
+                                <span className="font-mono tabular-nums text-slate-700 font-medium">{totalFieldStaff}</span>
                                 <span>personil lapangan</span>
                             </p>
                         </div>
@@ -544,6 +566,8 @@ export default function Show({
                                         <tbody className="divide-y divide-[#EDF2F7] bg-white">
                                             {visibleInspections.map((inspection) => {
                                                 const unitCode = inspection.tenant?.active_tenancy?.unit?.unit_code;
+                                                const inspectorName = inspection.inspector_name ?? creatorName;
+                                                const viaLabel = inspection.added_via === 'qr' ? 'QR' : inspection.added_via === 'manual' ? 'Manual' : null;
                                                 const subMeta = [
                                                     inspection.tenant?.product_category?.name,
                                                     inspection.tenant?.tenant_category?.name === 'Anchor' ? 'Anchor' : null,
@@ -578,6 +602,17 @@ export default function Show({
                                                                     {subMeta && (
                                                                         <p className="mt-0.5 truncate text-[11px] text-slate-500">{subMeta}</p>
                                                                     )}
+                                                                    <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                                                                        <span>Penyidak: <strong className="font-medium text-slate-700">{inspectorName}</strong></span>
+                                                                        {viaLabel && (
+                                                                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${inspection.added_via === 'qr' ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200' : 'bg-slate-100 text-slate-600'}`}>
+                                                                                {viaLabel}
+                                                                            </span>
+                                                                        )}
+                                                                        {inspection.completed_by_name && inspection.completed_by_name !== inspectorName && (
+                                                                            <span className="text-slate-400">· Selesai: {inspection.completed_by_name}</span>
+                                                                        )}
+                                                                    </p>
                                                                 </div>
                                                             </div>
                                                         </td>
@@ -633,6 +668,10 @@ export default function Show({
                                                     <span className="font-mono">{inspection.tenant?.active_tenancy?.unit?.unit_code ?? 'Unit —'}</span>
                                                     {inspection.tenant?.product_category?.name ? ` · ${inspection.tenant.product_category.name}` : ''}
                                                 </p>
+                                                <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                                                    Penyidak: {inspection.inspector_name ?? creatorName}
+                                                    {inspection.added_via ? ` (${inspection.added_via === 'qr' ? 'QR' : 'Manual'})` : ''}
+                                                </p>
                                                 {inspection.status === 'completed' && inspection.completed_at && (
                                                     <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
                                                         {formatDateTimeShortID(inspection.completed_at)}
@@ -657,36 +696,84 @@ export default function Show({
 
                     {/* Right Rail: Tim Sidak (+ Tambah Manual ketika aktif) */}
                     <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
-                        {/* Card 1: PIC, Tim Sidak & Catatan */}
-                        <section aria-label="Tim dan informasi sesi" className="overflow-hidden rounded-lg surface-card">
+                        {/* Card 1: Riwayat Sesi, Petugas Tenancy, Tim Pendamping & Catatan */}
+                        <section aria-label="Tim dan riwayat sesi" className="overflow-hidden rounded-lg surface-card">
                             <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
-                                <h2 className="text-sm font-bold text-slate-900">Tim Sidak</h2>
+                                <h2 className="text-sm font-bold text-slate-900">Tim &amp; Riwayat Sesi</h2>
                                 <span className="rounded-full bg-[#1B365D]/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#1B365D]">
-                                    {participants.length + 1} personil
+                                    {totalFieldStaff} personil
                                 </span>
                             </div>
 
                             <div className="p-5">
-                                {/* Penanggung Jawab (PIC) */}
-                                <div className="mb-4 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
-                                    <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
-                                        Penanggung Jawab
-                                    </span>
-                                    <div className="mt-2 flex items-center justify-between gap-2.5">
-                                        <div className="flex min-w-0 items-center gap-2.5">
-                                            <PersonAvatar
-                                                photoUrl={session.user?.photo_url}
-                                                name={session.pic_name}
-                                                sizeClass="h-8 w-8 text-xs"
-                                            />
-                                            <span className="truncate text-sm font-semibold text-slate-900">
-                                                {session.pic_name ?? '—'}
+                                {/* Riwayat Pembuka & Penyelesai Sesi */}
+                                <div className="mb-4 space-y-2.5 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
+                                    <div>
+                                        <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                                            Dibuka Oleh
+                                        </span>
+                                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                                            <div className="flex min-w-0 items-center gap-2">
+                                                <PersonAvatar
+                                                    photoUrl={session.user?.photo_url}
+                                                    name={creatorName}
+                                                    sizeClass="h-7 w-7 text-[10px]"
+                                                />
+                                                <span className="truncate text-xs font-semibold text-slate-900">
+                                                    {creatorName}
+                                                </span>
+                                            </div>
+                                            <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                                                {formatDateTimeShortID(session.started_at)}
                                             </span>
                                         </div>
-                                        <span className="shrink-0 rounded border border-[#1B365D]/15 bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#1B365D]">
-                                            PIC
-                                        </span>
                                     </div>
+                                    {session.completed_by_name && (
+                                        <div className="border-t border-slate-200/70 pt-2">
+                                            <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">
+                                                Diselesaikan Oleh
+                                            </span>
+                                            <div className="mt-1.5 flex items-center justify-between gap-2">
+                                                <div className="flex min-w-0 items-center gap-2">
+                                                    <PersonAvatar
+                                                        photoUrl={session.completed_by?.photo_url}
+                                                        name={session.completed_by_name}
+                                                        sizeClass="h-7 w-7 text-[10px]"
+                                                    />
+                                                    <span className="truncate text-xs font-semibold text-slate-900">
+                                                        {session.completed_by_name}
+                                                    </span>
+                                                </div>
+                                                <span className="shrink-0 font-mono text-[10px] text-slate-500">
+                                                    {formatDateTimeShortID(session.ended_at)}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Petugas Tenancy yang Menyidak */}
+                                <div className="mb-4">
+                                    <span className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                        Petugas Tenancy ({tenancyInspectors.length})
+                                    </span>
+                                    {tenancyInspectors.length > 0 ? (
+                                        <ul className="mt-2 space-y-2">
+                                            {tenancyInspectors.map((person) => (
+                                                <li key={person.key} className="flex items-center justify-between gap-2 text-sm text-slate-700">
+                                                    <span className="flex min-w-0 items-center gap-2">
+                                                        <PersonAvatar photoUrl={person.photo_url} name={person.name} />
+                                                        <span className="truncate font-medium">{person.name}</span>
+                                                    </span>
+                                                    <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 tabular-nums">
+                                                        {person.count} tenant
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="mt-1.5 text-xs text-slate-500">Belum ada tenant disidak di sesi ini.</p>
+                                    )}
                                 </div>
 
                                 {/* Peserta per Divisi */}
@@ -867,8 +954,8 @@ export default function Show({
                 confirmLabel="Ya, selesaikan"
                 note="Setelah selesai, sesi dan semua checklist di dalamnya tidak bisa diubah lagi."
             >
-                <ConfirmRow label="PIC" value={session.pic_name} />
-                <ConfirmRow label="Tim" value={participants.length > 0 ? `${participants.length} orang` : null} />
+                <ConfirmRow label="Dibuka oleh" value={creatorName} />
+                <ConfirmRow label="Tim pendamping" value={participants.length > 0 ? `${participants.length} orang` : null} />
                 <ConfirmRow label="Tenant disidak" value={`${inspections.length} tenant`} />
                 <ConfirmRow label="Selesai checklist" value={`${done} dari ${inspections.length}`} />
             </ConfirmModal>

@@ -27,10 +27,13 @@ class InspectionComplianceSheet implements FromQuery, ShouldAutoSize, WithFreeze
     public function query(): Builder
     {
         return $this->query->with([
-            'session:id,branch_id,user_id,creator_name_snapshot,started_at,ended_at,status',
+            'session:id,branch_id,user_id,creator_name_snapshot,completed_by,completed_by_name_snapshot,started_at,ended_at,status',
             'session.branch:id,name',
             'session.user:id,name',
+            'session.completedBy:id,name',
             'session.participants:id,inspection_session_id,name_snapshot',
+            'inspector:id,name',
+            'completedBy:id,name',
             'tenant:id,name',
             'tenant.activeTenancy:id,tenant_id,unit_id',
             'tenant.activeTenancy.unit:id,unit_code',
@@ -44,8 +47,11 @@ class InspectionComplianceSheet implements FromQuery, ShouldAutoSize, WithFreeze
             'Tanggal Sesi',
             'Status Sesi',
             'Cabang',
-            'PIC Sidak',
-            'Tim Peserta',
+            'Pembuka Sesi',
+            'Penyidak (Tenancy)',
+            'Metode Tambah',
+            'Diselesaikan Oleh',
+            'Tim Pendamping',
             'Nama Tenant',
             'Kode Unit',
             'Template Checklist',
@@ -104,11 +110,21 @@ class InspectionComplianceSheet implements FromQuery, ShouldAutoSize, WithFreeze
             ->filter()
             ->implode(', ');
 
+        $viaLabel = match ($inspection->added_via) {
+            'qr' => 'QR',
+            'manual' => 'Manual',
+            default => '—',
+        };
+        $inspectorName = $inspection->inspector_name ?? $inspection->session?->creator_name;
+
         return [
             $inspection->session?->started_at?->timezone('Asia/Makassar')->format('Y-m-d H:i') ?? '—',
             $inspection->session?->status === 'completed' ? 'Selesai' : 'Berlangsung',
             $this->safeCell($inspection->session?->branch?->name),
-            $this->safeCell($inspection->session?->pic_name),
+            $this->safeCell($inspection->session?->creator_name),
+            $this->safeCell($inspectorName),
+            $viaLabel,
+            $this->safeCell($inspection->completed_by_name ?? $inspection->session?->completed_by_name),
             $this->safeCell($participants),
             $this->safeCell($inspection->tenant?->name),
             $this->safeCell($inspection->tenant?->activeTenancy?->unit?->unit_code),

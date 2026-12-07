@@ -109,6 +109,16 @@ class InspectionService
         ]);
     }
 
+    public function findOngoingInspectionInBranch(int $branchId, Tenant $tenant, ?string $excludeSessionId = null): ?Inspection
+    {
+        return Inspection::with(['session.user:id,name', 'inspector:id,name'])
+            ->where('tenant_id', $tenant->id)
+            ->when($excludeSessionId, fn ($q) => $q->where('inspection_session_id', '!=', $excludeSessionId))
+            ->whereHas('session', fn ($q) => $q->where('branch_id', $branchId)->where('status', 'in_progress'))
+            ->latest()
+            ->first();
+    }
+
     public function findOngoingInspection(User $user, Tenant $tenant): ?Inspection
     {
         return Inspection::where('tenant_id', $tenant->id)
@@ -119,7 +129,7 @@ class InspectionService
 
     public function findOtherOngoingInspection(User $user, Tenant $tenant): ?Inspection
     {
-        return Inspection::with('session.user:id,name')
+        return Inspection::with(['session.user:id,name', 'inspector:id,name'])
             ->where('tenant_id', $tenant->id)
             ->whereHas('session', fn ($q) => $q->where('user_id', '!=', $user->id)
                 ->where('branch_id', $user->branch_id)
@@ -128,19 +138,19 @@ class InspectionService
             ->first();
     }
 
-    public function addInspection(InspectionSession $session, Tenant $tenant, ?string $uuid = null): Inspection
-    {
+    public function addInspection(
+        InspectionSession $session,
+        Tenant $tenant,
+        ?string $uuid = null,
+        ?User $actor = null,
+        ?string $addedVia = null,
+    ): Inspection {
         $this->ensureSessionIsEditable($session);
 
         if ($tenant->branch_id !== $session->branch_id) {
             throw ValidationException::withMessages([
                 'tenant_id' => 'Tenant tidak berada di cabang yang sama dengan sesi ini.',
             ]);
-        }
-
-        $ongoing = $this->findOngoingInspection($session->user, $tenant);
-        if ($ongoing && ! $uuid) {
-            return $ongoing;
         }
 
         if (! $uuid) {
@@ -165,8 +175,11 @@ class InspectionService
         }
 
         $id = $uuid ?? (string) Str::uuid();
+        $session->loadMissing('user:id,name');
+        $inspectorId = $actor?->id ?? $session->user_id;
+        $inspectorSnapshot = $actor?->name ?? $session->creator_name_snapshot ?? $session->user?->name;
 
-        return DB::transaction(function () use ($id, $session, $tenant, $template) {
+        return DB::transaction(function () use ($id, $session, $tenant, $template, $inspectorId, $inspectorSnapshot, $addedVia) {
             $existing = Inspection::where('inspection_session_id', $session->id)
                 ->where('tenant_id', $tenant->id)
                 ->lockForUpdate()
@@ -181,6 +194,9 @@ class InspectionService
                 [
                     'inspection_session_id' => $session->id,
                     'tenant_id' => $tenant->id,
+                    'inspected_by' => $inspectorId,
+                    'inspector_name_snapshot' => $inspectorSnapshot,
+                    'added_via' => $addedVia,
                     'checklist_template_id' => $template->id,
                     'checklist_snapshot' => $template->toSnapshotArray($tenant),
                     'status' => 'draft',
@@ -244,7 +260,7 @@ class InspectionService
         ]);
     }
 
-    public function markCompleted(Inspection $inspection): Inspection
+    public function markCompleted(Inspection $inspection, ?User $actor = null): Inspection
     {
         $this->ensureSessionIsEditable($inspection->session);
 
@@ -259,11 +275,13 @@ class InspectionService
                 && $answer->photos->isEmpty();
         });
 
-        // Idempoten: submit ulang tidak menggeser jam selesai yang sudah tercatat.
+        // Idempoten: submit ulang tidak menggeser jam selesai maupun penyelesai pertama yang sudah tercatat.
         $inspection->update([
             'status' => 'completed',
             'is_flagged' => $isFlagged,
             'completed_at' => $inspection->completed_at ?? now(),
+            'completed_by' => $inspection->completed_by ?? $actor?->id,
+            'completed_by_name_snapshot' => $inspection->completed_by_name_snapshot ?? $actor?->name,
         ]);
 
         app(InspectionFindingService::class)->syncFromInspection($inspection);

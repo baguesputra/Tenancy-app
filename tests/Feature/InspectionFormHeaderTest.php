@@ -79,7 +79,8 @@ class InspectionFormHeaderTest extends TestCase
         $res->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('formHeader.location', 'Lantai 1 · Blok A · No. 12')
             ->where('formHeader.tenant_pic.name', 'Budi')
-            ->where('formHeader.pic', 'Inspector')
+            ->where('formHeader.inspector', 'Inspector')
+            ->where('formHeader.session_creator', 'Inspector')
             ->has('formHeader.officers', 1)
             ->where('formHeader.officers.0.name', 'Andi')
             ->where('formHeader.officers.0.department', 'Engineering')

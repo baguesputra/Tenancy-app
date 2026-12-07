@@ -18,9 +18,12 @@ class InspectionSessionApiController extends Controller
     private const SESSION_RELATIONS = [
         'branch:id,name',
         'user:id,name,photo_url',
+        'completedBy:id,name,photo_url',
         'participants:id,inspection_session_id,user_id,name_snapshot,department_name_snapshot',
         'participants.user:id,photo_url',
-        'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at',
+        'inspections:id,inspection_session_id,tenant_id,status,is_flagged,completed_at,inspected_by,inspector_name_snapshot,added_via,completed_by,completed_by_name_snapshot',
+        'inspections.inspector:id,name,photo_url',
+        'inspections.completedBy:id,name',
         'inspections.tenant:id,name,logo_path,product_category_id',
         'inspections.tenant.productCategory:id,name',
         'inspections.tenant.activeTenancy:id,tenant_id,unit_id',
@@ -102,10 +105,16 @@ class InspectionSessionApiController extends Controller
 
     public function current(Request $request): JsonResponse
     {
-        $session = InspectionSession::where('user_id', $request->user()->id)
+        $user = $request->user();
+        $session = InspectionSession::where('branch_id', $user->branch_id)
+            ->where('user_id', $user->id)
             ->where('status', 'in_progress')
             ->latest('started_at')
-            ->first();
+            ->first()
+            ?? InspectionSession::where('branch_id', $user->branch_id)
+                ->where('status', 'in_progress')
+                ->latest('started_at')
+                ->first();
 
         return response()->json([
             'session' => $session ? $this->sessionPayload($session) : null,
@@ -146,14 +155,14 @@ class InspectionSessionApiController extends Controller
         $validated = $request->validate(['token' => 'required|string|max:255']);
         $tenant = $this->inspectionService->resolveTenantFromScanToken($validated['token']);
 
-        $other = $this->inspectionService->findOtherOngoingInspection($request->user(), $tenant);
+        $other = $this->inspectionService->findOngoingInspectionInBranch((int) $session->branch_id, $tenant, $session->id);
         if ($other) {
-            $name = $other->session->user->name ?? 'inspector lain';
-            throw ValidationException::withMessages(['token' => "Tenant {$tenant->name} sedang disidak {$name}."]);
+            $name = $other->inspector_name ?? $other->session->creator_name ?? 'petugas lain';
+            throw ValidationException::withMessages(['token' => "Tenant {$tenant->name} sedang disidak {$name} di sesi aktif lain."]);
         }
 
         try {
-            $inspection = $this->inspectionService->addInspection($session, $tenant);
+            $inspection = $this->inspectionService->addInspection($session, $tenant, null, $request->user(), 'qr');
         } catch (ValidationException $e) {
             throw ValidationException::withMessages([
                 'token' => $e->errors()['tenant_id'][0] ?? $e->getMessage(),
@@ -170,13 +179,13 @@ class InspectionSessionApiController extends Controller
         $validated = $request->validate(['tenant_id' => 'required|exists:tenants,id']);
         $tenant = Tenant::findOrFail($validated['tenant_id']);
 
-        $other = $this->inspectionService->findOtherOngoingInspection($request->user(), $tenant);
+        $other = $this->inspectionService->findOngoingInspectionInBranch((int) $session->branch_id, $tenant, $session->id);
         if ($other) {
-            $name = $other->session->user->name ?? 'inspector lain';
-            throw ValidationException::withMessages(['tenant_id' => "Tenant {$tenant->name} sedang disidak {$name}."]);
+            $name = $other->inspector_name ?? $other->session->creator_name ?? 'petugas lain';
+            throw ValidationException::withMessages(['tenant_id' => "Tenant {$tenant->name} sedang disidak {$name} di sesi aktif lain."]);
         }
 
-        $inspection = $this->inspectionService->addInspection($session, $tenant);
+        $inspection = $this->inspectionService->addInspection($session, $tenant, null, $request->user(), 'manual');
 
         return response()->json(['inspection' => $this->inspectionPayload($inspection)], 201);
     }
@@ -203,7 +212,7 @@ class InspectionSessionApiController extends Controller
         $this->authorizeAccess($session, $request);
         abort_if($session->status === 'completed', 422, 'Sesi ini sudah selesai.');
 
-        $this->sessionService->markCompleted($session);
+        $this->sessionService->markCompleted($session, $request->user());
 
         return response()->json(['session' => $this->sessionPayload($session->refresh())]);
     }
@@ -211,7 +220,12 @@ class InspectionSessionApiController extends Controller
     private function authorizeAccess(InspectionSession $session, Request $request): void
     {
         $user = $request->user();
-        abort_unless($session->user_id === $user->id || $user->canViewAllBranches(), 403);
+        abort_unless(
+            $session->user_id === $user->id
+                || ($user->branch_id && (int) $session->branch_id === (int) $user->branch_id)
+                || $user->canViewAllBranches(),
+            403
+        );
     }
 
     private function sessionPayload(InspectionSession $session): array
@@ -224,7 +238,8 @@ class InspectionSessionApiController extends Controller
             'started_at' => $session->started_at,
             'ended_at' => $session->ended_at,
             'notes' => $session->notes,
-            'creator_name' => $session->creator_name_snapshot ?? $session->user?->name,
+            'creator_name' => $session->creator_name,
+            'completed_by_name' => $session->completed_by_name,
             'pic_name' => $session->pic_name,
             'branch_name' => $session->branch?->name,
             'participants' => $session->participants->map(fn ($p) => [
@@ -239,6 +254,9 @@ class InspectionSessionApiController extends Controller
                 'status' => $i->status,
                 'is_flagged' => (bool) $i->is_flagged,
                 'completed_at' => $i->completed_at,
+                'inspector_name' => $i->inspector_name ?? $session->creator_name,
+                'added_via' => $i->added_via,
+                'completed_by_name' => $i->completed_by_name,
                 'tenant' => [
                     'id' => $i->tenant_id,
                     'name' => $i->tenant?->name,
@@ -254,6 +272,10 @@ class InspectionSessionApiController extends Controller
     private function inspectionPayload(Inspection $inspection): array
     {
         $inspection->loadMissing([
+            'inspector:id,name',
+            'completedBy:id,name',
+            'session:id,user_id,creator_name_snapshot',
+            'session.user:id,name',
             'tenant:id,name,logo_path,product_category_id',
             'tenant.productCategory:id,name',
             'tenant.activeTenancy:id,tenant_id,unit_id',
@@ -266,6 +288,9 @@ class InspectionSessionApiController extends Controller
             'is_flagged' => (bool) $inspection->is_flagged,
             'completed_at' => $inspection->completed_at,
             'session_id' => $inspection->inspection_session_id,
+            'inspector_name' => $inspection->inspector_name ?? $inspection->session?->creator_name,
+            'added_via' => $inspection->added_via,
+            'completed_by_name' => $inspection->completed_by_name,
             'tenant' => [
                 'id' => $inspection->tenant_id,
                 'name' => $inspection->tenant?->name,

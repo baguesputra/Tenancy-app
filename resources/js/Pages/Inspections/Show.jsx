@@ -487,13 +487,29 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                 </div>
                                 <div>
                                     <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1.5">Petugas sidak</p>
-                                    <div className="flex items-center gap-2 text-sm text-slate-800">
-                                        <span>PIC:</span>
-                                        {formHeader.pic_photo_url ? (
-                                            <img src={formHeader.pic_photo_url} alt={`Foto ${formHeader.pic}`} loading="lazy" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+                                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-800">
+                                        <span>Penyidak (Tenancy):</span>
+                                        {formHeader.inspector_photo_url ? (
+                                            <img src={formHeader.inspector_photo_url} alt={`Foto ${formHeader.inspector}`} loading="lazy" className="h-6 w-6 shrink-0 rounded-full object-cover" />
                                         ) : null}
-                                        <span className="font-semibold text-slate-900">{formHeader.pic ?? '—'}</span>
+                                        <span className="font-semibold text-slate-900">{formHeader.inspector ?? '—'}</span>
+                                        {formHeader.added_via && (
+                                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${formHeader.added_via === 'qr' ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200' : 'bg-slate-100 text-slate-600'}`}>
+                                                {formHeader.added_via === 'qr' ? 'QR' : 'Manual'}
+                                            </span>
+                                        )}
                                     </div>
+                                    {formHeader.completed_by && formHeader.completed_by !== formHeader.inspector && (
+                                        <p className="mt-1 text-xs text-slate-600">
+                                            Diselesaikan oleh <strong className="font-medium text-slate-800">{formHeader.completed_by}</strong>
+                                        </p>
+                                    )}
+                                    {formHeader.session_creator && (
+                                        <p className="mt-1 text-[11px] text-slate-500">
+                                            Sesi dibuka oleh {formHeader.session_creator}
+                                            {formHeader.session_completed_by ? ` · diselesaikan oleh ${formHeader.session_completed_by}` : ''}
+                                        </p>
+                                    )}
                                     {(formHeader.officers ?? []).length > 0 ? (
                                         <ul className="mt-1.5 space-y-1.5">
                                             {formHeader.officers.map((o, i) => (

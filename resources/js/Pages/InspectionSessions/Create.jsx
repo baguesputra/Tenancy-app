@@ -4,9 +4,8 @@ import FormField from '@/Components/Form/FormField';
 import Textarea from '@/Components/Form/Textarea';
 import MultiSelect from '@/Components/Form/MultiSelect';
 import Button from '@/Components/Form/Button';
-import Badge from '@/Components/Badge';
 
-export default function Create({ picName, staffByDepartment }) {
+export default function Create({ creatorName, staffByDepartment }) {
     const departments = Object.keys(staffByDepartment ?? {});
     const { data, setData, post, processing, errors } = useForm({
         participant_ids: [],
@@ -30,18 +29,13 @@ export default function Create({ picName, staffByDepartment }) {
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-2xl mx-auto">
                 <div className="mb-5">
                     <h1 className="text-lg sm:text-xl font-semibold text-gray-900">Mulai Sesi Sidak Baru</h1>
-                    <p className="text-sm text-gray-500 mt-0.5">PIC otomatis = pembuat sesi, pilih tim yang ikut serta</p>
+                    <p className="text-sm text-gray-500 mt-0.5">
+                        Sesi dibuka oleh <strong className="font-semibold text-slate-700">{creatorName}</strong> · staf Tenancy lain pada cabang yang sama bisa ikut menambahkan &amp; menyidak tenant.
+                    </p>
                 </div>
 
                 <form onSubmit={submit}>
-                    <FormSection title="Penanggung Jawab (PIC)" description="Otomatis terisi nama pembuat sesi">
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-semibold text-gray-900">{picName}</span>
-                            <Badge color="blue">PIC</Badge>
-                        </div>
-                    </FormSection>
-
-                    <FormSection title="Tim Sidak" description="Pilih minimal 1 orang dari Building Service, Engineering, atau Security">
+                    <FormSection title="Tim Pendamping" description="Pilih minimal 1 orang dari Building Service, Engineering, atau Security">
                         {departments.map((dept) => {
                             const options = (staffByDepartment[dept] ?? []).map((u) => ({ value: u.id, label: u.name }));
                             const deptIds = new Set(options.map((o) => o.value));

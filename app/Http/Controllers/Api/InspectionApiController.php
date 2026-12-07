@@ -32,8 +32,11 @@ class InspectionApiController extends Controller
             'answers.photos',
             'extraPhotos',
             'findings.verifier:id,name',
+            'inspector:id,name,photo_url',
+            'completedBy:id,name',
             'session',
             'session.user:id,name,photo_url',
+            'session.completedBy:id,name',
             'session.participants.user:id,photo_url',
         ]);
         $answers = $inspection->answers->keyBy('checklist_item_id');
@@ -101,8 +104,14 @@ class InspectionApiController extends Controller
                     'department' => $p->department_name_snapshot,
                     'photo_url' => $p->user?->photo_url,
                 ])->values(),
-                'pic' => $inspection->session->pic_name,
-                'pic_photo_url' => $inspection->session->user?->photo_url,
+                'inspector' => $inspection->inspector_name ?? $inspection->session->creator_name,
+                'inspector_photo_url' => $inspection->inspector?->photo_url ?? $inspection->session->user?->photo_url,
+                'added_via' => $inspection->added_via,
+                'completed_by' => $inspection->completed_by_name,
+                'session_creator' => $inspection->session->creator_name,
+                'session_completed_by' => $inspection->session->completed_by_name,
+                'pic' => $inspection->inspector_name ?? $inspection->session->creator_name,
+                'pic_photo_url' => $inspection->inspector?->photo_url ?? $inspection->session->user?->photo_url,
             ],
             'extra_photos' => $inspection->extraPhotos->map(fn ($p) => [
                 'id' => $p->id,
@@ -214,7 +223,7 @@ class InspectionApiController extends Controller
     {
         $this->authorizeAccess($inspection, $request);
 
-        $this->inspectionService->markCompleted($inspection);
+        $this->inspectionService->markCompleted($inspection, $request->user());
 
         return response()->json([
             'inspection' => [
@@ -222,6 +231,7 @@ class InspectionApiController extends Controller
                 'status' => $inspection->status,
                 'is_flagged' => (bool) $inspection->is_flagged,
                 'completed_at' => $inspection->completed_at,
+                'completed_by_name' => $inspection->completed_by_name,
             ],
         ]);
     }
@@ -230,6 +240,7 @@ class InspectionApiController extends Controller
     {
         $user = $request->user();
         $inspection->loadMissing('session');
-        abort_unless($inspection->session->user_id === $user->id || $user->canViewAllBranches(), 403);
+        $isSameBranch = $user->branch_id && (int) $inspection->session->branch_id === (int) $user->branch_id;
+        abort_unless($inspection->session->user_id === $user->id || $isSameBranch || $user->canViewAllBranches(), 403);
     }
 }

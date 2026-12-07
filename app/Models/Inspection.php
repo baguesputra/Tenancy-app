@@ -12,10 +12,17 @@ class Inspection extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
+    protected $appends = ['inspector_name', 'completed_by_name'];
+
     protected $fillable = [
         'id',
         'inspection_session_id',
         'tenant_id',
+        'inspected_by',
+        'inspector_name_snapshot',
+        'added_via',
+        'completed_by',
+        'completed_by_name_snapshot',
         'checklist_template_id',
         'checklist_snapshot',
         'notes',
@@ -39,6 +46,34 @@ class Inspection extends Model
     public function session()
     {
         return $this->belongsTo(InspectionSession::class, 'inspection_session_id');
+    }
+
+    public function inspector()
+    {
+        return $this->belongsTo(User::class, 'inspected_by');
+    }
+
+    public function completedBy()
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function getInspectorNameAttribute(): ?string
+    {
+        if ($this->inspector_name_snapshot !== null) {
+            return $this->inspector_name_snapshot;
+        }
+
+        return $this->relationLoaded('inspector') ? $this->inspector?->name : null;
+    }
+
+    public function getCompletedByNameAttribute(): ?string
+    {
+        if ($this->completed_by_name_snapshot !== null) {
+            return $this->completed_by_name_snapshot;
+        }
+
+        return $this->relationLoaded('completedBy') ? $this->completedBy?->name : null;
     }
 
     public function tenant()
