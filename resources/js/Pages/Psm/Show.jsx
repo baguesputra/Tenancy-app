@@ -14,6 +14,7 @@ const HISTORY_LABELS = {
     psm_addendum_created: 'Adendum ditambahkan',
     psm_addendum_updated: 'Adendum diperbarui',
     psm_addendum_signed: 'Adendum ditandatangani',
+    psm_addendum_profile_applied: 'Profil tenant diperbarui dari Adendum',
     psm_addendum_deleted: 'Adendum dihapus',
 };
 
@@ -53,6 +54,14 @@ export default function Show({
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                        {contract?.tenant_id && (
+                            <Link href={`/tenant-profiles/${contract.tenant_id}/detail`}>
+                                <Button variant="secondary" size="sm">
+                                    Buka Profil Tenant
+                                    <IconArrowRight className="w-3.5 h-3.5 ml-1" />
+                                </Button>
+                            </Link>
+                        )}
                         {contract?.loo_id && (
                             <Link href={`/loos/${contract.loo_id}?tab=legalitas`}>
                                 <Button variant="secondary" size="sm">
@@ -109,7 +118,13 @@ export default function Show({
                             <dl className="space-y-2.5 text-xs">
                                 <div>
                                     <dt className="text-slate-500">Tenant / Brand</dt>
-                                    <dd className="font-medium text-slate-900 mt-0.5">{tenantName}</dd>
+                                    <dd className="font-medium text-slate-900 mt-0.5">
+                                        {contract?.tenant_id ? (
+                                            <Link href={`/tenant-profiles/${contract.tenant_id}/detail`} className="font-semibold text-[#1B365D] hover:underline">
+                                                {tenantName}
+                                            </Link>
+                                        ) : tenantName}
+                                    </dd>
                                 </div>
                                 <div>
                                     <dt className="text-slate-500">Cabang</dt>

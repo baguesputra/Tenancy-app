@@ -27,7 +27,12 @@ class Tenant extends Model
 
         // Sumber LOO — null = tenant legacy, bukan dibuat dari LOO
         'loo_id',
+        'last_legal_addendum_id',
         'trade_name',
+        'business_category',
+        'opening_target_date',
+        'operating_hours_start',
+        'operating_hours_end',
         'entity_type',
         'nib',
 
@@ -51,6 +56,7 @@ class Tenant extends Model
         'legal_pic_name',
         'legal_pic_phone',
         'legal_pic_email',
+        'legal_notes',
 
         // PIC Accounting
         'accounting_pic_name',
@@ -78,6 +84,7 @@ class Tenant extends Model
         // Akte Pendirian
         'akta_number',
         'akta_date',
+        'akta_perubahan_date',
         'akta_kemenkeh_number',
         'notaris_name',
         'akta_file_path',
@@ -100,9 +107,11 @@ class Tenant extends Model
     {
         return [
             'is_active' => 'boolean',
+            'opening_target_date' => 'date',
             'siup_expired_date' => 'date',
             'tdp_expired_date' => 'date',
             'akta_date' => 'date',
+            'akta_perubahan_date' => 'date',
             'domisili_expired_date' => 'date',
         ];
     }
@@ -173,6 +182,16 @@ class Tenant extends Model
         return $this->belongsTo(Loo::class);
     }
 
+    public function loos()
+    {
+        return $this->hasMany(Loo::class, 'tenant_id');
+    }
+
+    public function lastLegalAddendum()
+    {
+        return $this->belongsTo(PsmAddendum::class, 'last_legal_addendum_id');
+    }
+
     public function psmContracts()
     {
         return $this->hasMany(PsmContract::class);
@@ -200,6 +219,9 @@ class Tenant extends Model
             'company_phone',
             'company_email',
             'company_address',
+            'operating_hours_start',
+            'operating_hours_end',
+            'description',
             'is_active',
             'logo',
         ];

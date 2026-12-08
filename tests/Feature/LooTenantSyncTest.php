@@ -594,4 +594,43 @@ class LooTenantSyncTest extends TestCase
         $this->assertNotContains('Luas per LOO Outdoor (m²)', $acctProgress['missing']);
         $this->assertNotContains('Revenue Sharing (%)', $acctProgress['missing']);
     }
+
+    public function test_completed_loo_mensinkronkan_pic_operasional_jam_operasional_dan_kategori_bisnis(): void
+    {
+        $loo = $this->makeLoo();
+
+        $legalSection = $loo->sections()->where('section_key', 'legalitas')->firstOrFail();
+        $legalSection->update([
+            'data' => [
+                ...($legalSection->data ?? []),
+                'tgl_akta_terakhir' => '2024-03-15',
+                'legal_notes' => 'Akta lengkap disetujui',
+            ],
+        ]);
+
+        $mgmtSection = $loo->sections()->where('section_key', 'manajemen_tenant')->firstOrFail();
+        $mgmtSection->update([
+            'data' => [
+                ...($mgmtSection->data ?? []),
+                'business_category' => 'Specialty Coffee',
+                'opening_target_date' => '2026-10-15',
+                'operating_hours_start' => '08:00',
+                'operating_hours_end' => '22:00',
+                'contact_person_name' => 'Rina Operasional',
+                'contact_person_phone' => '0813555666',
+            ],
+        ]);
+
+        $this->complete($loo->fresh());
+
+        $tenant = Tenant::where('loo_id', $loo->id)->firstOrFail();
+        $this->assertSame('Rina Operasional', $tenant->pic_name);
+        $this->assertSame('0813555666', $tenant->pic_phone);
+        $this->assertSame('Specialty Coffee', $tenant->business_category);
+        $this->assertSame('2026-10-15', $tenant->opening_target_date?->toDateString());
+        $this->assertSame('08:00', $tenant->operating_hours_start);
+        $this->assertSame('22:00', $tenant->operating_hours_end);
+        $this->assertSame('2024-03-15', $tenant->akta_perubahan_date?->toDateString());
+        $this->assertSame('Akta lengkap disetujui', $tenant->legal_notes);
+    }
 }

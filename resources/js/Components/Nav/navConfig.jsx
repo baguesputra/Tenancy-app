@@ -14,7 +14,6 @@ import {
     IconMap,
     IconPlus,
     IconQr,
-    IconStorefront,
     IconTag,
     IconUserCircle,
 } from '@/Components/Icons';
@@ -39,7 +38,7 @@ export const NAV_SECTIONS = [
                 href: '/tenant-profiles',
                 permission: 'tenants.view',
                 icon: <IconUserCircle className="h-4 w-4" />,
-                keywords: ['direktori', 'profile', 'toko', 'penyewa'],
+                keywords: ['direktori', 'profile', 'toko', 'penyewa', 'master tenant', 'perusahaan', 'edit tenant'],
             },
         ],
     },
@@ -116,13 +115,6 @@ export const NAV_SECTIONS = [
         key: 'master',
         label: 'Master Data',
         items: [
-            {
-                label: 'Tenant',
-                href: '/tenants',
-                permission: 'tenants.view',
-                icon: <IconStorefront className="h-4 w-4" />,
-                keywords: ['master tenant', 'perusahaan'],
-            },
             {
                 label: 'Unit',
                 href: '/units',

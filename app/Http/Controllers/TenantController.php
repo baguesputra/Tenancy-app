@@ -2,14 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Branch;
-use App\Models\ProductCategory;
 use App\Models\Tenant;
-use App\Models\TenantCategory;
 use App\Services\BranchScopeService;
 use App\Services\TenantScopeService;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 
 class TenantController extends Controller
 {
@@ -17,33 +13,7 @@ class TenantController extends Controller
 
     public function index(Request $request)
     {
-        $query = Tenant::with(['branch:id,name', 'tenantCategory:id,name', 'productCategory:id,name', 'contacts:id,tenant_id,name,position,phone,email,type'])
-            ->when($request->search, fn ($q) => $q->where('name', 'like', "%{$request->search}%"))
-            ->when($request->tenant_category_id, fn ($q) => $q->where('tenant_category_id', $request->tenant_category_id))
-            ->when($request->product_category_id, fn ($q) => $q->where('product_category_id', $request->product_category_id))
-            ->when($request->status === 'active', fn ($q) => $q->where('is_active', true))
-            ->when($request->status === 'inactive', fn ($q) => $q->where('is_active', false))
-            ->latest();
-
-        $this->branchScope->apply($query, $request->user());
-        $this->tenantScope->applyView($query, $request->user());
-
-        $agg = (clone $query)->toBase()->selectRaw('count(*) as total, sum(is_active = 1) as active')->first();
-        $total = (int) ($agg->total ?? 0);
-        $active = (int) ($agg->active ?? 0);
-
-        return Inertia::render('Master/Tenants/Index', [
-            'tenants' => $query->paginate(15)->withQueryString(),
-            'summary' => ['total' => $total, 'active' => $active, 'inactive' => $total - $active],
-            'tenantCategories' => TenantCategory::orderBy('name')->get(['id', 'name']),
-            'productCategories' => ProductCategory::orderBy('name')->get(['id', 'name']),
-            'filters' => $request->only(['search', 'tenant_category_id', 'product_category_id', 'status']),
-            'branches' => $request->user()->canViewAllBranches() ? Branch::orderBy('name')->get(['id', 'name']) : [],
-            'canPickBranch' => $request->user()->canViewAllBranches(),
-            'tenantScope' => [
-                'editOwnOnlyCategoryIds' => $this->tenantScope->editOwnOnlyCategoryIds($request->user()),
-            ],
-        ]);
+        return redirect()->route('tenant-profiles.index', $request->query());
     }
 
     /**
@@ -69,7 +39,9 @@ class TenantController extends Controller
             'branch_id' => $request->user()->canViewAllBranches() ? $validated['branch_id'] : $tenant->branch_id,
         ]);
 
-        $this->syncContacts($tenant, $request->input('contacts', []));
+        if ($request->has('contacts')) {
+            $this->syncContacts($tenant, $request->input('contacts', []));
+        }
 
         return back()->with('success', 'Data tenant berhasil diperbarui.');
     }
@@ -87,6 +59,9 @@ class TenantController extends Controller
             'company_phone' => 'nullable|string|max:30',
             'company_email' => 'nullable|email|max:255',
             'company_address' => 'nullable|string',
+            'operating_hours_start' => 'nullable|date_format:H:i',
+            'operating_hours_end' => 'nullable|date_format:H:i',
+            'description' => 'nullable|string|max:2000',
             'is_active' => 'boolean',
             'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'contacts' => 'nullable|array|max:20',
@@ -98,7 +73,18 @@ class TenantController extends Controller
             'contacts.*.type' => 'nullable|string|max:50',
         ]);
 
-        $fields = array_intersect_key($validated, array_flip(['pic_name', 'pic_position', 'pic_phone', 'company_phone', 'company_email', 'company_address', 'is_active']));
+        $fields = array_intersect_key($validated, array_flip([
+            'pic_name',
+            'pic_position',
+            'pic_phone',
+            'company_phone',
+            'company_email',
+            'company_address',
+            'operating_hours_start',
+            'operating_hours_end',
+            'description',
+            'is_active',
+        ]));
 
         if ($request->hasFile('logo')) {
             if ($tenant->logo_path) {
@@ -110,7 +96,10 @@ class TenantController extends Controller
         // Field non-PIC yang ikut terkirim dari form diabaikan — whitelist
         // di atas adalah satu-satunya sumber field yang boleh ditulis.
         $tenant->fill($fields)->save();
-        $this->syncContacts($tenant, $request->input('contacts', []));
+
+        if ($request->has('contacts')) {
+            $this->syncContacts($tenant, $request->input('contacts', []));
+        }
 
         return back()->with('success', 'Data PIC tenant berhasil diperbarui.');
     }
@@ -134,7 +123,7 @@ class TenantController extends Controller
         }
         $tenant->delete();
 
-        return back()->with('success', 'Tenant berhasil dihapus.');
+        return redirect()->route('tenant-profiles.index')->with('success', 'Tenant berhasil dihapus.');
     }
 
     private function validateTenant(Request $request): array
@@ -142,15 +131,15 @@ class TenantController extends Controller
         return $request->validate([
             'name' => 'required|string|max:255',
             'trade_name' => 'nullable|string|max:255',
+            'business_category' => 'nullable|string|max:150',
             'legal_entity_name' => 'nullable|string|max:255',
             'entity_type' => 'nullable|string|max:50',
-            'npwp_number' => 'nullable|string|max:50',
-            'siup_number' => 'nullable|string|max:50',
-            'nib' => 'nullable|string|max:50',
-            'tdp_number' => 'nullable|string|max:50',
             'company_phone' => 'nullable|string|max:30',
             'company_email' => 'nullable|email|max:255',
             'company_address' => 'nullable|string',
+            'operating_hours_start' => 'nullable|date_format:H:i',
+            'operating_hours_end' => 'nullable|date_format:H:i',
+            'description' => 'nullable|string|max:2000',
             'logo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'tenant_category_id' => 'required|exists:tenant_categories,id',
             'product_category_id' => 'required|exists:product_categories,id',
@@ -212,18 +201,19 @@ class TenantController extends Controller
 
         // Hapus kontak yang tidak ada lagi di form (dihapus user dari UI)
         $tenant->contacts()->whereNotIn('id', $keepIds)->delete();
-    }
 
-    private function formProps(Request $request): array
-    {
-        return [
-            'tenantCategories' => TenantCategory::orderBy('name')->get(['id', 'name']),
-            'productCategories' => ProductCategory::orderBy('name')->get(['id', 'name']),
-            'branches' => $request->user()->canViewAllBranches()
-                ? Branch::orderBy('name')->get(['id', 'name'])
-                : [],
-            'canPickBranch' => $request->user()->canViewAllBranches(),
-        ];
+        $primary = $tenant->contacts()
+            ->orderByRaw("CASE WHEN type = 'operasional' THEN 0 ELSE 1 END")
+            ->orderBy('id')
+            ->first();
+
+        if ($primary) {
+            $tenant->forceFill([
+                'pic_name' => $primary->name,
+                'pic_position' => $primary->position ?: 'PIC Operasional',
+                'pic_phone' => $primary->phone,
+            ])->saveQuietly();
+        }
     }
 
     private function authorizeAccess(Tenant $tenant, Request $request): void

@@ -1,10 +1,13 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import Badge from '@/Components/Badge';
+import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import EmptyState from '@/Components/EmptyState';
 import TextInput from '@/Components/Form/TextInput';
+import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import Modal from '@/Components/Modal';
 import CapaFindingsPanel from '@/Components/Sidak/CapaFindingsPanel';
+import TenantEditSlideOver from '@/Components/Tenants/TenantEditSlideOver';
 import {
     IconAlert,
     IconArrowRight,
@@ -16,8 +19,12 @@ import {
     IconChevronRight,
     IconClipboard,
     IconDocument,
+    IconDownload,
     IconEdit,
     IconExternalLink,
+    IconFileText,
+    IconFolderDoc,
+    IconHandshake,
     IconLock,
     IconQr,
     IconSearch,
@@ -30,6 +37,14 @@ const sidakColor = { draft: 'gray', completed: 'green' };
 const sidakLabel = { draft: 'Draft', completed: 'Selesai' };
 const permitColor = { pending: 'yellow', completed: 'green', rejected: 'red' };
 const permitLabel = { pending: 'Antre Persetujuan', completed: 'Selesai', rejected: 'Ditolak' };
+const psmStatusColor = { draft: 'gray', review: 'blue', ready_to_sign: 'amber', signed: 'green', expired: 'amber', terminated: 'red', cancelled: 'gray' };
+const psmStatusLabel = { draft: 'Draft', review: 'Review', ready_to_sign: 'Siap TTD', signed: 'Ditandatangani', expired: 'Berakhir', terminated: 'Diakhiri', cancelled: 'Dibatalkan' };
+
+const LEGAL_DOC_GROUPS = [
+    { key: 'identitas_usaha', title: 'Identitas Usaha', keys: ['npwp', 'nib'] },
+    { key: 'akta_pendirian', title: 'Akta & Pendirian', keys: ['sk_pendirian', 'akta_perubahan_terakhir'] },
+    { key: 'penandatangan_kuasa', title: 'Penandatangan & Kuasa', keys: ['ktp', 'surat_kuasa', 'ktp_badan_hukum'] },
+];
 
 const rupiah = (v) => (v === null || v === undefined || v === '' ? '—' : `Rp ${Number(v).toLocaleString('id-ID')}`);
 
@@ -101,6 +116,12 @@ const IconMapPin = (p) => (
 const IconCopy = (p) => (
     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9.75a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+    </svg>
+);
+
+const IconClock = (p) => (
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true" {...p}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
     </svg>
 );
 
@@ -188,9 +209,28 @@ export default function Show({
     contactsByType = {},
     unitQr,
     canViewCommercial = false,
+    looSource = null,
+    looSources = [],
+    psmContracts = [],
+    canViewPsm = false,
+    legalDocs = [],
+    canViewLegalDocs = false,
+    isRestrictedLegalView = false,
+    lastLegalAddendum = null,
+    canEdit = false,
+    canDelete = false,
+    tenantCategories = [],
+    productCategories = [],
+    branches = [],
+    canPickBranch = false,
 }) {
     const { can } = useCan();
     const [activeTab, setActiveTab] = useState(initialTab);
+
+    const [editOpen, setEditOpen] = useState(false);
+    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [legalPreview, setLegalPreview] = useState(null);
 
     const [modalSidak, setModalSidak] = useState(null);
     const [sidakCache, setSidakCache] = useState({});
@@ -210,6 +250,16 @@ export default function Show({
 
     const [qrModalOpen, setQrModalOpen] = useState(false);
     const [copiedKey, setCopiedKey] = useState(null);
+
+    const handleDeleteTenant = () => {
+        setDeleting(true);
+        router.delete(`/tenants/${tenant.id}`, {
+            onFinish: () => {
+                setDeleting(false);
+                setConfirmDeleteOpen(false);
+            },
+        });
+    };
 
     const selectTab = (key) => {
         setActiveTab(key);
@@ -278,18 +328,35 @@ export default function Show({
     const quickPhone = primaryContact?.phone || tenant.pic_phone || null;
     const quickWa = formatWaLink(quickPhone);
 
-    const siupOrNib = tenant.siup_number || tenant.nib || null;
-    const legalFields = [
-        { key: 'legal_entity_name', label: 'Badan Hukum', value: tenant.legal_entity_name, icon: 'building', copyable: true },
+    const hasLooOrigin = Boolean(tenant.is_loo_backed || tenant.has_loo);
+    const operatingHours = tenant.operating_hours_start && tenant.operating_hours_end
+        ? formatTimeRange(tenant.operating_hours_start, tenant.operating_hours_end)
+        : (tenant.operating_hours_start || tenant.operating_hours_end || null);
+
+    const legacyArchiveFields = !hasLooOrigin
+        ? [
+            tenant.npwp_number ? { key: 'npwp_number', label: 'NPWP (Arsip Legacy)', value: tenant.npwp_number, icon: 'document', mono: true, copyable: true } : null,
+            tenant.siup_number ? { key: 'siup_number', label: 'SIUP (Arsip Legacy)', value: tenant.siup_number, icon: 'document', mono: true, copyable: true } : null,
+            tenant.nib ? { key: 'nib', label: 'NIB (Arsip Legacy)', value: tenant.nib, icon: 'document', mono: true, copyable: true } : null,
+            tenant.tdp_number ? { key: 'tdp_number', label: 'TDP (Arsip Legacy)', value: tenant.tdp_number, icon: 'document', mono: true, copyable: true } : null,
+        ].filter(Boolean)
+        : [];
+
+    const profileFields = [
+        { key: 'legal_entity_name', label: 'Nama Badan Hukum', value: tenant.legal_entity_name, icon: 'building', copyable: true },
+        ...(tenant.entity_type ? [{ key: 'entity_type', label: 'Jenis Badan Hukum', value: tenant.entity_type, icon: 'building' }] : []),
+        ...(tenant.trade_name ? [{ key: 'trade_name', label: 'Nama Dagang / Merk', value: tenant.trade_name, icon: 'building', copyable: true }] : []),
+        ...(tenant.business_category ? [{ key: 'business_category', label: 'Kategori Bisnis', value: tenant.business_category, icon: 'document' }] : []),
+        ...(operatingHours ? [{ key: 'operating_hours', label: 'Jam Operasional', value: operatingHours, icon: 'clock', mono: true }] : []),
+        ...(tenant.opening_target_date ? [{ key: 'opening_target_date', label: 'Target Opening', value: formatDateID(tenant.opening_target_date), icon: 'calendar' }] : []),
         { key: 'company_phone', label: 'Telepon Perusahaan', value: tenant.company_phone, icon: 'phone', isTel: true, copyable: true },
         { key: 'company_email', label: 'Email Perusahaan', value: tenant.company_email, icon: 'mail', isMail: true, copyable: true },
-        { key: 'npwp_number', label: 'NPWP', value: tenant.npwp_number, icon: 'document', mono: true, copyable: true },
-        { key: 'siup_or_nib', label: 'SIUP / NIB', value: siupOrNib, icon: 'document', mono: true, copyable: true },
         { key: 'branch_value', label: 'Cabang', value: tenant.branch?.name, icon: 'building' },
-        { key: 'company_address', label: 'Alamat Perusahaan', value: tenant.company_address, icon: 'mapPin', copyable: true, fullWidth: true },
+        { key: 'company_address', label: 'Alamat Korespondensi', value: tenant.company_address, icon: 'mapPin', copyable: true, fullWidth: true },
+        ...(tenant.description ? [{ key: 'description', label: 'Catatan Operasional', value: tenant.description, icon: 'document', fullWidth: true }] : []),
+        ...legacyArchiveFields,
     ];
-    const completeness = legalFields.filter((f) => Boolean(f.value)).length;
-    const completenessPct = Math.round((completeness / legalFields.length) * 100);
+    const uploadedLegalCount = legalDocs.filter((d) => d.has_file).length;
 
     const filteredInspections = useMemo(() => {
         return inspections.filter((i) => {
@@ -396,6 +463,8 @@ export default function Show({
             case 'mail': return <IconMail className={className} />;
             case 'document': return <IconDocument className={className} />;
             case 'mapPin': return <IconMapPin className={className} />;
+            case 'clock': return <IconClock className={className} />;
+            case 'calendar': return <IconCalendarEvent className={className} />;
             default: return <IconDocument className={className} />;
         }
     };
@@ -413,11 +482,11 @@ export default function Show({
                                 <img
                                     src={tenant.logo_url}
                                     alt={`Logo ${tenant.name}`}
-                                    className="h-14 w-14 shrink-0 rounded-xl border border-slate-200 bg-white object-contain p-1.5 shadow-2xs"
+                                    className="h-14 w-14 shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1.5 shadow-2xs"
                                 />
                             ) : (
                                 <span
-                                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#1B365D] text-lg font-bold tracking-wider text-white shadow-2xs"
+                                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#1B365D] text-lg font-bold tracking-wider text-white shadow-2xs"
                                     aria-hidden="true"
                                 >
                                     {initials(tenant.name)}
@@ -432,6 +501,23 @@ export default function Show({
                                     <Badge color={tenant.is_active ? 'green' : 'gray'} size="sm">
                                         {tenant.is_active ? 'Aktif' : 'Nonaktif'}
                                     </Badge>
+                                    <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                        {hasLooOrigin ? 'Dari LOO' : 'Legacy'}
+                                    </span>
+                                    {looSource && (
+                                        <Link
+                                            href={looSource.url}
+                                            className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1B365D] hover:border-[#A1A1AA] hover:underline transition-colors"
+                                        >
+                                            <IconHandshake className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                            <span>{looSource.loo_number}</span>
+                                        </Link>
+                                    )}
+                                    {looSources.length > 1 && (
+                                        <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                                            +{looSources.length - 1} LOO lain
+                                        </span>
+                                    )}
                                 </div>
 
                                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
@@ -487,14 +573,15 @@ export default function Show({
                                 </button>
                             )}
 
-                            {can('tenants.edit') && (
-                                <Link
-                                    href={`/tenants?search=${encodeURIComponent(tenant.name)}`}
-                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1B365D] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#1a2f52] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                            {canEdit && (
+                                <button
+                                    type="button"
+                                    onClick={() => setEditOpen(true)}
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1B365D] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#142A4A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <IconEdit className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Kelola Master</span>
-                                </Link>
+                                    <span>Edit Profil</span>
+                                </button>
                             )}
                         </div>
                     </div>
@@ -527,7 +614,7 @@ export default function Show({
                         type="button"
                         onClick={() => selectTab('inspections')}
                         className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
-                            activeTab === 'inspections' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                            activeTab === 'inspections' ? 'bg-[#FAFAFA]' : 'bg-white row-interactive'
                         }`}
                     >
                         {activeTab === 'inspections' && (
@@ -554,7 +641,7 @@ export default function Show({
                         type="button"
                         onClick={() => selectTab('capa')}
                         className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
-                            activeTab === 'capa' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                            activeTab === 'capa' ? 'bg-[#FAFAFA]' : 'bg-white row-interactive'
                         }`}
                     >
                         {activeTab === 'capa' && (
@@ -582,7 +669,7 @@ export default function Show({
                         type="button"
                         onClick={() => selectTab('permits')}
                         className={`relative p-4 sm:p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] flex flex-col justify-between ${
-                            activeTab === 'permits' ? 'bg-[#F7FAFE]' : 'bg-white row-interactive'
+                            activeTab === 'permits' ? 'bg-[#FAFAFA]' : 'bg-white row-interactive'
                         }`}
                     >
                         {activeTab === 'permits' && (
@@ -631,7 +718,7 @@ export default function Show({
                                 {tab.count !== undefined && (
                                     <span
                                         className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
-                                            selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'bg-slate-200/70 text-slate-600'
+                                            selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'border border-[#E4E4E7] bg-white text-slate-600'
                                         }`}
                                     >
                                         {tab.count}
@@ -649,7 +736,7 @@ export default function Show({
                     <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" className="space-y-5">
                         {/* Contextual Action Alert */}
                         {hasOperationalAlert && (
-                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-slate-800">
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-slate-800">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <IconAlert className="h-4 w-4 shrink-0 text-[#D64545]" aria-hidden="true" />
                                     <span className="font-semibold">Perhatian Operasional:</span>
@@ -698,12 +785,12 @@ export default function Show({
                                         </div>
                                         <div className="flex items-center gap-2">
                                             {!canViewCommercial && tenancies.length > 0 && (
-                                                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                                <span className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
                                                     <IconLock className="h-3 w-3 text-slate-400" aria-hidden="true" />
                                                     <span>Nominal terbatas sesuai role</span>
                                                 </span>
                                             )}
-                                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
+                                            <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
                                                 {tenancies.length} kontrak
                                             </span>
                                         </div>
@@ -731,28 +818,131 @@ export default function Show({
                                     </div>
                                 </section>
 
-                                {/* Section: Identitas & Legalitas Perusahaan */}
-                                <section className="overflow-hidden rounded-lg surface-card">
-                                    <div className="space-y-3 border-b border-slate-200/80 bg-white px-5 py-4">
-                                        <div className="flex items-baseline justify-between gap-2">
+                                {/* Section: Perjanjian Sewa Menyewa (PSM) — sesuai izin psm.view */}
+                                {canViewPsm && (psmContracts.length > 0 || looSource) && (
+                                    <section className="overflow-hidden rounded-lg surface-card">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-5 py-4">
                                             <div>
-                                                <h2 className="text-sm font-bold text-slate-900 sm:text-base">Identitas &amp; Legalitas Perusahaan</h2>
-                                                <p className="mt-0.5 text-xs text-slate-500">Data badan hukum, nomor izin usaha, dan alamat resmi.</p>
+                                                <h2 className="text-sm font-bold text-slate-900 sm:text-base">Perjanjian Sewa Menyewa (PSM)</h2>
+                                                <p className="mt-0.5 text-xs text-slate-500">Kontrak induk &amp; riwayat adendum terkait tenant ini.</p>
                                             </div>
-                                            <p className="shrink-0 font-mono text-xs font-medium tabular-nums text-slate-500">
-                                                {completeness} dari {legalFields.length} terisi ({completenessPct}%)
-                                            </p>
+                                            <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
+                                                {psmContracts.length} PSM
+                                            </span>
                                         </div>
-                                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                                            <div
-                                                className="h-full rounded-full bg-[#1B365D] transition-all duration-500 ease-out"
-                                                style={{ width: `${completenessPct}%` }}
-                                            />
+
+                                        {psmContracts.length === 0 ? (
+                                            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-xs text-slate-600">
+                                                <span>Belum ada PSM yang dibuat dari LOO asal ({looSource?.loo_number}).</span>
+                                                {looSource && (
+                                                    <Link href={`${looSource.url}?tab=legalitas`} className="font-semibold text-[#1B365D] hover:underline">
+                                                        Buka Tab Legal LOO →
+                                                    </Link>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className="divide-y divide-[#ECECEF]">
+                                                {psmContracts.map((p) => (
+                                                    <div key={p.id} className="px-5 py-3.5 space-y-2.5">
+                                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                                            <div className="min-w-0 space-y-0.5">
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <IconFolderDoc className="h-4 w-4 text-slate-400 shrink-0" aria-hidden="true" />
+                                                                    <span className="font-mono text-sm font-semibold text-slate-900">{p.psm_number}</span>
+                                                                    <Badge color={psmStatusColor[p.status] ?? 'gray'} size="sm" dot>
+                                                                        {psmStatusLabel[p.status] ?? p.status}
+                                                                    </Badge>
+                                                                    {p.addendums_count > 0 && (
+                                                                        <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600 tabular-nums">
+                                                                            {p.addendums_count} Adendum
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <p className="text-xs text-slate-500">
+                                                                    {p.signed_date ? `TTD ${formatDateID(p.signed_date)}` : 'Belum TTD final'}
+                                                                    {p.effective_end_date ? ` · Berlaku ${formatDateRange(p.effective_start_date, p.effective_end_date)}` : ''}
+                                                                </p>
+                                                            </div>
+                                                            <Link
+                                                                href={p.url}
+                                                                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1B365D] hover:border-[#A1A1AA] hover:bg-zinc-50 transition-colors shrink-0"
+                                                            >
+                                                                <span>Detail PSM</span>
+                                                                <IconArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            </Link>
+                                                        </div>
+
+                                                        {(p.addendums?.length ?? 0) > 0 && (
+                                                            <div className="rounded-lg border border-[#ECECEF] bg-white divide-y divide-[#ECECEF]">
+                                                                {p.addendums.map((add) => (
+                                                                    <div key={add.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
+                                                                        <div className="min-w-0">
+                                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                                <span className="font-semibold text-slate-900">Adendum {add.roman_sequence}</span>
+                                                                                <span className="text-slate-600">· {add.title}</span>
+                                                                                <Badge color={psmStatusColor[add.status] ?? 'gray'} size="sm">
+                                                                                    {add.status_label}
+                                                                                </Badge>
+                                                                                {add.profile_applied_at && (
+                                                                                    <span className="rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                                                                        Profil diperbarui
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            <p className="mt-0.5 text-[11px] text-slate-500">
+                                                                                {[add.addendum_number, add.change_type_label, add.signed_date ? `TTD ${formatDateID(add.signed_date)}` : null].filter(Boolean).join(' · ')}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </section>
+                                )}
+
+                                {/* Section: Profil Operasional & Identitas Tenant */}
+                                <section className="overflow-hidden rounded-lg surface-card">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-5 py-4">
+                                        <div>
+                                            <h2 className="text-sm font-bold text-slate-900 sm:text-base">Profil Operasional &amp; Identitas</h2>
+                                            <p className="mt-0.5 text-xs text-slate-500">Identitas usaha, jam buka, serta kanal korespondensi resmi tenant.</p>
                                         </div>
+                                        {canEdit && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditOpen(true)}
+                                                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] hover:border-[#A1A1AA] hover:bg-zinc-50 transition-colors"
+                                            >
+                                                <IconEdit className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Edit Operasional</span>
+                                            </button>
+                                        )}
                                     </div>
 
+                                    {lastLegalAddendum && (
+                                        <div className="border-b border-[#ECECEF] bg-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                                            <span className="leading-relaxed">
+                                                Identitas &amp; berkas legalitas terakhir diperbarui melalui{' '}
+                                                <strong className="font-semibold text-slate-900">
+                                                    Adendum {lastLegalAddendum.roman_sequence}
+                                                </strong>
+                                                {lastLegalAddendum.addendum_number ? ` (${lastLegalAddendum.addendum_number})` : ''}
+                                                {lastLegalAddendum.signed_date ? ` · TTD ${formatDateID(lastLegalAddendum.signed_date)}` : ''}.
+                                            </span>
+                                            {lastLegalAddendum.psm_url && (
+                                                <Link href={lastLegalAddendum.psm_url} className="font-semibold text-[#1B365D] hover:underline shrink-0">
+                                                    Lihat PSM →
+                                                </Link>
+                                            )}
+                                        </div>
+                                    )}
+
                                     <dl className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-2 md:divide-y-0">
-                                        {legalFields.map((field) => {
+                                        {profileFields.map((field) => {
                                             const value = field.value;
                                             const isCopied = copiedKey === field.key;
 
@@ -812,21 +1002,189 @@ export default function Show({
                                             );
                                         })}
                                     </dl>
+
+                                    {looSources.length > 1 && (
+                                        <div className="border-t border-[#ECECEF] px-5 py-3.5 space-y-2">
+                                            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                                Riwayat LOO Terkait ({looSources.length})
+                                            </p>
+                                            <div className="flex flex-wrap gap-2">
+                                                {looSources.map((src) => (
+                                                    <Link
+                                                        key={src.id}
+                                                        href={src.url}
+                                                        className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-mono text-xs font-medium text-[#1B365D] hover:border-[#A1A1AA] hover:underline transition-colors"
+                                                    >
+                                                        <span>{src.loo_number}</span>
+                                                        {src.completed_at && (
+                                                            <span className="font-sans text-[11px] text-slate-500">
+                                                                ({formatDateID(src.completed_at)})
+                                                            </span>
+                                                        )}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                 </section>
+
+                                {/* Section: Legalitas & Berkas Resmi (Read-Only selaras Tab Legal LOO) */}
+                                {canViewLegalDocs && legalDocs.length > 0 && (
+                                    <section className="overflow-hidden rounded-lg surface-card">
+                                        <div className="flex flex-wrap items-start justify-between gap-2 border-b-[1.5px] border-[#D4D4D8] bg-white px-5 py-4">
+                                            <div>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2 className="text-sm font-bold text-slate-900 sm:text-base">
+                                                        Legalitas &amp; Berkas Resmi
+                                                    </h2>
+                                                    <span className="inline-flex items-center gap-1 rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                                        <IconLock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                                                        <span>Read-Only · Dari LOO / Adendum</span>
+                                                    </span>
+                                                </div>
+                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                    Berkas legalitas berasal dari LOO dan hanya dapat diperbarui melalui Adendum PSM yang ditandatangani.
+                                                    {isRestrictedLegalView ? ' Menampilkan NPWP & NIB sesuai akses divisi.' : ''}
+                                                </p>
+                                            </div>
+                                            <Badge color={uploadedLegalCount === legalDocs.length ? 'green' : uploadedLegalCount > 0 ? 'blue' : 'gray'} size="sm">
+                                                <span className="font-mono tabular-nums">{uploadedLegalCount}/{legalDocs.length}</span> terunggah
+                                            </Badge>
+                                        </div>
+
+                                        {!hasLooOrigin && uploadedLegalCount === 0 && (
+                                            <div className="border-b border-[#ECECEF] bg-white px-5 py-3 text-xs text-slate-600">
+                                                Tenant ini masih berstatus <strong className="font-semibold text-slate-800">Legacy</strong> (belum memiliki LOO selesai). Berkas legalitas &amp; tombol Preview akan tampil otomatis setelah LOO diselesaikan atau diperbarui lewat Adendum PSM.
+                                            </div>
+                                        )}
+
+                                        {!isRestrictedLegalView && (tenant.akta_date || tenant.akta_perubahan_date || tenant.legal_notes) && (
+                                            <div className="border-b border-[#ECECEF] bg-white px-5 py-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                                {tenant.akta_date && (
+                                                    <div>
+                                                        <span className="text-slate-500">Tgl SK Pendirian:</span>{' '}
+                                                        <span className="font-medium text-slate-900">{formatDateID(tenant.akta_date)}</span>
+                                                    </div>
+                                                )}
+                                                {tenant.akta_perubahan_date && (
+                                                    <div>
+                                                        <span className="text-slate-500">Tgl Akta Perubahan Terakhir:</span>{' '}
+                                                        <span className="font-medium text-slate-900">{formatDateID(tenant.akta_perubahan_date)}</span>
+                                                    </div>
+                                                )}
+                                                {tenant.legal_notes && (
+                                                    <div className="sm:col-span-2">
+                                                        <span className="text-slate-500">Catatan Legal:</span>{' '}
+                                                        <span className="text-slate-800 whitespace-pre-line">{tenant.legal_notes}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div className="divide-y divide-[#ECECEF] bg-white">
+                                            {LEGAL_DOC_GROUPS.map((group) => {
+                                                const items = group.keys
+                                                    .map((key) => legalDocs.find((d) => d.key === key))
+                                                    .filter(Boolean);
+                                                if (items.length === 0) return null;
+
+                                                return (
+                                                    <div key={group.key}>
+                                                        <div className="border-b border-[#ECECEF] bg-white px-5 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+                                                            {group.title}
+                                                        </div>
+                                                        <div className="divide-y divide-slate-100">
+                                                            {items.map((doc) => (
+                                                                <div key={doc.key} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
+                                                                    <div className="min-w-0 space-y-0.5">
+                                                                        <div className="flex flex-wrap items-center gap-2">
+                                                                            <span
+                                                                                className={`h-2 w-2 rounded-full shrink-0 ${doc.has_file ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                                                                                aria-hidden="true"
+                                                                            />
+                                                                            <span className="font-semibold text-slate-900">{doc.label}</span>
+                                                                            {doc.date && (
+                                                                                <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                                                                                    Tgl {formatDateID(doc.date)}
+                                                                                </span>
+                                                                            )}
+                                                                            {doc.has_file && doc.source_label && (
+                                                                                <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                                                                    {doc.source_label}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                        {doc.has_file ? (
+                                                                            <p className="truncate pl-4 text-[11px] text-slate-500">
+                                                                                {doc.filename}
+                                                                            </p>
+                                                                        ) : (
+                                                                            <p className="pl-4 text-[11px] italic text-slate-400">
+                                                                                Belum diunggah
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+
+                                                                    {doc.has_file && (
+                                                                        <div className="flex items-center gap-1.5 shrink-0 pl-4 sm:pl-0">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => setLegalPreview({
+                                                                                    label: `${doc.label} — ${tenant.name}`,
+                                                                                    subtitle: doc.filename,
+                                                                                    url: doc.url,
+                                                                                    downloadUrl: doc.download_url ?? doc.url,
+                                                                                    type: doc.is_pdf ? 'pdf' : 'image',
+                                                                                })}
+                                                                                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                                                                            >
+                                                                                <IconFileText className="h-3 w-3" aria-hidden="true" />
+                                                                                <span>Preview</span>
+                                                                            </button>
+                                                                            <a
+                                                                                href={doc.download_url ?? doc.url}
+                                                                                download={doc.filename}
+                                                                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-[#A1A1AA] hover:text-slate-900 transition-colors"
+                                                                            >
+                                                                                <IconDownload className="h-3 w-3" aria-hidden="true" />
+                                                                                <span>Unduh</span>
+                                                                            </a>
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </section>
+                                )}
                             </div>
 
                             {/* Right (Tactical Field Priority): 4 col sticky */}
                             <aside className="space-y-5 lg:sticky lg:top-20 lg:col-span-4">
                                 {/* Narahubung Lapangan */}
                                 <section className="overflow-hidden rounded-lg surface-card">
-                                    <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-5 py-3.5">
+                                    <div className="flex items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-5 py-3.5">
                                         <div>
                                             <h2 className="text-sm font-bold text-slate-900">Narahubung Lapangan</h2>
                                             <p className="mt-0.5 text-xs text-slate-500">Kontak cepat koordinasi operasional &amp; insiden.</p>
                                         </div>
-                                        <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
-                                            {totalContacts > 0 ? totalContacts : (tenant.pic_name ? 1 : 0)}
-                                        </span>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-slate-600">
+                                                {totalContacts > 0 ? totalContacts : (tenant.pic_name ? 1 : 0)}
+                                            </span>
+                                            {canEdit && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditOpen(true)}
+                                                    className="text-xs font-semibold text-[#1B365D] hover:underline focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
+                                                >
+                                                    Edit
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <div className="p-4">
@@ -867,6 +1225,35 @@ export default function Show({
                                                         </div>
                                                     </div>
                                                 ))}
+                                            </div>
+                                        )}
+
+                                        {(tenant.legal_pic_name || tenant.fitout_pic_name) && (
+                                            <div className="mt-4 border-t border-[#ECECEF] pt-3.5 space-y-2.5">
+                                                <h3 className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500">
+                                                    <IconLock className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                                                    <span>{lastLegalAddendum ? 'PIC Legal (Diperbarui Adendum)' : 'PIC Legal · Dari LOO'}</span>
+                                                </h3>
+                                                {tenant.legal_pic_name && (
+                                                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs space-y-0.5">
+                                                        <p className="font-semibold text-slate-900">
+                                                            {tenant.legal_pic_name}{' '}
+                                                            <span className="font-normal text-slate-500">· PIC Legal</span>
+                                                        </p>
+                                                        {tenant.legal_pic_phone && <p className="font-mono text-slate-600">{tenant.legal_pic_phone}</p>}
+                                                        {tenant.legal_pic_email && <p className="truncate text-slate-500">{tenant.legal_pic_email}</p>}
+                                                    </div>
+                                                )}
+                                                {tenant.fitout_pic_name && (
+                                                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs space-y-0.5">
+                                                        <p className="font-semibold text-slate-900">
+                                                            {tenant.fitout_pic_name}{' '}
+                                                            <span className="font-normal text-slate-500">· PIC Fit-Out</span>
+                                                        </p>
+                                                        {tenant.fitout_pic_phone && <p className="font-mono text-slate-600">{tenant.fitout_pic_phone}</p>}
+                                                        {tenant.fitout_pic_email && <p className="truncate text-slate-500">{tenant.fitout_pic_email}</p>}
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -1022,12 +1409,12 @@ export default function Show({
                                 <div className="overflow-x-auto">
                                     <table className="w-full border-collapse text-left text-sm">
                                         <thead>
-                                            <tr className="border-b-[1.5px] border-[#CBD7E6] bg-white">
-                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tanggal</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Template</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Petugas</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Hasil Checklist</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
+                                            <tr className="border-b-[1.5px] border-[#D4D4D8] bg-white">
+                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Tanggal</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Template</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Petugas</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Hasil Checklist</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Status</th>
                                                 <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
@@ -1204,12 +1591,12 @@ export default function Show({
                                 <div className="overflow-x-auto">
                                     <table className="w-full border-collapse text-left text-sm">
                                         <thead>
-                                            <tr className="border-b-[1.5px] border-[#CBD7E6] bg-white">
-                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">No. Izin</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Pekerjaan &amp; Vendor</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Jadwal</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tenaga Kerja</th>
-                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
+                                            <tr className="border-b-[1.5px] border-[#D4D4D8] bg-white">
+                                                <th className="px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">No. Izin</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Pekerjaan &amp; Vendor</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Jadwal</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Tenaga Kerja</th>
+                                                <th className="px-3.5 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Status</th>
                                                 <th className="w-20 px-4 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
                                             </tr>
                                         </thead>
@@ -1384,7 +1771,7 @@ export default function Show({
                     maxWidth="max-w-md"
                 >
                     <div className="flex flex-col items-center p-2 text-center">
-                        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                        <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-2xs">
                             <img src={unitQr} alt={`QR Code ${unitCode}`} className="h-56 w-56" />
                         </div>
 
@@ -1398,7 +1785,7 @@ export default function Show({
                             <a
                                 href={unitQr}
                                 download={`QR-Unit-${unitCode}-${tenant.name}.svg`}
-                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1B365D] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#142A4A] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1B365D] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#142A4A] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -1409,7 +1796,7 @@ export default function Show({
                             <button
                                 type="button"
                                 onClick={printQr}
-                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-zinc-50 hover:border-[#A1A1AA] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -1420,6 +1807,46 @@ export default function Show({
                     </div>
                 </Modal>
             )}
+
+            {canEdit && (
+                <TenantEditSlideOver
+                    open={editOpen}
+                    onClose={() => setEditOpen(false)}
+                    tenant={tenant}
+                    tenantCategories={tenantCategories}
+                    productCategories={productCategories}
+                    branches={branches}
+                    canPickBranch={canPickBranch}
+                    canDelete={canDelete}
+                    looUrl={looSource?.url ?? null}
+                    onRequestDelete={() => setConfirmDeleteOpen(true)}
+                />
+            )}
+
+            <ConfirmModal
+                open={confirmDeleteOpen}
+                onClose={() => setConfirmDeleteOpen(false)}
+                onConfirm={handleDeleteTenant}
+                loading={deleting}
+                confirmVariant="danger"
+                title={`Hapus Tenant ${tenant.name}?`}
+                confirmLabel="Ya, Hapus"
+                note="Hanya tenant legacy tanpa riwayat kontrak atau sidak yang dapat dihapus permanen."
+            >
+                <ConfirmRow label="Nama Tenant" value={tenant.name} />
+                <ConfirmRow label="Badan Hukum" value={tenant.legal_entity_name} />
+                <ConfirmRow label="Cabang" value={tenant.branch?.name} />
+            </ConfirmModal>
+
+            <FilePreviewModal
+                open={Boolean(legalPreview)}
+                onClose={() => setLegalPreview(null)}
+                label={legalPreview?.label ?? ''}
+                subtitle={legalPreview?.subtitle ?? null}
+                url={legalPreview?.url ?? ''}
+                downloadUrl={legalPreview?.downloadUrl ?? null}
+                type={legalPreview?.type ?? 'image'}
+            />
         </>
     );
 }
@@ -1461,7 +1888,7 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
     const progressColor = progress >= 100 ? 'bg-rose-500' : progress >= 80 ? 'bg-amber-500' : 'bg-[#1B365D]';
 
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
             <button
                 type="button"
                 onClick={() => setOpen((v) => !v)}
@@ -1495,7 +1922,7 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
             </div>
 
             {open && (
-                <div className="border-t border-slate-100 bg-slate-50/40 px-4 py-4">
+                <div className="border-t border-[#ECECEF] bg-white px-4 py-4">
                     {isActive && progress !== null && (
                         <div className="mb-3.5">
                             <div className="mb-1 flex items-center justify-between text-xs">
@@ -1539,9 +1966,7 @@ function ContactCard({ contact: c, isPrimary = false }) {
 
     return (
         <div
-            className={`rounded-xl border border-slate-200 bg-white p-3.5 ${
-                isPrimary ? 'border-l-[3px] border-l-emerald-500' : ''
-            }`}
+            className="rounded-lg border border-[#E4E4E7] bg-white p-3.5"
         >
             <div className="flex items-start justify-between gap-2.5">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -1625,7 +2050,7 @@ function SidakBody({ cached }) {
     const photos = cached.inspection?.photo_count ?? 0;
     return (
         <div className="space-y-3 pt-2">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-xl border border-slate-200/70 bg-slate-50 p-2.5 text-xs text-slate-600">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-[#E4E4E7] bg-white p-2.5 text-xs text-slate-600">
                 {cached.inspection?.session_officer && (
                     <span>
                         Petugas Pemeriksa: <span className="font-semibold text-slate-900">{cached.inspection.session_officer}</span>
@@ -1641,7 +2066,7 @@ function SidakBody({ cached }) {
             </div>
 
             {(cached.checklistSnapshot?.sections ?? []).map((section) => (
-                <div key={section.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
+                <div key={section.id} className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-2xs">
                     <h4 className="mb-2.5 border-b border-slate-100 pb-1.5 text-sm font-semibold text-slate-800">
                         {section.name}
                     </h4>
@@ -1660,7 +2085,7 @@ function SidakBody({ cached }) {
                                     )}
                                 </div>
                                 {item.answer?.note && (
-                                    <p className="mt-1.5 rounded-lg border border-slate-200/60 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                                    <p className="mt-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs text-slate-600">
                                         {item.answer.note}
                                     </p>
                                 )}
@@ -1691,7 +2116,7 @@ function SidakBody({ cached }) {
             ))}
 
             {(cached.inspection?.other_notes || cached.inspection?.notes) && (
-                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div className="space-y-1.5 rounded-lg border border-[#E4E4E7] bg-white p-3 text-xs">
                     <h4 className="font-bold text-slate-800">Catatan Khusus Petugas Pemeriksa:</h4>
                     {cached.inspection.other_notes && (
                         <p className="whitespace-pre-wrap text-slate-600">
@@ -1724,7 +2149,7 @@ function PermitBody({ permit }) {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200/70 bg-slate-50 p-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 rounded-lg border border-[#E4E4E7] bg-white p-3 sm:grid-cols-2">
                 <div>
                     <span className="block text-[10px] font-bold uppercase text-slate-400">Jadwal Pelaksanaan</span>
                     <span className="font-medium text-slate-800">
@@ -1751,7 +2176,7 @@ function PermitBody({ permit }) {
             </div>
 
             {permit.is_external && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5">
                     <p className="text-xs font-medium text-amber-800">Kontraktor eksternal</p>
                     <p className="mt-0.5 text-xs text-amber-950">
                         {[permit.contractor_company, permit.contractor_pic, permit.contractor_phone].filter(Boolean).join(' · ') || '—'}
@@ -1760,19 +2185,19 @@ function PermitBody({ permit }) {
             )}
 
             {permit.notes && (
-                <p className="whitespace-pre-wrap rounded-lg border border-slate-200/70 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <p className="whitespace-pre-wrap rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-600">
                     {permit.notes}
                 </p>
             )}
 
             <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Tenaga Kerja Terdaftar</p>
                     <p className="font-mono text-base font-bold text-slate-800">
                         {permit.workers_present ?? 0}/{permit.workers_total ?? 0}
                     </p>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
+                <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-center shadow-2xs">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Material Terverifikasi</p>
                     <p className="font-mono text-base font-bold text-slate-800">
                         {permit.goods_verified ?? 0}/{permit.goods_total ?? 0}

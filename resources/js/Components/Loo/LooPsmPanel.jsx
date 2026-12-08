@@ -72,7 +72,7 @@ export default function LooPsmPanel({
             <section className={withTopDivider ? 'mt-6 pt-5 border-t border-slate-200 space-y-3' : 'space-y-3'} aria-label="Status PSM">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
-                        <IconContract className="w-4 h-4 text-[#1B365D]" aria-hidden="true" />
+                        <IconContract className="w-4 h-4 text-slate-600" aria-hidden="true" />
                         <h3 className="text-sm font-semibold text-slate-900">Status PSM</h3>
                     </div>
                     {psm && (
@@ -83,11 +83,12 @@ export default function LooPsmPanel({
                 </div>
 
                 {!psm ? (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                        PSM belum dibuat oleh tim Legal.
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+                        <span className="h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
+                        <span>PSM belum dibuat oleh tim Legal.</span>
                     </div>
                 ) : (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3">
                         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <InfoRow label="No. PSM" value={psm.psm_number} />
                             <InfoRow label="Tgl TTD Final" value={psm.signed_date ? formatDateID(psm.signed_date) : 'Belum TTD'} />
@@ -117,7 +118,7 @@ export default function LooPsmPanel({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                        <IconContract className="w-4 h-4 text-[#1B365D]" aria-hidden="true" />
+                        <IconContract className="w-4 h-4 text-slate-600" aria-hidden="true" />
                         <h3 className="text-sm font-semibold text-slate-900">PSM</h3>
                         {psm && (
                             <Badge color={PSM_STATUS_COLORS[psm.status] ?? 'gray'} size="sm" dot>
@@ -157,7 +158,7 @@ export default function LooPsmPanel({
             </div>
 
             {!psm ? (
-                <div className="rounded-lg border border-dashed border-slate-300 bg-[#F7F9FC] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                         <p className="text-sm font-semibold text-slate-800">Belum ada PSM Induk untuk LOO ini</p>
                         <p className="text-xs text-slate-500">
@@ -176,7 +177,7 @@ export default function LooPsmPanel({
             ) : (
                 <>
                     {/* Kartu PSM Induk */}
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-4">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-4">
                         <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                             <InfoRow label="No. PSM" value={psm.psm_number} />
                             <InfoRow label="Pihak Kedua" value={psm.second_party_entity} />
@@ -194,7 +195,7 @@ export default function LooPsmPanel({
                         </dl>
 
                         {psm.special_clauses && (
-                            <div className="rounded-md bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700">
+                            <div className="rounded-md border border-[#E4E4E7] bg-white px-3 py-2 text-xs text-slate-700">
                                 <span className="font-semibold text-slate-800">Ketentuan Khusus: </span>
                                 {psm.special_clauses}
                             </div>
@@ -208,11 +209,11 @@ export default function LooPsmPanel({
                         )}
 
                         {/* Baris Dokumen Hybrid */}
-                        <div className="pt-3 border-t border-slate-200 grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        <div className="pt-3 border-t border-[#ECECEF] grid grid-cols-1 lg:grid-cols-2 gap-3">
                             {/* Generator Draft Otomatis */}
-                            <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-3 flex flex-col justify-between gap-2.5">
+                            <div className="rounded-lg border border-[#E4E4E7] bg-white p-3 flex flex-col justify-between gap-2.5">
                                 <div>
-                                    <p className="text-xs font-semibold text-[#1B365D]">Generate Draft Otomatis (Data LOO)</p>
+                                    <p className="text-xs font-semibold text-slate-900">Generate Draft Otomatis (Data LOO)</p>
                                     <p className="text-[11px] text-slate-500 mt-0.5">
                                         Membuat naskah standar PSM terisi otomatis dengan unit, luas final, harga sewa, dan data badan hukum.
                                     </p>
@@ -234,7 +235,7 @@ export default function LooPsmPanel({
                                     </Button>
                                     <a
                                         href={psm.generate_docx_url}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-slate-900 transition-colors"
                                     >
                                         <IconDownload className="w-3.5 h-3.5" />
                                         Unduh Draft Word (.docx)
@@ -262,7 +263,7 @@ export default function LooPsmPanel({
                                                             downloadUrl: psm.draft_file.download_url,
                                                             type: 'pdf',
                                                         })}
-                                                        className="px-2 py-1 rounded border border-slate-200 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-50"
+                                                        className="px-2 py-1 rounded border border-[#D4D4D8] text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-slate-900 hover:bg-zinc-50"
                                                     >
                                                         Preview
                                                     </button>
@@ -336,14 +337,14 @@ export default function LooPsmPanel({
 
                         {addendums.length === 0 ? (
                             ['draft', 'review', 'ready_to_sign'].includes(psm.status) ? (
-                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 flex items-start gap-2">
+                                <div className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs text-slate-600 flex items-start gap-2.5">
                                     <IconLock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
                                     <span>
                                         Adendum baru dapat dibuat setelah PSM Induk berstatus <strong>Ditandatangani</strong>. Untuk perubahan luas, harga, atau klausul sebelum TTD, perbarui langsung pada Draft PSM.
                                     </span>
                                 </div>
                             ) : psm.status === 'signed' ? (
-                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white px-4 py-3 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                                     <span>Belum ada Adendum yang dicatat pada PSM ini.</span>
                                     {canAddAddendum && (
                                         <button
@@ -357,7 +358,7 @@ export default function LooPsmPanel({
                                     )}
                                 </div>
                             ) : (
-                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 flex items-center gap-2">
+                                <div className="rounded-lg border border-[#E4E4E7] bg-white px-4 py-3 text-xs text-slate-600 flex items-center gap-2.5">
                                     <IconLock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                                     <span>
                                         PSM Induk berstatus {psm.status_label ?? PSM_STATUS_LABELS[psm.status] ?? psm.status}, sehingga Adendum baru tidak dapat ditambahkan.
@@ -419,6 +420,53 @@ export default function LooPsmPanel({
 
                                             <p className="text-xs text-slate-700 leading-relaxed">{add.summary}</p>
 
+                                            {add.has_profile_changes && add.profile_changes && (
+                                                <div className="rounded-lg border border-[#ECECEF] bg-white px-3 py-2.5 space-y-2 text-xs">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="font-semibold text-slate-800">Pembaruan Profil Tenant</span>
+                                                        <Badge color={add.profile_applied_at ? 'green' : 'gray'} size="sm">
+                                                            {add.profile_applied_at ? 'Diterapkan ke Profil' : 'Menunggu TTD'}
+                                                        </Badge>
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1.5 text-[11px] text-slate-600">
+                                                        {[
+                                                            add.profile_changes.brand_name ? `Brand: ${add.profile_changes.brand_name}` : null,
+                                                            add.profile_changes.trade_name ? `Dagang: ${add.profile_changes.trade_name}` : null,
+                                                            add.profile_changes.legal_entity_name ? `Badan Hukum: ${add.profile_changes.legal_entity_name}` : null,
+                                                            add.profile_changes.entity_type ? `Jenis: ${add.profile_changes.entity_type}` : null,
+                                                            add.profile_changes.akta_date ? `Tgl SK: ${formatDateID(add.profile_changes.akta_date)}` : null,
+                                                            add.profile_changes.akta_perubahan_date ? `Tgl Akta: ${formatDateID(add.profile_changes.akta_perubahan_date)}` : null,
+                                                            add.profile_changes.legal_pic_name ? `PIC Legal: ${add.profile_changes.legal_pic_name}` : null,
+                                                        ].filter(Boolean).map((item, idx) => (
+                                                            <span key={idx} className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5">
+                                                                {item}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                    {Object.values(add.profile_changes.legal_docs ?? {}).length > 0 && (
+                                                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                                            {Object.values(add.profile_changes.legal_docs).map((doc) => (
+                                                                <button
+                                                                    key={doc.key}
+                                                                    type="button"
+                                                                    onClick={() => setPreview({
+                                                                        label: `${doc.label} — Adendum ${add.roman_sequence}`,
+                                                                        subtitle: doc.name,
+                                                                        url: doc.url,
+                                                                        downloadUrl: doc.download_url,
+                                                                        type: doc.is_pdf ? 'pdf' : 'image',
+                                                                    })}
+                                                                    className="inline-flex items-center gap-1 rounded border border-[#D4D4D8] bg-white px-2 py-0.5 text-[11px] font-medium text-[#1B365D] hover:border-[#A1A1AA] hover:bg-zinc-50"
+                                                                >
+                                                                    <IconFileText className="w-3 h-3" />
+                                                                    <span>{doc.label}</span>
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
+
                                             <div className="flex flex-wrap items-center gap-2 pt-1">
                                                 <button
                                                     type="button"
@@ -428,7 +476,7 @@ export default function LooPsmPanel({
                                                         downloadUrl: `${add.generate_pdf_url}?download=1`,
                                                         type: 'pdf',
                                                     })}
-                                                    className="inline-flex items-center gap-1 rounded border border-[#D8E1EC] bg-[#F7F9FC] px-2.5 py-1 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-100"
+                                                    className="inline-flex items-center gap-1 rounded border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-slate-900 hover:bg-zinc-50"
                                                 >
                                                     <IconFileText className="w-3 h-3" />
                                                     Preview Draft PDF

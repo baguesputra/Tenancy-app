@@ -73,7 +73,8 @@ class TenantScopeTest extends TestCase
         $this->tenant('Open Counter');
         $this->tenant('Tenant');
 
-        $this->actingAs($mkt)->get('/tenants')->assertOk()->assertSee('Open Counter Test')->assertDontSee('Tenant Test');
+        $this->actingAs($mkt)->get('/tenants')->assertRedirect('/tenant-profiles');
+        $this->actingAs($mkt)->get('/tenant-profiles')->assertOk()->assertSee('Open Counter Test')->assertDontSee('Tenant Test');
     }
 
     public function test_marketing_cannot_create_other_category(): void
@@ -128,7 +129,8 @@ class TenantScopeTest extends TestCase
         $this->tenant('Open Counter');
         $this->tenant('Tenant');
 
-        $res = $this->actingAs($tnc)->get('/tenants')->assertOk();
+        $this->actingAs($tnc)->get('/tenants?search=Test')->assertRedirect('/tenant-profiles?search=Test');
+        $res = $this->actingAs($tnc)->get('/tenant-profiles')->assertOk();
         $names = collect($res->viewData('page')['props']['tenants']['data'])->pluck('name')->all();
         $this->assertContains('Tenant Test', $names);
         $this->assertNotContains('Open Counter Test', $names);

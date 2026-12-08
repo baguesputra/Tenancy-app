@@ -140,8 +140,8 @@ return [
         'stage' => 'tenant_mgmt',
         'permission' => 'loos.tenant_mgmt_edit',
         'fields' => [
-            ['name' => 'brand_name', 'type' => 'text', 'label' => 'Nama Brand'],
-            ['name' => 'trade_name', 'type' => 'text', 'label' => 'Nama Perusahaan'],
+            ['name' => 'brand_name', 'type' => 'text', 'label' => 'Nama Brand / Toko'],
+            ['name' => 'trade_name', 'type' => 'text', 'label' => 'Nama Dagang / Merk'],
             ['name' => 'tenant_category_id', 'type' => 'select', 'label' => 'Kategori Tenant', 'source' => 'tenantCategories'],
             ['name' => 'business_category', 'type' => 'text', 'label' => 'Kategori Bisnis'],
             ['name' => 'product_categories', 'type' => 'multiselect', 'label' => 'Kategori Produk', 'source' => 'productCategories'],

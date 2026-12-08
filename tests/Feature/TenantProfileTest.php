@@ -9,7 +9,11 @@ use App\Models\ChecklistTemplate;
 use App\Models\Inspection;
 use App\Models\InspectionAnswer;
 use App\Models\InspectionSession;
+use App\Models\Loo;
+use App\Models\LooSection;
 use App\Models\ProductCategory;
+use App\Models\PsmAddendum;
+use App\Models\PsmContract;
 use App\Models\Tenancy;
 use App\Models\Tenant;
 use App\Models\TenantCategory;
@@ -17,7 +21,10 @@ use App\Models\Unit;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class TenantProfileTest extends TestCase
@@ -198,6 +205,416 @@ class TenantProfileTest extends TestCase
                 ->where('tenancies.0.service_charge', null)
                 ->where('tenancies.0.deposit_value', null)
                 ->where('tenancies.0.contract_document_path', null)
+            );
+    }
+
+    public function test_tenants_index_redirects_to_tenant_profiles_with_query(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Redirect', 'code' => 'RDR']);
+        $staff = User::create([
+            'name' => 'Staff Redirect',
+            'email' => 'redirect@test.id',
+            'employee_number' => 'RDR-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $staff->assignRole('tenancy_staff');
+
+        $this->actingAs($staff)
+            ->get('/tenants?search=Kopi&status=active')
+            ->assertRedirect('/tenant-profiles?search=Kopi&status=active');
+    }
+
+    public function test_detail_menampilkan_sumber_loo_psm_dan_gate_berkas_legalitas(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Legal', 'code' => 'LGL']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'F&B']);
+
+        $legalUser = User::create([
+            'name' => 'Legal Officer',
+            'email' => 'legal-prof@test.id',
+            'employee_number' => 'LGL-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $legalRole = Role::firstOrCreate(['name' => 'legal_profile_test', 'guard_name' => 'web']);
+        $legalRole->syncPermissions(['tenants.view', 'tenants.edit', 'loos.view', 'loos.legal_edit', 'psm.view']);
+        $legalUser->assignRole($legalRole);
+
+        $tenancyViewer = User::create([
+            'name' => 'Tenancy Staff',
+            'email' => 'tenancy-prof@test.id',
+            'employee_number' => 'TEN-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $tenancyViewer->assignRole('tenancy_staff');
+
+        $opsUser = User::create([
+            'name' => 'Ops Viewer',
+            'email' => 'ops-prof@test.id',
+            'employee_number' => 'OPS-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $opsRole = Role::firstOrCreate(['name' => 'ops_profile_test', 'guard_name' => 'web']);
+        $opsRole->syncPermissions(['tenants.view', 'tenants.edit']);
+        $opsUser->assignRole($opsRole);
+
+        $loo = Loo::create([
+            'loo_number' => 'LOO/LGL/2026/001',
+            'branch_id' => $branch->id,
+            'marketing_id' => $legalUser->id,
+            'tenant_category_id' => $tc->id,
+            'prospective_tenant_name' => 'Kopi LOO',
+            'status' => 'completed',
+            'current_stage' => 'completed',
+            'completed_at' => now(),
+        ]);
+
+        Storage::disk('public')->put("loos/{$loo->id}/sections/npwp.pdf", '%PDF-1.4 npwp');
+        Storage::disk('public')->put("loos/{$loo->id}/sections/sk.pdf", '%PDF-1.4 sk');
+
+        LooSection::create([
+            'loo_id' => $loo->id,
+            'section_key' => 'legalitas',
+            'section_label' => 'Legalitas',
+            'data' => [
+                'entity_name' => 'PT Kopi LOO',
+                'entity_type' => 'PT',
+                'npwp' => "loos/{$loo->id}/sections/npwp.pdf",
+                'tgl_sk_pendirian' => '2022-05-10',
+                'sk_pendirian' => "loos/{$loo->id}/sections/sk.pdf",
+            ],
+            'is_submitted' => true,
+            'submitted_at' => now(),
+        ]);
+
+        $tenant = Tenant::create([
+            'loo_id' => $loo->id,
+            'name' => 'Kopi LOO',
+            'legal_entity_name' => 'PT Kopi LOO',
+            'entity_type' => 'PT',
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'tenant_id' => $tenant->id,
+            'psm_number' => 'PSM/LGL/2026/001',
+            'status' => 'signed',
+            'signed_date' => '2026-03-01',
+            'created_by' => $legalUser->id,
+        ]);
+
+        // Role dengan izin legalitas + PSM melihat sumber LOO, PSM, dan seluruh 7 slot berkas legal
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('TenantProfiles/Show')
+                ->where('tenant.is_loo_backed', true)
+                ->where('canEdit', true)
+                ->where('canDelete', false)
+                ->where('looSource.loo_number', 'LOO/LGL/2026/001')
+                ->where('canViewPsm', true)
+                ->has('psmContracts', 1)
+                ->where('psmContracts.0.psm_number', 'PSM/LGL/2026/001')
+                ->where('canViewLegalDocs', true)
+                ->where('isRestrictedLegalView', false)
+                ->has('legalDocs', 7)
+                ->where('legalDocs.0.key', 'npwp')
+                ->where('legalDocs.0.has_file', true)
+                ->where('legalDocs.1.key', 'nib')
+                ->where('legalDocs.1.has_file', false)
+                ->where('legalDocs.2.key', 'sk_pendirian')
+                ->where('legalDocs.2.has_file', true)
+            );
+
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertOk();
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_pendirian")
+            ->assertOk();
+
+        // Divisi tenancy melihat read-only hanya NPWP & NIB (selaras config/loo.php), ditolak untuk berkas privat lain
+        $this->actingAs($tenancyViewer)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canViewLegalDocs', true)
+                ->where('isRestrictedLegalView', true)
+                ->has('legalDocs', 2)
+                ->where('legalDocs.0.key', 'npwp')
+                ->where('legalDocs.1.key', 'nib')
+            );
+
+        $this->actingAs($tenancyViewer)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertOk();
+        $this->actingAs($tenancyViewer)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_pendirian")
+            ->assertForbidden();
+
+        // Role operasional biasa tidak boleh melihat PSM maupun berkas legalitas
+        $this->actingAs($opsUser)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('looSource', null)
+                ->where('canViewPsm', false)
+                ->has('psmContracts', 0)
+                ->where('canViewLegalDocs', false)
+                ->has('legalDocs', 0)
+            );
+
+        $this->actingAs($opsUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertForbidden();
+    }
+
+    public function test_detail_multi_loo_mengambil_sumber_dan_berkas_legalitas_loo_terkait(): void
+    {
+        Storage::fake('public');
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Multi', 'code' => 'MLT']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'Retail']);
+
+        $legalUser = User::create([
+            'name' => 'Legal Multi',
+            'email' => 'legal-mlt@test.id',
+            'employee_number' => 'MLT-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $legalRole = Role::firstOrCreate(['name' => 'legal_multi_test', 'guard_name' => 'web']);
+        $legalRole->syncPermissions(['tenants.view', 'loos.view', 'loos.legal_edit']);
+        $legalUser->assignRole($legalRole);
+
+        // Tenant eksisting (loo_id null) yang melakukan ekspansi via LOO baru (`loos.tenant_id`)
+        $tenant = Tenant::create([
+            'loo_id' => null,
+            'name' => 'Toko Eksisting',
+            'legal_entity_name' => 'PT Eksisting',
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        $loo = Loo::create([
+            'loo_number' => 'LOO/MLT/2026/009',
+            'branch_id' => $branch->id,
+            'marketing_id' => $legalUser->id,
+            'tenant_id' => $tenant->id,
+            'tenant_category_id' => $tc->id,
+            'prospective_tenant_name' => 'Toko Eksisting',
+            'status' => 'completed',
+            'current_stage' => 'completed',
+            'completed_at' => now(),
+        ]);
+
+        Storage::disk('public')->put("loos/{$loo->id}/sections/npwp-ekspansi.pdf", '%PDF-1.4 npwp ekspansi');
+        LooSection::create([
+            'loo_id' => $loo->id,
+            'section_key' => 'legalitas',
+            'section_label' => 'Legalitas',
+            'data' => [
+                'entity_name' => 'PT Eksisting',
+                'npwp' => "loos/{$loo->id}/sections/npwp-ekspansi.pdf",
+            ],
+            'is_submitted' => true,
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenant.has_loo', true)
+                ->has('looSources', 1)
+                ->where('looSource.loo_number', 'LOO/MLT/2026/009')
+                ->where('canViewLegalDocs', true)
+                ->where('legalDocs.0.has_file', true)
+            );
+
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertOk();
+    }
+
+    public function test_update_loo_backed_tenant_mengubah_status_dan_kontak_tanpa_mengubah_nama(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Edit', 'code' => 'EDT']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'F&B']);
+
+        $staff = User::create([
+            'name' => 'Staff Edit',
+            'email' => 'edit-prof@test.id',
+            'employee_number' => 'EDT-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $staff->assignRole('tenancy_staff');
+
+        $loo = Loo::create([
+            'loo_number' => 'LOO/EDT/2026/001',
+            'branch_id' => $branch->id,
+            'marketing_id' => $staff->id,
+            'tenant_category_id' => $tc->id,
+            'prospective_tenant_name' => 'Brand Asli',
+            'status' => 'completed',
+            'current_stage' => 'completed',
+        ]);
+
+        $tenant = Tenant::create([
+            'loo_id' => $loo->id,
+            'name' => 'Brand Asli',
+            'legal_entity_name' => 'PT Asli',
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staff)
+            ->post("/tenants/{$tenant->id}", [
+                '_method' => 'put',
+                'name' => 'Nama Palsu',
+                'is_active' => 0,
+                'company_phone' => '08111222333',
+                'company_email' => 'ops@brand.id',
+                'company_address' => 'Jl. Jenderal Sudirman No. 1',
+                'operating_hours_start' => '09:30',
+                'operating_hours_end' => '22:00',
+                'description' => 'Bongkar muat lewat pintu loading dock B',
+                'contacts' => [
+                    ['name' => 'Andi Operasional', 'position' => 'Supervisor', 'phone' => '0812999', 'email' => 'andi@brand.id', 'type' => 'operasional'],
+                ],
+            ])
+            ->assertRedirect();
+
+        $tenant->refresh();
+        $this->assertSame('Brand Asli', $tenant->name);
+        $this->assertFalse($tenant->is_active);
+        $this->assertSame('08111222333', $tenant->company_phone);
+        $this->assertSame('ops@brand.id', $tenant->company_email);
+        $this->assertSame('Jl. Jenderal Sudirman No. 1', $tenant->company_address);
+        $this->assertSame('09:30', $tenant->operating_hours_start);
+        $this->assertSame('22:00', $tenant->operating_hours_end);
+        $this->assertSame('Bongkar muat lewat pintu loading dock B', $tenant->description);
+        $this->assertSame('Andi Operasional', $tenant->pic_name);
+        $this->assertSame('Supervisor', $tenant->pic_position);
+        $this->assertSame('0812999', $tenant->pic_phone);
+        $this->assertDatabaseHas('tenant_contacts', [
+            'tenant_id' => $tenant->id,
+            'name' => 'Andi Operasional',
+            'type' => 'operasional',
+        ]);
+    }
+
+    public function test_tenant_legacy_tetap_menampilkan_slot_legalitas_kosong_untuk_role_berwenang(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Legacy Slot', 'code' => 'LGS']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'F&B']);
+
+        $adminRole = Role::firstOrCreate(['name' => 'legacy_legal_viewer', 'guard_name' => 'web']);
+        $adminRole->syncPermissions(['tenants.view', 'loos.legal_edit']);
+        $admin = User::create([
+            'name' => 'Legal Viewer',
+            'email' => 'legacy-legal@test.id',
+            'employee_number' => 'LGS-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $admin->assignRole($adminRole);
+
+        $tenancy = User::create([
+            'name' => 'Tenancy Legacy',
+            'email' => 'legacy-tenancy@test.id',
+            'employee_number' => 'LGS-2',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $tenancy->assignRole('tenancy_staff');
+
+        $opsRole = Role::firstOrCreate(['name' => 'legacy_ops_viewer', 'guard_name' => 'web']);
+        $opsRole->syncPermissions(['tenants.view']);
+        $ops = User::create([
+            'name' => 'Ops Legacy',
+            'email' => 'legacy-ops@test.id',
+            'employee_number' => 'LGS-3',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $ops->assignRole($opsRole);
+
+        $tenant = Tenant::create([
+            'loo_id' => null,
+            'name' => 'Toko Legacy',
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canViewLegalDocs', true)
+                ->where('isRestrictedLegalView', false)
+                ->has('legalDocs', 7)
+                ->where('legalDocs.0.has_file', false)
+            );
+
+        $this->actingAs($tenancy)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canViewLegalDocs', true)
+                ->where('isRestrictedLegalView', true)
+                ->has('legalDocs', 2)
+                ->where('legalDocs.0.key', 'npwp')
+                ->where('legalDocs.1.key', 'nib')
+                ->where('legalDocs.0.has_file', false)
+            );
+
+        $this->actingAs($ops)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canViewLegalDocs', false)
+                ->has('legalDocs', 0)
             );
     }
 }

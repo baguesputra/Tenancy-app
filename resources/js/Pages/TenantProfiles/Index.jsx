@@ -1,6 +1,7 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Badge from '@/Components/Badge';
+import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import DataTable from '@/Components/DataTable';
 import EmptyState from '@/Components/EmptyState';
 import { FilterReset } from '@/Components/FilterBar';
@@ -8,6 +9,7 @@ import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Pagination from '@/Components/Pagination';
 import PageHeader from '@/Components/Settings/PageHeader';
+import TenantEditSlideOver from '@/Components/Tenants/TenantEditSlideOver';
 import {
     IconAlert,
     IconArrowRight,
@@ -69,10 +71,41 @@ export default function Index({
     filters = {},
     tenantCategories = [],
     productCategories = [],
+    branches = [],
+    canPickBranch = false,
+    tenantScope = {},
     summary = { total: 0, active: 0, inactive: 0, pending_permits: 0, tenants_with_pending_permits: 0, tenants_with_open_capa: 0 },
 }) {
+    const { auth } = usePage().props;
     const { can } = useCan();
+    const canEdit = can('tenants.edit');
+    const canDelete = can('tenants.delete');
+    const editOwnOnlyIds = (tenantScope.editOwnOnlyCategoryIds ?? null)?.map(String) ?? null;
+    const canEditRow = (t) => {
+        if (!canEdit) return false;
+        if (editOwnOnlyIds === null || editOwnOnlyIds === undefined) return true;
+        if (!editOwnOnlyIds.includes(String(t.tenant_category_id))) return true;
+        return String(t.created_by) === String(auth.user?.id);
+    };
+    const canDeleteRow = (t) =>
+        canDelete && t.loo_id == null && (t.tenancies_count ?? 0) === 0 && (t.inspections_count ?? 0) === 0;
+
     const [searchText, setSearchText] = useState(filters.search ?? '');
+    const [editingTenant, setEditingTenant] = useState(null);
+    const [confirmDelete, setConfirmDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const confirmDeleteTenant = () => {
+        if (!confirmDelete) return;
+        setDeleting(true);
+        router.delete(`/tenants/${confirmDelete.id}`, {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleting(false);
+                setConfirmDelete(null);
+            },
+        });
+    };
 
     const updateFilter = (key, value) => {
         router.get(
@@ -91,7 +124,7 @@ export default function Index({
         return () => clearTimeout(timer);
     }, [searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const hasFilter = Boolean(filters.search || filters.tenant_category_id || filters.product_category_id || filters.status);
+    const hasFilter = Boolean(filters.search || filters.tenant_category_id || filters.product_category_id || filters.source || filters.status);
 
     const resetFilters = () => {
         setSearchText('');
@@ -139,7 +172,7 @@ export default function Index({
         { key: 'category', label: 'Kategori', width: '15%' },
         { key: 'health', label: 'Kesehatan Operasional', width: '25%' },
         { key: 'status', label: 'Status', width: '10%' },
-        { key: 'action', label: '', width: '5%', align: 'right' },
+        { key: 'action', label: '', width: '8%', align: 'right' },
     ];
 
     return (
@@ -150,17 +183,6 @@ export default function Index({
                     eyebrow="Operasional Tenant"
                     title="Profil Tenant"
                     description={`${summary.total ?? tenants.total ?? 0} profil tenant terdaftar`}
-                    actions={
-                        can('tenants.edit') ? (
-                            <Link
-                                href="/tenants"
-                                className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
-                            >
-                                <IconEdit className="h-4 w-4 text-slate-500" aria-hidden="true" />
-                                <span>Kelola Master</span>
-                            </Link>
-                        ) : null
-                    }
                 />
 
                 {/* Unified Workbench Sheet: Health Tabs + Filter + Table */}
@@ -169,7 +191,7 @@ export default function Index({
                     <div
                         role="group"
                         aria-label="Filter kesehatan tenant"
-                        className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+                        className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3"
                     >
                         {stats.map((stat) => {
                             const isActive = (filters.status ?? '') === stat.key;
@@ -202,7 +224,7 @@ export default function Index({
                     </div>
 
                     {/* Baris 2: Integrated Filter Toolbar */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3">
                         <div className="flex flex-col gap-2.5 lg:flex-row">
                             <div className="min-w-0 flex-1">
                                 <TextInput
@@ -217,11 +239,11 @@ export default function Index({
                                 />
                             </div>
 
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:flex-row lg:items-center">
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-row lg:items-center">
                                 <SelectInput
                                     value={filters.tenant_category_id ?? ''}
                                     onChange={(e) => updateFilter('tenant_category_id', e.target.value)}
-                                    className="min-h-[42px] lg:w-44"
+                                    className="min-h-[42px] lg:w-40"
                                     aria-label="Filter kategori tenant"
                                 >
                                     <option value="">Semua Kategori Tenant</option>
@@ -233,7 +255,7 @@ export default function Index({
                                 <SelectInput
                                     value={filters.product_category_id ?? ''}
                                     onChange={(e) => updateFilter('product_category_id', e.target.value)}
-                                    className="min-h-[42px] lg:w-44"
+                                    className="min-h-[42px] lg:w-40"
                                     aria-label="Filter kategori produk"
                                 >
                                     <option value="">Semua Kategori Produk</option>
@@ -243,9 +265,20 @@ export default function Index({
                                 </SelectInput>
 
                                 <SelectInput
+                                    value={filters.source ?? ''}
+                                    onChange={(e) => updateFilter('source', e.target.value)}
+                                    className="min-h-[42px] lg:w-36"
+                                    aria-label="Filter sumber tenant"
+                                >
+                                    <option value="">Semua Sumber</option>
+                                    <option value="loo">Dari LOO</option>
+                                    <option value="legacy">Legacy</option>
+                                </SelectInput>
+
+                                <SelectInput
                                     value={filters.status ?? ''}
                                     onChange={(e) => updateFilter('status', e.target.value)}
-                                    className="min-h-[42px] lg:w-44"
+                                    className="min-h-[42px] lg:w-40"
                                     aria-label="Filter status profil"
                                 >
                                     <option value="">Semua Status</option>
@@ -301,7 +334,7 @@ export default function Index({
                                                     {t.name}
                                                 </span>
                                                 <span className="mt-0.5 block max-w-[240px] truncate text-[11px] text-slate-500">
-                                                    {[t.legal_entity_name, t.branch?.name].filter(Boolean).join(' · ') || 'Profil terdaftar'}
+                                                    {[t.legal_entity_name, t.branch?.name, (t.loo_id || Number(t.completed_loos_count) > 0) ? 'LOO' : 'Legacy'].filter(Boolean).join(' · ')}
                                                 </span>
                                             </div>
                                         </div>
@@ -376,10 +409,26 @@ export default function Index({
                                     </td>
 
                                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right align-middle">
-                                        <IconArrowRight
-                                            className="ml-auto h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
-                                            aria-hidden="true"
-                                        />
+                                        <div className="inline-flex items-center justify-end gap-1.5">
+                                            {canEditRow(t) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setEditingTenant(t);
+                                                    }}
+                                                    title={`Edit profil ${t.name}`}
+                                                    aria-label={`Edit profil ${t.name}`}
+                                                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-slate-400 hover:border-[#E4E4E7] hover:bg-white hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                                >
+                                                    <IconEdit className="h-3.5 w-3.5" aria-hidden="true" />
+                                                </button>
+                                            )}
+                                            <IconArrowRight
+                                                className="h-3.5 w-3.5 text-slate-300 transition-all group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
+                                                aria-hidden="true"
+                                            />
+                                        </div>
                                     </td>
                                 </tr>
                             );
@@ -430,7 +479,7 @@ export default function Index({
                             <Link
                                 key={t.id}
                                 href={`/tenant-profiles/${t.id}/detail`}
-                                className="block rounded-xl surface-card card-interactive p-4 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="block rounded-lg surface-card card-interactive p-4 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <div className="flex items-center gap-3">
                                     <TenantAvatar logoUrl={t.logo_url} name={t.name} sizeClass="h-11 w-11" />
@@ -493,12 +542,40 @@ export default function Index({
                         </div>
                     )}
 
-                    <div className="border-t border-[#E4EAF2] bg-white">
+                    <div className="border-t border-[#ECECEF] bg-white">
                         <Pagination meta={tenants} links={tenants.links} />
                     </div>
                 </div>
                 </div>
             </div>
+
+            <TenantEditSlideOver
+                open={Boolean(editingTenant)}
+                onClose={() => setEditingTenant(null)}
+                tenant={editingTenant}
+                tenantCategories={tenantCategories}
+                productCategories={productCategories}
+                branches={branches}
+                canPickBranch={canPickBranch}
+                canDelete={editingTenant ? canDeleteRow(editingTenant) : false}
+                looUrl={editingTenant?.loo_id ? `/loos/${editingTenant.loo_id}` : null}
+                onRequestDelete={(t) => setConfirmDelete(t)}
+            />
+
+            <ConfirmModal
+                open={Boolean(confirmDelete)}
+                onClose={() => setConfirmDelete(null)}
+                onConfirm={confirmDeleteTenant}
+                loading={deleting}
+                confirmVariant="danger"
+                title={`Hapus Tenant ${confirmDelete?.name ?? ''}?`}
+                confirmLabel="Ya, Hapus"
+                note="Hanya tenant legacy tanpa riwayat kontrak atau sidak yang dapat dihapus permanen."
+            >
+                <ConfirmRow label="Nama Tenant" value={confirmDelete?.name} />
+                <ConfirmRow label="Badan Hukum" value={confirmDelete?.legal_entity_name} />
+                <ConfirmRow label="Cabang" value={confirmDelete?.branch?.name} />
+            </ConfirmModal>
         </>
     );
 }

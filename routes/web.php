@@ -150,6 +150,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}', [TenantProfileController::class, 'show'])->name('tenant-profiles.show');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/inspections/{inspection}', [TenantProfileController::class, 'showInspection'])->name('tenant-profiles.inspection');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/permits/{permit}', [TenantProfileController::class, 'showPermit'])->name('tenant-profiles.permit');
+    Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/legal-docs/{docKey}', [TenantProfileController::class, 'legalDoc'])->name('tenant-profiles.legal-doc');
     // Master Tenant — tidak bisa dibuat manual, hanya dari LOO `completed`
     Route::middleware('can:tenants.edit')->match(['put', 'post'], '/tenants/{id}', [TenantController::class, 'update'])->name('tenants.update'); // POST didukung karena upload logo via multipart + _method=put
     Route::middleware('can:tenants.delete')->delete('/tenants/{id}', [TenantController::class, 'destroy'])->name('tenants.destroy');
@@ -356,6 +357,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/{psmContract}/addendums/{addendum}/generate/{format}', [PsmContractController::class, 'generateAddendumDraft'])
             ->whereIn('format', ['docx', 'pdf'])
             ->name('addendums.generate-draft');
+        Route::get('/{psmContract}/addendums/{addendum}/legal-docs/{docKey}', [PsmContractController::class, 'addendumLegalDoc'])
+            ->name('addendums.legal-doc');
     });
 
     Route::middleware('can:psm.manage')->prefix('psm-contracts')->name('psm-contracts.')->group(function () {

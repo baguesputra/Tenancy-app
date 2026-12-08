@@ -7,6 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class PsmAddendum extends Model
 {
+    public const LEGAL_DOC_DEFINITIONS = [
+        'npwp' => ['label' => 'NPWP', 'tenant_column' => 'npwp_file_path', 'date_key' => null],
+        'nib' => ['label' => 'NIB', 'tenant_column' => 'nib_file_path', 'date_key' => null],
+        'sk_pendirian' => ['label' => 'SK Pendirian', 'tenant_column' => 'akta_file_path', 'date_key' => 'tgl_sk_pendirian', 'tenant_date_column' => 'akta_date'],
+        'akta_perubahan_terakhir' => ['label' => 'Akta Perubahan Terakhir', 'tenant_column' => 'akta_perubahan_file_path', 'date_key' => 'tgl_akta_terakhir', 'tenant_date_column' => 'akta_perubahan_date'],
+        'surat_kuasa' => ['label' => 'Surat Kuasa', 'tenant_column' => 'power_of_attorney_file_path', 'date_key' => null],
+        'ktp' => ['label' => 'KTP', 'tenant_column' => 'ktp_file_path', 'date_key' => null],
+        'ktp_badan_hukum' => ['label' => 'KTP Penerima Kuasa', 'tenant_column' => 'ktp_badan_hukum_file_path', 'date_key' => null],
+    ];
+
+    public const LEGAL_DOC_KEYS = ['npwp', 'nib', 'sk_pendirian', 'akta_perubahan_terakhir', 'surat_kuasa', 'ktp', 'ktp_badan_hukum'];
+
     protected $fillable = [
         'psm_contract_id',
         'sequence_no',
@@ -15,6 +27,7 @@ class PsmAddendum extends Model
         'title',
         'summary',
         'clause_details',
+        'profile_changes',
         'status',
         'effective_date',
         'signed_date',
@@ -33,14 +46,17 @@ class PsmAddendum extends Model
         'created_by',
         'updated_by',
         'signed_recorded_by',
+        'profile_applied_at',
     ];
 
     protected $casts = [
         'sequence_no' => 'integer',
+        'profile_changes' => 'array',
         'effective_date' => 'date',
         'signed_date' => 'date',
         'draft_uploaded_at' => 'datetime',
         'signed_uploaded_at' => 'datetime',
+        'profile_applied_at' => 'datetime',
     ];
 
     public function contract()
@@ -86,5 +102,39 @@ class PsmAddendum extends Model
     public function statusLabel(): string
     {
         return config("psm.addendum_statuses.{$this->status}.label", ucfirst(str_replace('_', ' ', (string) $this->status)));
+    }
+
+    public function hasProfileChanges(): bool
+    {
+        $changes = $this->profile_changes;
+        if (! is_array($changes) || $changes === []) {
+            return false;
+        }
+
+        $scalarKeys = [
+            'brand_name',
+            'trade_name',
+            'legal_entity_name',
+            'entity_type',
+            'akta_date',
+            'akta_perubahan_date',
+            'legal_pic_name',
+            'legal_pic_phone',
+            'legal_pic_email',
+        ];
+
+        foreach ($scalarKeys as $key) {
+            if (trim((string) ($changes[$key] ?? '')) !== '') {
+                return true;
+            }
+        }
+
+        foreach (($changes['legal_docs'] ?? []) as $doc) {
+            if (is_array($doc) && trim((string) ($doc['path'] ?? '')) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

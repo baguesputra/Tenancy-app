@@ -354,6 +354,8 @@ class PsmContractController extends Controller
             $request->user(),
             $request->file('draft_file'),
             $request->file('signed_file'),
+            $request->file('legal_doc_files', []),
+            $request->input('remove_legal_docs', []),
         );
 
         return back()->with('success', 'Adendum PSM berhasil ditambahkan.');
@@ -377,6 +379,8 @@ class PsmContractController extends Controller
             $request->file('signed_file'),
             $request->boolean('remove_draft_file'),
             $request->boolean('remove_signed_file'),
+            $request->file('legal_doc_files', []),
+            $request->input('remove_legal_docs', []),
         );
 
         return back()->with('success', 'Adendum PSM berhasil diperbarui.');
@@ -408,6 +412,24 @@ class PsmContractController extends Controller
             $path,
             $addendum->{$nameColumn} ?: basename($path),
             $addendum->{$mimeColumn},
+            $request->boolean('download')
+        );
+    }
+
+    public function addendumLegalDoc(Request $request, PsmContract $psmContract, PsmAddendum $addendum, string $docKey)
+    {
+        $this->authorizeAddendum($psmContract, $addendum, $request);
+        $this->assertCanViewDocuments($request->user());
+        abort_unless(in_array($docKey, PsmAddendum::LEGAL_DOC_KEYS, true), 404);
+
+        $meta = $addendum->profile_changes['legal_docs'][$docKey] ?? null;
+        $path = is_array($meta) ? ($meta['path'] ?? null) : null;
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        return $this->streamPrivateFile(
+            $path,
+            $meta['original_name'] ?: basename($path),
+            $meta['mime'] ?? null,
             $request->boolean('download')
         );
     }
@@ -587,11 +609,26 @@ class PsmContractController extends Controller
             'notes' => 'nullable|string|max:3000',
             'draft_file' => 'nullable|file|mimes:pdf,doc,docx|max:15360',
             'signed_file' => 'nullable|file|mimes:pdf|max:15360',
+            'profile_changes' => 'nullable|array',
+            'profile_changes.brand_name' => 'nullable|string|max:255',
+            'profile_changes.trade_name' => 'nullable|string|max:255',
+            'profile_changes.legal_entity_name' => 'nullable|string|max:255',
+            'profile_changes.entity_type' => 'nullable|in:PT,CV,Perorangan',
+            'profile_changes.akta_date' => 'nullable|date',
+            'profile_changes.akta_perubahan_date' => 'nullable|date',
+            'profile_changes.legal_pic_name' => 'nullable|string|max:120',
+            'profile_changes.legal_pic_phone' => 'nullable|string|max:30',
+            'profile_changes.legal_pic_email' => 'nullable|email|max:255',
+            'legal_doc_files' => 'nullable|array',
+            'legal_doc_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'remove_legal_docs' => 'nullable|array',
+            'remove_legal_docs.*' => ['string', Rule::in(PsmAddendum::LEGAL_DOC_KEYS)],
         ], [
             'title.required' => 'Perihal Adendum wajib diisi.',
             'summary.required' => 'Ringkasan perubahan Adendum wajib diisi.',
             'draft_file.mimes' => 'File draft Adendum harus berupa PDF, DOC, atau DOCX.',
             'signed_file.mimes' => 'Scan TTD final Adendum harus berupa PDF.',
+            'legal_doc_files.*.mimes' => 'Berkas legalitas harus berupa PDF, JPG, JPEG, atau PNG.',
         ]);
     }
 
@@ -702,13 +739,16 @@ class PsmContractController extends Controller
         $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $mime = $storedMime ?: match ($ext) {
             'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
             'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'doc' => 'application/msword',
             default => 'application/octet-stream',
         };
 
-        $isPdf = $mime === 'application/pdf' || $ext === 'pdf';
-        $disposition = ($download || ! $isPdf) ? 'attachment' : 'inline';
+        $isInline = $mime === 'application/pdf' || $ext === 'pdf' || str_starts_with($mime, 'image/');
+        $disposition = ($download || ! $isInline) ? 'attachment' : 'inline';
         $safeFilename = str_replace('"', '', $filename);
 
         return response(Storage::disk('local')->get($path), 200, [

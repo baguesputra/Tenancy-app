@@ -705,4 +705,122 @@ class PsmContractTest extends TestCase
         $this->assertStringContainsString('Perbarui Draft PSM', (string) ($notif->data['title'] ?? ''));
         $this->assertStringContainsString('belum perlu Adendum', (string) ($notif->data['message'] ?? ''));
     }
+
+    public function test_adendum_perubahan_badan_hukum_hanya_memperbarui_profil_tenant_setelah_signed(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole(
+            'legal_profile_addendum',
+            ['psm.view', 'psm.view_documents', 'psm.manage', 'tenants.view', 'loos.view', 'loos.legal_edit'],
+            $branch
+        );
+        $loo = $this->makeLoo($branch, 'completed');
+        $loo->forceFill(['completed_at' => now()])->save();
+
+        $oldNpwpPath = "loos/{$loo->id}/sections/npwp-lama.pdf";
+        Storage::disk('public')->put($oldNpwpPath, '%PDF-1.4 npwp lama');
+        $legalSection = $loo->sections()->where('section_key', 'legalitas')->firstOrFail();
+        $legalSection->update([
+            'data' => [
+                ...($legalSection->data ?? []),
+                'entity_name' => 'CV Lama Abadi',
+                'entity_type' => 'CV',
+                'npwp' => $oldNpwpPath,
+            ],
+        ]);
+
+        $tc = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Fashion']);
+        $tenant = Tenant::create([
+            'loo_id' => $loo->id,
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'name' => 'Brand Lama',
+            'legal_entity_name' => 'CV Lama Abadi',
+            'entity_type' => 'CV',
+            'npwp_file_path' => $oldNpwpPath,
+            'is_active' => true,
+        ]);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'tenant_id' => $tenant->id,
+            'psm_number' => '104 / PSM / XII / 26',
+            'status' => 'signed',
+            'signed_date' => '2026-12-01',
+            'created_by' => $legal->id,
+        ]);
+
+        // 1. Draft Adendum perubahan badan hukum -> TIDAK langsung menimpa Profil Tenant
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perubahan_badan_hukum',
+                'title' => 'Pengalihan Badan Hukum ke PT Baru',
+                'summary' => 'Perubahan badan hukum dari CV Lama Abadi menjadi PT Baru Sejahtera',
+                'status' => 'draft',
+                'profile_changes' => [
+                    'brand_name' => 'Brand Baru',
+                    'legal_entity_name' => 'PT Baru Sejahtera',
+                    'entity_type' => 'PT',
+                    'legal_pic_name' => 'Bapak Legal Baru',
+                ],
+                'legal_doc_files' => [
+                    'npwp' => UploadedFile::fake()->create('npwp-baru.pdf', 120, 'application/pdf'),
+                ],
+            ])
+            ->assertRedirect();
+
+        $addendum = PsmAddendum::where('psm_contract_id', $psm->id)->latest('id')->firstOrFail();
+        $tenant->refresh();
+
+        $this->assertNull($addendum->profile_applied_at);
+        $this->assertSame('Brand Lama', $tenant->name);
+        $this->assertSame('CV Lama Abadi', $tenant->legal_entity_name);
+        $this->assertSame('CV', $tenant->entity_type);
+        $this->assertSame($oldNpwpPath, $tenant->npwp_file_path);
+
+        // 2. Ubah status Adendum menjadi `signed` -> otomatis memperbarui Profil Tenant, LOO awal tetap utuh
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums/{$addendum->id}", [
+                'change_type' => 'perubahan_badan_hukum',
+                'title' => 'Pengalihan Badan Hukum ke PT Baru',
+                'summary' => 'Perubahan badan hukum dari CV Lama Abadi menjadi PT Baru Sejahtera',
+                'status' => 'signed',
+                'signed_date' => '2026-12-08',
+            ])
+            ->assertRedirect();
+
+        $tenant->refresh();
+        $addendum->refresh();
+        $legalSection->refresh();
+
+        $this->assertNotNull($addendum->profile_applied_at);
+        $this->assertSame('Brand Baru', $tenant->name);
+        $this->assertSame('PT Baru Sejahtera', $tenant->legal_entity_name);
+        $this->assertSame('PT', $tenant->entity_type);
+        $this->assertSame('Bapak Legal Baru', $tenant->legal_pic_name);
+        $this->assertSame($addendum->id, $tenant->last_legal_addendum_id);
+        $this->assertNotSame($oldNpwpPath, $tenant->npwp_file_path);
+        $this->assertSame($oldNpwpPath, $legalSection->data['npwp'], 'Arsip LOO awal tidak boleh tertimpa');
+
+        $this->actingAs($legal)
+            ->get("/tenant-profiles/{$tenant->id}/detail")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('tenant.name', 'Brand Baru')
+                ->where('lastLegalAddendum.roman_sequence', 'I')
+                ->where('legalDocs.0.key', 'npwp')
+                ->where('legalDocs.0.source', 'addendum')
+                ->where('legalDocs.0.filename', 'npwp-baru.pdf')
+            );
+
+        $this->actingAs($legal)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertOk();
+    }
 }

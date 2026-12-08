@@ -15,7 +15,6 @@ class BreadcrumbService
 
         $crumbs = match ($name) {
             'dashboard' => [$webHome],
-            'tenants.index' => [$webHome, self::item('Tenant', '/tenants')],
             'tenant-profiles.index' => [$webHome, self::item('Profil Tenant', '/tenant-profiles')],
             'tenant-profiles.show' => [$webHome, self::item('Profil Tenant', '/tenant-profiles'), self::item('Detail')],
             'tenant-profiles.detail' => [$webHome, self::item('Profil Tenant', '/tenant-profiles'), self::item(self::profileLabel($request))],

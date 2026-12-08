@@ -2,17 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\Inspection;
+use App\Models\Loo;
 use App\Models\PermitRequest;
 use App\Models\ProductCategory;
+use App\Models\PsmAddendum;
 use App\Models\Tenant;
 use App\Models\TenantCategory;
+use App\Models\User;
 use App\Services\BranchScopeService;
 use App\Services\InspectionFindingService;
 use App\Services\PermitRequestVisibilityService;
 use App\Services\TenantScopeService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
@@ -51,13 +58,17 @@ class TenantProfileController extends Controller
             ->count();
 
         $query = Tenant::select([
-                'id', 'branch_id', 'name', 'legal_entity_name', 'logo_path',
-                'tenant_category_id', 'product_category_id', 'is_active', 'company_phone', 'company_email',
+                'id', 'branch_id', 'loo_id', 'last_legal_addendum_id',
+                'name', 'trade_name', 'business_category', 'operating_hours_start', 'operating_hours_end', 'description',
+                'legal_entity_name', 'entity_type', 'logo_path',
+                'pic_name', 'pic_position', 'pic_phone', 'company_phone', 'company_email', 'company_address',
+                'tenant_category_id', 'product_category_id', 'is_active', 'created_by',
             ])
             ->with([
                 'branch:id,name',
                 'tenantCategory:id,name',
                 'productCategory:id,name',
+                'contacts:id,tenant_id,name,position,phone,email,type',
                 'activeTenancy:id,tenant_id,unit_id,status,end_date',
                 'activeTenancy.unit:id,unit_code,floor',
             ])
@@ -69,12 +80,20 @@ class TenantProfileController extends Controller
             }))
             ->when($request->tenant_category_id, fn ($q) => $q->where('tenants.tenant_category_id', $request->tenant_category_id))
             ->when($request->product_category_id, fn ($q) => $q->where('tenants.product_category_id', $request->product_category_id))
+            ->when($request->source === 'loo', fn ($q) => $q->where(fn ($w) => $w
+                ->whereNotNull('tenants.loo_id')
+                ->orWhereHas('loos', fn ($lq) => $lq->where('status', 'completed'))))
+            ->when($request->source === 'legacy', fn ($q) => $q
+                ->whereNull('tenants.loo_id')
+                ->whereDoesntHave('loos', fn ($lq) => $lq->where('status', 'completed')))
             ->when($request->status === 'active', fn ($q) => $q->where('tenants.is_active', true))
             ->when($request->status === 'inactive', fn ($q) => $q->where('tenants.is_active', false))
             ->when($request->status === 'has_open_capa', fn ($q) => $q->whereHas('findings', fn ($fq) => $fq->where('status', '!=', 'verified')))
             ->when($request->status === 'has_pending_permit', fn ($q) => $q->whereHas('permitRequests', fn ($pq) => $this->permitVisibility->applyView($pq->where('status', 'pending'), $request->user())))
             ->withCount([
                 'tenancies',
+                'loos as completed_loos_count' => fn ($q) => $q->where('status', 'completed'),
+                'inspections',
                 'inspections as inspections_completed_count' => fn ($q) => $q->where('status', 'completed'),
                 'findings as open_findings_count' => fn ($q) => $q->where('status', '!=', 'verified'),
                 'permitRequests as permits_pending_count' => fn ($q) => $this->permitVisibility->applyView($q->where('status', 'pending'), $request->user()),
@@ -87,12 +106,18 @@ class TenantProfileController extends Controller
         $total = (int) ($agg->total ?? 0);
         $active = (int) ($agg->active ?? 0);
         $inactive = (int) ($agg->inactive ?? 0);
+        $canPickBranch = $request->user()->canViewAllBranches();
 
         return Inertia::render('TenantProfiles/Index', [
             'tenants' => $query->paginate(15)->withQueryString(),
-            'filters' => $request->only(['search', 'tenant_category_id', 'product_category_id', 'status']),
+            'filters' => $request->only(['search', 'tenant_category_id', 'product_category_id', 'source', 'status']),
             'tenantCategories' => TenantCategory::orderBy('name')->get(['id', 'name']),
             'productCategories' => ProductCategory::orderBy('name')->get(['id', 'name']),
+            'branches' => $canPickBranch ? Branch::orderBy('name')->get(['id', 'name']) : [],
+            'canPickBranch' => $canPickBranch,
+            'tenantScope' => [
+                'editOwnOnlyCategoryIds' => $this->tenantScope->editOwnOnlyCategoryIds($request->user()),
+            ],
             'summary' => [
                 'total' => $total,
                 'active' => $active,
@@ -189,19 +214,35 @@ class TenantProfileController extends Controller
     {
         $this->authorizeView($tenant, $request);
 
-        $tenant->load([
+        $user = $request->user();
+        $canViewPsm = $user->can('psm.view');
+
+        $relations = [
             'branch:id,name', 'tenantCategory:id,name', 'productCategory:id,name',
             'contacts:id,tenant_id,name,position,phone,email,type',
+            'lastLegalAddendum.contract:id,psm_number',
             'activeTenancy:id,tenant_id,unit_id,status,start_date,end_date',
             'activeTenancy.unit:id,unit_code',
             'activeTenancy.unit.scannableCode:scannable_type,scannable_id,token',
             'tenancies' => fn ($q) => $q->with(['unit:id,unit_code,size,floor,block', 'unit.scannableCode:scannable_type,scannable_id,token'])->latest('start_date')->take(30),
             'inspections' => fn ($q) => $q->select(['id', 'tenant_id', 'inspection_session_id', 'checklist_snapshot', 'status', 'is_flagged', 'synced_at'])->with('session.user:id,name')->withCount(['answers as answered_count' => fn ($aq) => $aq->whereNotNull('value')->where('value', '!=', '')])->latest()->take(30),
             'findings' => fn ($q) => $q->with(['verifier:id,name', 'inspection:id,completed_at'])->latest('created_at')->take(50),
-            'permitRequests' => fn ($q) => $this->permitVisibility->applyView($q->with(['workers:permit_request_id,name,is_present,mismatch_note', 'ktpPhotos:permit_request_id', 'goods:permit_request_id,description,quantity_note,photo_path,is_verified,mismatch_note', 'approvals.approvedBy:id,name']), $request->user())->latest()->take(30),
-        ]);
+            'permitRequests' => fn ($q) => $this->permitVisibility->applyView($q->with(['workers:permit_request_id,name,is_present,mismatch_note', 'ktpPhotos:permit_request_id', 'goods:permit_request_id,description,quantity_note,photo_path,is_verified,mismatch_note', 'approvals.approvedBy:id,name']), $user)->latest()->take(30),
+        ];
 
-        $canViewCommercial = $request->user()->can('tenancies.view');
+        if ($canViewPsm) {
+            $relations['psmContracts'] = fn ($q) => $q
+                ->with(['addendums' => fn ($aq) => $aq->orderBy('sequence_no')])
+                ->withCount([
+                    'addendums',
+                    'addendums as signed_addendums_count' => fn ($aq) => $aq->where('status', 'signed'),
+                ])
+                ->latest('id');
+        }
+
+        $tenant->load($relations);
+
+        $canViewCommercial = $user->can('tenancies.view');
         $now = now()->startOfDay();
         $tenancies = $tenant->tenancies->map(fn ($c) => [
             'id' => $c->id,
@@ -298,13 +339,96 @@ class TenantProfileController extends Controller
         $contactsByType = $tenant->contacts->groupBy(fn ($c) => $c->type ?: 'Umum')->map->values();
 
         // ponytail: kirim kolom yg dipakai FE saja — toArray() full bawa relasi duplikat
+        $isLooBacked = $tenant->isLooBacked();
+        $relatedLoos = $this->relatedLoos($tenant);
+        $primaryLoo = $relatedLoos->first();
+        $hasFullLegal = $this->hasFullLegalAccess($user);
+        $allowedLegalKeys = $this->allowedLegalDocKeys($user);
+
         $tenantArr = $tenant->only([
-                'id', 'name', 'logo_url', 'legal_entity_name', 'npwp_number', 'siup_number', 'nib',
-                'pic_name', 'pic_position', 'pic_phone', 'company_phone', 'company_email', 'company_address', 'is_active',
+                'id', 'loo_id', 'last_legal_addendum_id', 'created_by', 'branch_id', 'tenant_category_id', 'product_category_id',
+                'name', 'trade_name', 'business_category', 'operating_hours_start', 'operating_hours_end', 'description',
+                'logo_url', 'legal_entity_name', 'entity_type',
+                'npwp_number', 'siup_number', 'nib', 'tdp_number',
+                'pic_name', 'pic_position', 'pic_phone',
+                'legal_pic_name', 'legal_pic_phone', 'legal_pic_email',
+                'fitout_pic_name', 'fitout_pic_phone', 'fitout_pic_email',
+                'company_phone', 'company_email', 'company_address', 'is_active',
             ])
+            + [
+                'opening_target_date' => $tenant->opening_target_date?->toDateString(),
+                'akta_date' => $tenant->akta_date?->toDateString(),
+                'akta_perubahan_date' => $tenant->akta_perubahan_date?->toDateString(),
+                'legal_notes' => $hasFullLegal ? $tenant->legal_notes : null,
+                'is_loo_backed' => $isLooBacked,
+                'has_loo' => $isLooBacked || $relatedLoos->isNotEmpty(),
+            ]
+            + ['contacts' => $tenant->contacts->map->only(['id', 'name', 'position', 'phone', 'email', 'type'])->values()]
             + ['tenant_category' => $tenant->tenantCategory?->only(['name'])]
             + ['product_category' => $tenant->productCategory?->only(['name'])]
             + ['branch' => $tenant->branch?->only(['name'])];
+
+        $looSources = $user->can('loos.view')
+            ? $relatedLoos->map(fn (Loo $l) => [
+                'id' => $l->id,
+                'loo_number' => $l->loo_number,
+                'status' => $l->status,
+                'completed_at' => $l->completed_at?->toDateString(),
+                'url' => "/loos/{$l->id}",
+            ])->values()->all()
+            : [];
+        $looSource = $looSources[0] ?? null;
+
+        $psmContracts = $canViewPsm
+            ? $tenant->psmContracts->map(fn ($p) => [
+                'id' => $p->id,
+                'psm_number' => $p->psm_number,
+                'title' => $p->title,
+                'status' => $p->status,
+                'signed_date' => $p->signed_date?->toDateString(),
+                'effective_start_date' => $p->effective_start_date?->toDateString(),
+                'effective_end_date' => $p->effective_end_date?->toDateString(),
+                'addendums_count' => (int) ($p->addendums_count ?? 0),
+                'signed_addendums_count' => (int) ($p->signed_addendums_count ?? 0),
+                'url' => "/psm-contracts/{$p->id}",
+                'addendums' => $p->addendums->sortBy('sequence_no')->values()->map(fn (PsmAddendum $a) => [
+                    'id' => $a->id,
+                    'roman_sequence' => $a->roman_sequence,
+                    'addendum_number' => $a->addendum_number,
+                    'change_type' => $a->change_type,
+                    'change_type_label' => $a->changeTypeLabel(),
+                    'title' => $a->title,
+                    'status' => $a->status,
+                    'status_label' => $a->statusLabel(),
+                    'effective_date' => $a->effective_date?->toDateString(),
+                    'signed_date' => $a->signed_date?->toDateString(),
+                    'profile_applied_at' => $a->profile_applied_at?->toISOString(),
+                ])->all(),
+            ])->values()
+            : [];
+
+        $resolvedLegalDocs = $this->resolveLegalDocuments($tenant, $primaryLoo, $allowedLegalKeys);
+        $legalDocs = collect($resolvedLegalDocs)
+            ->map(fn (array $doc) => collect($doc)->except(['_disk', '_path'])->all())
+            ->values()
+            ->all();
+        $canViewLegalDocs = $allowedLegalKeys !== [];
+        $isRestrictedLegalView = ! $hasFullLegal && $allowedLegalKeys !== [];
+
+        $lastLegalAddendum = $tenant->lastLegalAddendum ? [
+            'id' => $tenant->lastLegalAddendum->id,
+            'roman_sequence' => $tenant->lastLegalAddendum->roman_sequence,
+            'addendum_number' => $tenant->lastLegalAddendum->addendum_number,
+            'signed_date' => $tenant->lastLegalAddendum->signed_date?->toDateString(),
+            'psm_number' => $tenant->lastLegalAddendum->contract?->psm_number,
+            'psm_url' => ($canViewPsm && $tenant->lastLegalAddendum->psm_contract_id)
+                ? "/psm-contracts/{$tenant->lastLegalAddendum->psm_contract_id}"
+                : null,
+        ] : null;
+
+        $canEdit = $user->can('tenants.edit') && $this->tenantScope->canEdit($user, $tenant);
+        $canDelete = $user->can('tenants.delete') && ! $isLooBacked && ! $tenant->tenancies()->exists() && ! $tenant->inspections()->exists();
+        $canPickBranch = $user->canViewAllBranches();
 
         $repeatCounts = $this->findingService->repeatCountsForTenant(
             $tenant->id,
@@ -327,6 +451,20 @@ class TenantProfileController extends Controller
             'contactsByType' => $contactsByType,
             'unitQr' => $unitQr,
             'canViewCommercial' => $canViewCommercial,
+            'looSource' => $looSource,
+            'looSources' => $looSources,
+            'psmContracts' => $psmContracts,
+            'canViewPsm' => $canViewPsm,
+            'legalDocs' => $legalDocs,
+            'canViewLegalDocs' => $canViewLegalDocs,
+            'isRestrictedLegalView' => $isRestrictedLegalView,
+            'lastLegalAddendum' => $lastLegalAddendum,
+            'canEdit' => $canEdit,
+            'canDelete' => $canDelete,
+            'tenantCategories' => $canEdit ? TenantCategory::orderBy('name')->get(['id', 'name']) : [],
+            'productCategories' => $canEdit ? ProductCategory::orderBy('name')->get(['id', 'name']) : [],
+            'branches' => ($canEdit && $canPickBranch) ? Branch::orderBy('name')->get(['id', 'name']) : [],
+            'canPickBranch' => $canPickBranch,
             'filters' => $request->only(['search', 'product_category_id', 'status']),
         ]);
     }
@@ -392,6 +530,192 @@ class TenantProfileController extends Controller
         }
 
         return $snapshot;
+    }
+
+    public function legalDoc(Tenant $tenant, string $docKey, Request $request)
+    {
+        $this->authorizeView($tenant, $request);
+
+        $allowedKeys = $this->allowedLegalDocKeys($request->user());
+        abort_unless(in_array($docKey, $allowedKeys, true), 403, 'Anda tidak berwenang membuka berkas legalitas ini.');
+
+        $primaryLoo = $this->relatedLoos($tenant)->first();
+        $docs = $this->resolveLegalDocuments($tenant, $primaryLoo, [$docKey]);
+        $doc = $docs[0] ?? null;
+
+        $disk = $doc['_disk'] ?? null;
+        $path = $doc['_path'] ?? null;
+        abort_unless($disk && $path && Storage::disk($disk)->exists($path), 404);
+
+        $filename = $doc['filename'] ?: basename($path);
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mime = Storage::disk($disk)->mimeType($path) ?: match ($ext) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            default => 'application/octet-stream',
+        };
+
+        $isInline = $mime === 'application/pdf' || $ext === 'pdf' || str_starts_with($mime, 'image/');
+        $disposition = ($request->boolean('download') || ! $isInline) ? 'attachment' : 'inline';
+        $safeFilename = str_replace('"', '', $filename);
+
+        return response(Storage::disk($disk)->get($path), 200, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => "{$disposition}; filename=\"{$safeFilename}\"",
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function hasFullLegalAccess(User $user): bool
+    {
+        return $user->can(config('loo_sections.legalitas.permission', 'loos.legal_edit'))
+            || $user->can('psm.view_documents')
+            || $user->can('psm.manage');
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedLegalDocKeys(User $user): array
+    {
+        if ($this->hasFullLegalAccess($user)) {
+            return PsmAddendum::LEGAL_DOC_KEYS;
+        }
+
+        if ($user->hasAnyRole(config('loo.tenant_view.roles', ['tenancy_staff', 'tenant_mgmt']))) {
+            $readonlyFields = config('loo.tenant_view.readonly_sections.legalitas', []);
+
+            return array_values(array_intersect(PsmAddendum::LEGAL_DOC_KEYS, $readonlyFields));
+        }
+
+        return [];
+    }
+
+    /**
+     * @return Collection<int, Loo>
+     */
+    private function relatedLoos(Tenant $tenant): Collection
+    {
+        return Loo::query()
+            ->where(function ($q) use ($tenant) {
+                $q->where('tenant_id', $tenant->id);
+                if ($tenant->loo_id) {
+                    $q->orWhere('id', $tenant->loo_id);
+                }
+            })
+            ->orderByRaw("CASE WHEN status = 'completed' THEN 0 ELSE 1 END")
+            ->orderByDesc('completed_at')
+            ->orderByDesc('id')
+            ->get(['id', 'loo_number', 'status', 'completed_at']);
+    }
+
+    /**
+     * @param  array<int, string>  $allowedKeys
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveLegalDocuments(Tenant $tenant, ?Loo $primaryLoo, array $allowedKeys): array
+    {
+        if ($allowedKeys === []) {
+            return [];
+        }
+
+        $legalSection = $primaryLoo
+            ? ($primaryLoo->sections()->where('section_key', 'legalitas')->where('is_submitted', true)->first()
+                ?? $primaryLoo->sections()->where('section_key', 'legalitas')->first())
+            : null;
+        $secData = $legalSection?->data ?? [];
+
+        $signedLegalAddendums = PsmAddendum::query()
+            ->where('status', 'signed')
+            ->where('change_type', 'perubahan_badan_hukum')
+            ->whereHas('contract', function ($q) use ($tenant) {
+                $q->where('tenant_id', $tenant->id);
+                if ($tenant->loo_id) {
+                    $q->orWhere('loo_id', $tenant->loo_id);
+                }
+            })
+            ->orderByDesc('signed_date')
+            ->orderByDesc('sequence_no')
+            ->orderByDesc('id')
+            ->get();
+
+        $out = [];
+        foreach ($allowedKeys as $docKey) {
+            $def = PsmAddendum::LEGAL_DOC_DEFINITIONS[$docKey] ?? null;
+            if (! $def) {
+                continue;
+            }
+
+            $resolvedDisk = null;
+            $resolvedPath = null;
+            $resolvedName = null;
+            $source = null;
+            $sourceLabel = null;
+
+            foreach ($signedLegalAddendums as $add) {
+                $meta = $add->profile_changes['legal_docs'][$docKey] ?? null;
+                if (is_array($meta) && ! empty($meta['path'])) {
+                    $resolvedDisk = 'local';
+                    $resolvedPath = (string) $meta['path'];
+                    $resolvedName = $meta['original_name'] ?? basename($resolvedPath);
+                    $source = 'addendum';
+                    $sourceLabel = "Adendum {$add->roman_sequence}";
+                    break;
+                }
+            }
+
+            if (! $resolvedPath && is_string($secData[$docKey] ?? null) && $secData[$docKey] !== '') {
+                $resolvedDisk = 'public';
+                $resolvedPath = (string) $secData[$docKey];
+                $resolvedName = basename($resolvedPath);
+                $source = 'loo';
+                $sourceLabel = $primaryLoo?->loo_number ?? 'LOO';
+            }
+
+            $tenantCol = $def['tenant_column'];
+            if (! $resolvedPath && is_string($tenant->{$tenantCol} ?? null) && $tenant->{$tenantCol} !== '') {
+                $candidate = (string) $tenant->{$tenantCol};
+                $resolvedDisk = Storage::disk('local')->exists($candidate)
+                    ? 'local'
+                    : (Storage::disk('public')->exists($candidate)
+                        ? 'public'
+                        : (Str::startsWith($candidate, 'psm/') ? 'local' : 'public'));
+                $resolvedPath = $candidate;
+                $resolvedName = basename($candidate);
+                $source = 'tenant';
+                $sourceLabel = 'Arsip Tenant';
+            }
+
+            $date = null;
+            if ($docKey === 'sk_pendirian') {
+                $date = $tenant->akta_date?->toDateString() ?? ($secData['tgl_sk_pendirian'] ?? null);
+            } elseif ($docKey === 'akta_perubahan_terakhir') {
+                $date = $tenant->akta_perubahan_date?->toDateString() ?? ($secData['tgl_akta_terakhir'] ?? null);
+            }
+
+            $hasFile = is_string($resolvedPath) && $resolvedPath !== '';
+            $url = $hasFile ? "/tenant-profiles/{$tenant->id}/legal-docs/{$docKey}" : null;
+
+            $out[] = [
+                'key' => $docKey,
+                'label' => $def['label'],
+                'has_file' => $hasFile,
+                'filename' => $resolvedName,
+                'date' => $date,
+                'source' => $source,
+                'source_label' => $sourceLabel,
+                'is_pdf' => $hasFile && str_ends_with(strtolower($resolvedPath), '.pdf'),
+                'url' => $url,
+                'download_url' => $url ? $url.'?download=1' : null,
+                '_disk' => $resolvedDisk,
+                '_path' => $resolvedPath,
+            ];
+        }
+
+        return $out;
     }
 
     private function authorizeView(Tenant $tenant, Request $request): void

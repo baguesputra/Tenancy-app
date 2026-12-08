@@ -52,11 +52,11 @@ const statusConfig = {
     completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
     active: { label: 'Aktif', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
     rejected: { label: 'Ditolak', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
-    cancelled: { label: 'Dibatalkan', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
-    expired: { label: 'Kedaluwarsa', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
-    closed: { label: 'Ditutup', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-    draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
-    ended: { label: 'Berakhir', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+    cancelled: { label: 'Dibatalkan', cls: 'bg-white text-slate-600 border-[#E4E4E7]' },
+    expired: { label: 'Kedaluwarsa', cls: 'bg-white text-slate-600 border-[#E4E4E7]' },
+    closed: { label: 'Ditutup', cls: 'bg-white text-slate-700 border-[#E4E4E7]' },
+    draft: { label: 'Draft', cls: 'bg-white text-slate-700 border-[#E4E4E7]' },
+    ended: { label: 'Berakhir', cls: 'bg-white text-slate-600 border-[#E4E4E7]' },
     terminated: { label: 'Diakhiri', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
     pengisian_divisi: { label: 'Pengisian Divisi', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
     pengukuran_ulang: { label: 'Ukur Ulang', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
@@ -266,7 +266,7 @@ export default function Dashboard({
                 {/* 1. EXECUTIVE COMMAND HEADER */}
                 <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.04em] text-[#1B365D]/70">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.04em] text-slate-500">
                             <span>Ringkasan Eksekutif</span>
                             <span className="h-1 w-1 rounded-full bg-slate-300" aria-hidden="true" />
                             <span className="inline-flex items-center gap-1.5 font-medium tracking-normal text-slate-600">
@@ -282,7 +282,7 @@ export default function Dashboard({
                                 disabled={isRefreshing}
                                 aria-label="Segarkan data dashboard"
                                 title="Segarkan data dashboard"
-                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium tracking-normal text-slate-500 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium tracking-normal text-slate-500 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconRefresh className={`w-3 h-3 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
                                 <span className="hidden sm:inline">{isRefreshing ? 'Memuat…' : 'Segarkan'}</span>
@@ -312,7 +312,7 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     onClick={() => handleBranchChange('')}
-                                    className="inline-flex items-center gap-1 rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-zinc-50 hover:border-[#A1A1AA] transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                 >
                                     <span>Semua Cabang</span>
                                     <IconX className="w-3 h-3" aria-hidden="true" />
@@ -337,7 +337,7 @@ export default function Dashboard({
                                 aria-label="Filter cabang dashboard"
                                 value={activeBranchId ?? ''}
                                 onChange={(e) => handleBranchChange(e.target.value)}
-                                className="h-9 rounded-lg border border-[#DCE4F0] bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:border-[#1B365D]/35 focus:border-[#1B365D] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="h-9 rounded-lg border border-[#E4E4E7] bg-white px-2.5 pr-7 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:border-[#1B365D]/35 focus:border-[#1B365D] focus:outline-none focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <option value="">Semua Cabang ({branches.length})</option>
                                 {branches.map((b) => (
@@ -349,7 +349,7 @@ export default function Dashboard({
                             <Link
                                 href="/floor-plans"
                                 aria-label="Denah Lantai"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#E4E4E7] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:bg-zinc-50 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconMap className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Denah Lantai</span>
@@ -359,7 +359,7 @@ export default function Dashboard({
                             <Link
                                 href="/inspection-sessions/current"
                                 aria-label="Sesi Sidak"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#E4E4E7] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:bg-zinc-50 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconClipboardCheck className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Sesi Sidak</span>
@@ -369,7 +369,7 @@ export default function Dashboard({
                             <Link
                                 href="/loos/create"
                                 aria-label="Buat LOO"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#DCE4F0] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(17,40,75,0.04)] hover:bg-[#F5F8FD] hover:border-[#1B365D]/35 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-[#E4E4E7] bg-white text-xs font-medium text-slate-700 shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:bg-zinc-50 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconPlus className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                 <span className="hidden sm:inline">Buat LOO</span>
@@ -426,7 +426,7 @@ export default function Dashboard({
                                     {canUnits && (
                                         <Link
                                             href="/units"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#D8E1EC] bg-white hover:bg-[#F7FAFE] hover:border-[#9FB3CC] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] hover:border-[#A1A1AA] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <IconDoor className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                             <span>Unit</span>
@@ -434,8 +434,8 @@ export default function Dashboard({
                                     )}
                                     {canTenants && (
                                         <Link
-                                            href="/tenants"
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#D8E1EC] bg-white hover:bg-[#F7FAFE] hover:border-[#9FB3CC] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                            href="/tenant-profiles"
+                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#E4E4E7] bg-white hover:bg-[#FAFAFA] hover:border-[#A1A1AA] hover:text-[#1B365D] text-[11px] font-medium text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                         >
                                             <IconBuilding className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                                             <span>Tenant</span>
@@ -474,7 +474,7 @@ export default function Dashboard({
                                         </strong>{' '}
                                         tenant aktif
                                     </span>
-                                    <span className="h-3 w-px bg-[#D8E1EC]" aria-hidden="true" />
+                                    <span className="h-3 w-px bg-[#E4E4E7]" aria-hidden="true" />
                                     <span>
                                         <strong className="font-mono tabular-nums text-slate-900">{vacant}</strong> unit kosong
                                     </span>
@@ -501,7 +501,7 @@ export default function Dashboard({
                                     : visibleKpiCount === 2
                                         ? 'sm:grid-cols-2 xl:col-span-7'
                                         : 'xl:col-span-5'
-                            } gap-px bg-[#D8E1EC]`}
+                            } gap-px bg-[#E4E4E7]`}
                         >
                             {canPermits && (
                                 <KpiCell
@@ -544,7 +544,7 @@ export default function Dashboard({
                 {/* 2B. COMPACT BRANCH SCORECARD (KHUSUS ROLE LINTAS CABANG > 1) */}
                 {activeBranchId === null && branchBreakdown.length > 1 && (
                     <section aria-label="Perbandingan okupansi dan antrean antar cabang" className="overflow-hidden rounded-lg surface-card">
-                        <div className="bg-white px-5 py-3 border-b border-[#E4EAF2] flex items-center justify-between gap-2">
+                        <div className="bg-white px-5 py-3 border-b border-[#ECECEF] flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-[13px] font-semibold text-slate-900 truncate">
                                     Ringkasan Per Cabang
@@ -557,7 +557,7 @@ export default function Dashboard({
                                 {branchBreakdown.length} cabang
                             </span>
                         </div>
-                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-[#E4EAF2]`}>
+                        <div className={`grid grid-cols-1 sm:grid-cols-2 ${branchBreakdown.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-px bg-[#ECECEF]`}>
                             {branchBreakdown.map((b) => (
                                 <button
                                     key={b.id}
@@ -601,7 +601,7 @@ export default function Dashboard({
                         aria-label="Perlu tindakan Anda"
                         className="lg:col-span-7 rounded-lg surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-white border-b border-[#E4EAF2] flex flex-wrap items-center justify-between gap-3">
+                        <div className="px-5 py-3.5 bg-white border-b border-[#ECECEF] flex flex-wrap items-center justify-between gap-3">
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                     <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
@@ -768,7 +768,7 @@ export default function Dashboard({
                                                         </div>
                                                     </div>
 
-                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#DCE4F0] bg-white group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
+                                                    <span className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#E4E4E7] bg-white group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white text-xs font-medium text-slate-700 transition-colors">
                                                         <span>Tinjau</span>
                                                         <IconArrowRight
                                                             className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
@@ -799,7 +799,7 @@ export default function Dashboard({
                         aria-label="Aktivitas terbaru"
                         className="lg:col-span-5 rounded-lg surface-card overflow-hidden flex flex-col"
                     >
-                        <div className="px-5 py-3.5 bg-white border-b border-[#E4EAF2] flex flex-wrap items-center justify-between gap-2">
+                        <div className="px-5 py-3.5 bg-white border-b border-[#ECECEF] flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">Aktivitas Terbaru</h2>
                                 <p className="text-xs text-slate-500 mt-0.5">Arus dokumen &amp; operasional cabang</p>
@@ -847,7 +847,7 @@ export default function Dashboard({
                                     const Icon = meta.icon;
                                     const st = statusConfig[item.status] ?? {
                                         label: item.status,
-                                        cls: 'bg-slate-100 text-slate-600 border-slate-200',
+                                        cls: 'bg-white text-slate-600 border-[#E4E4E7]',
                                     };
                                     return (
                                         <li key={`${item.type}-${item.url}-${idx}`}>
@@ -934,7 +934,7 @@ function KpiCell({
                 <span className="text-xs font-medium text-slate-500 group-hover:text-slate-700 transition-colors">
                     {label}
                 </span>
-                <span className="w-7 h-7 rounded-md bg-[#F2F6FC] text-[#1B365D] flex items-center justify-center shrink-0 group-hover:bg-[#1B365D] group-hover:text-white transition-colors">
+                <span className="w-7 h-7 rounded-md border border-[#E4E4E7] bg-white text-slate-600 flex items-center justify-center shrink-0 group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white transition-colors">
                     {icon}
                 </span>
             </div>

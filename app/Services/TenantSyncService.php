@@ -51,17 +51,26 @@ class TenantSyncService
         $existingByLoo = Tenant::where('loo_id', $loo->id)->first();
         $existingById = ! $existingByLoo && $loo->tenant_id ? Tenant::find($loo->tenant_id) : null;
 
+        $tenantCategoryId = (! empty($mgmt['tenant_category_id']) && is_numeric($mgmt['tenant_category_id']))
+            ? (int) $mgmt['tenant_category_id']
+            : ($loo->tenant_category_id ?? $existingById?->tenant_category_id);
+
         $attributes = [
             'loo_id' => $existingById ? $existingById->loo_id : $loo->id,
             'branch_id' => $loo->branch_id,
             'name' => $mgmt['brand_name'] ?? $existingById?->name ?? $loo->prospective_tenant_name ?? 'Tenant LOO-'.$loo->loo_number,
             'trade_name' => $mgmt['trade_name'] ?? null,
+            'business_category' => ! empty($mgmt['business_category']) ? trim((string) $mgmt['business_category']) : null,
+            'opening_target_date' => ! empty($mgmt['opening_target_date']) ? $mgmt['opening_target_date'] : null,
+            'operating_hours_start' => ! empty($mgmt['operating_hours_start']) ? substr((string) $mgmt['operating_hours_start'], 0, 5) : null,
+            'operating_hours_end' => ! empty($mgmt['operating_hours_end']) ? substr((string) $mgmt['operating_hours_end'], 0, 5) : null,
             'legal_entity_name' => $legal['entity_name'] ?? null,
             'entity_type' => $legal['entity_type'] ?? null,
             'npwp_file_path' => $legal['npwp'] ?? null,
             'nib_file_path' => $legal['nib'] ?? null,
             'akta_file_path' => $legal['sk_pendirian'] ?? null,
             'akta_date' => $legal['tgl_sk_pendirian'] ?? null,
+            'akta_perubahan_date' => ! empty($legal['tgl_akta_terakhir']) ? $legal['tgl_akta_terakhir'] : null,
             'akta_perubahan_file_path' => $legal['akta_perubahan_terakhir'] ?? null,
             'power_of_attorney_file_path' => $legal['surat_kuasa'] ?? null,
             'ktp_file_path' => $legal['ktp'] ?? null,
@@ -69,6 +78,7 @@ class TenantSyncService
             'legal_pic_name' => $legal['pic_legal_name'] ?? null,
             'legal_pic_phone' => $legal['pic_legal_phone'] ?? null,
             'legal_pic_email' => $legal['pic_legal_email'] ?? null,
+            'legal_notes' => ! empty($legal['legal_notes']) ? $legal['legal_notes'] : null,
             'fitout_pic_name' => $fitout['contractor_pic_name'] ?? null,
             'fitout_pic_phone' => $fitout['contractor_pic_phone'] ?? null,
             'description' => $mgmt['tenant_mgmt_notes'] ?? null,
@@ -77,14 +87,21 @@ class TenantSyncService
                 ? $units->pluck('unit_code')->implode(', ')
                 : $loo->unit?->unit_code,
             'fitout_drawing_file_path' => $fitout['design_drawing_path'] ?? null,
-            'tenant_category_id' => $loo->tenant_category_id ?? $existingById?->tenant_category_id,
+            'tenant_category_id' => $tenantCategoryId,
             'product_category_id' => $this->firstProductCategory($mgmt) ?? $existingById?->product_category_id ?? $this->fallbackProductCategory($loo->branch_id),
             'is_active' => true,
             'created_by' => $existingById?->created_by ?? $loo->marketing_id,
         ];
 
+        if (! empty($mgmt['contact_person_name'])) {
+            $attributes['pic_name'] = trim((string) $mgmt['contact_person_name']);
+            $attributes['pic_position'] = $existingByLoo?->pic_position ?: ($existingById?->pic_position ?: 'PIC Operasional');
+            $attributes['pic_phone'] = ! empty($mgmt['contact_person_phone']) ? trim((string) $mgmt['contact_person_phone']) : null;
+        }
+
         if ($existingByLoo) {
             $existingByLoo->fill($attributes)->save();
+            $this->syncContacts($existingByLoo, $mgmt);
             $tenant = $existingByLoo;
         } elseif ($existingById) {
             // Tenant lama (manual atau dari LOO sebelumnya) jangan tertimpa kolom non-null oleh LOO baru.
@@ -322,15 +339,21 @@ class TenantSyncService
         $contact = trim(($mgmt['contact_person_name'] ?? '').' '.($mgmt['contact_person_phone'] ?? ''));
 
         if ($contact !== '' && ! empty($mgmt['contact_person_name'])) {
-            $tenant->contacts()->updateOrCreate(
+            $op = $tenant->contacts()->updateOrCreate(
                 ['type' => 'operasional'],
                 [
                     'name' => $mgmt['contact_person_name'],
                     'phone' => $mgmt['contact_person_phone'] ?? null,
                     'email' => $mgmt['contact_person_email'] ?? null,
-                    'position' => 'Contact Person',
+                    'position' => 'PIC Operasional',
                 ]
             );
+
+            $tenant->forceFill([
+                'pic_name' => $tenant->pic_name ?: $op->name,
+                'pic_position' => $tenant->pic_position ?: ($op->position ?: 'PIC Operasional'),
+                'pic_phone' => $tenant->pic_phone ?: $op->phone,
+            ])->saveQuietly();
         }
 
         $emergency = $mgmt['emergency_contact_name'] ?? null;
@@ -340,6 +363,7 @@ class TenantSyncService
                 [
                     'name' => $emergency,
                     'phone' => $mgmt['emergency_contact_phone'] ?? null,
+                    'position' => 'Kontak Darurat',
                 ]
             );
         }

@@ -208,8 +208,8 @@ export default function LooTenantForm({
         return (
             <div className="space-y-4">
                 {/* Strip Ringkas */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-3.5">
-                    <div className="min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-3 rounded-lg border border-[#E4E4E7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF]">
+                    <div className="min-w-0 p-3.5">
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Brand / Perusahaan</p>
                         <p className="mt-0.5 text-sm font-semibold text-slate-900 truncate">
                             {initial.brand_name || '—'}
@@ -219,7 +219,7 @@ export default function LooTenantForm({
                         )}
                     </div>
 
-                    <div className="min-w-0 sm:border-l sm:border-[#D8E1EC] sm:pl-3">
+                    <div className="min-w-0 p-3.5">
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Unit &amp; Area</p>
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                             {resolvedUnitLabels.length > 0 ? (
@@ -239,7 +239,7 @@ export default function LooTenantForm({
                         )}
                     </div>
 
-                    <div className="min-w-0 sm:border-l sm:border-[#D8E1EC] sm:pl-3">
+                    <div className="min-w-0 p-3.5">
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Target Opening &amp; Jam</p>
                         <p className="mt-0.5 text-sm font-semibold text-slate-900">
                             {initial.opening_target_date ? formatDateID(initial.opening_target_date) : '—'}
@@ -251,7 +251,7 @@ export default function LooTenantForm({
                 </div>
 
                 {/* Identitas & Kategori Usaha */}
-                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                <div className="space-y-3 pt-1">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Identitas &amp; Kategori Usaha
                     </p>
@@ -268,14 +268,14 @@ export default function LooTenantForm({
                             <span className="font-medium text-slate-900">{initial.business_category || '—'}</span>
                         </div>
                     </div>
-                    <div className="pt-2 border-t border-slate-100">
+                    <div className="pt-2 border-t border-[#ECECEF]">
                         <p className="text-[11px] font-medium text-slate-500 mb-1.5">Kategori Produk</p>
                         {selectedProductLabels.length > 0 ? (
                             <div className="flex flex-wrap gap-1.5">
                                 {selectedProductLabels.map((name) => (
                                     <span
                                         key={name}
-                                        className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+                                        className="inline-flex items-center rounded-full border border-[#E4E4E7] bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700"
                                     >
                                         {name}
                                     </span>
@@ -287,9 +287,9 @@ export default function LooTenantForm({
                     </div>
                 </div>
 
-                {/* 2 Kartu Kontak Bersebelahan */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                {/* 2 Kartu Kontak Bersebelahan (Hairline Ledger) */}
+                <div className="border-t border-[#ECECEF] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x sm:divide-[#ECECEF]">
+                    <div className="sm:pr-5 space-y-2.5">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             Contact Person (Operasional)
                         </p>
@@ -313,7 +313,7 @@ export default function LooTenantForm({
                         </dl>
                     </div>
 
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                    <div className="sm:pl-5 space-y-2.5">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             Kontak Darurat (Emergency)
                         </p>
@@ -333,7 +333,7 @@ export default function LooTenantForm({
                 </div>
 
                 {initial.tenant_mgmt_notes && (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 text-xs text-slate-700 leading-relaxed">
+                    <div className="border-t border-[#ECECEF] pt-4 text-xs text-slate-700 leading-relaxed">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">
                             Catatan Tenant Mgmt
                         </p>
@@ -357,7 +357,7 @@ export default function LooTenantForm({
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-5">
             {serverErrorList.length > 0 && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700" role="alert">
                     <p className="font-semibold mb-1">Periksa kembali isian berikut:</p>
@@ -370,14 +370,14 @@ export default function LooTenantForm({
             )}
 
             {/* Blok 1: Identitas & Kategori Usaha */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+            <div className="space-y-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     Identitas &amp; Kategori Usaha
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <FormField
-                        label="Nama Brand"
+                        label="Nama Brand / Toko"
                         compact
                         className="mb-0"
                         error={errors.brand_name}
@@ -393,7 +393,7 @@ export default function LooTenantForm({
                     </FormField>
 
                     <FormField
-                        label="Nama Perusahaan"
+                        label="Nama Dagang / Merk"
                         compact
                         className="mb-0"
                         error={errors.trade_name}
@@ -404,7 +404,7 @@ export default function LooTenantForm({
                             value={data.trade_name ?? ''}
                             onChange={(e) => setField('trade_name', e.target.value)}
                             error={errors.trade_name}
-                            placeholder="Nama perusahaan / PT pemilik brand"
+                            placeholder="Opsional — jika berbeda dari nama brand/gerai"
                         />
                     </FormField>
                 </div>
@@ -431,8 +431,9 @@ export default function LooTenantForm({
                             </SelectInput>
                         </FormField>
                         {isAnchorCategory && (
-                            <p className="mt-1.5 text-[11px] font-medium text-[#1B365D] bg-[#F0F5FB] border border-[#CBD7E6] rounded-md px-2.5 py-1">
-                                Kategori <strong>Anchor</strong> mengaktifkan opsi Revenue Sharing (%) di tab Accounting.
+                            <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-600">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#1B365D] shrink-0" aria-hidden="true" />
+                                <span>Kategori <strong className="font-semibold text-slate-900">Anchor</strong> mengaktifkan opsi Revenue Sharing (%) di tab Accounting.</span>
                             </p>
                         )}
                     </div>
@@ -497,12 +498,12 @@ export default function LooTenantForm({
             </div>
 
             {/* Blok 2: Penempatan Unit & Jadwal Operasional */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+            <div className="border-t border-[#ECECEF] pt-5 space-y-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     Penempatan Unit &amp; Operasional
                 </p>
 
-                <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                <div className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <FormField
                             label="Area Gabungan (opsional)"
@@ -546,18 +547,22 @@ export default function LooTenantForm({
                     </div>
 
                     {selectedGroup && (
-                        <div className="rounded-md border border-blue-200 bg-blue-50/80 px-3 py-2 text-xs text-blue-900">
-                            Unit otomatis terkunci mengikuti Area Gabungan{' '}
-                            <strong>{selectedGroup.name}</strong>
-                            {selectedGroup.units_label ? ` (${selectedGroup.units_label})` : ''}.{' '}
-                            Kosongkan Area Gabungan jika ingin memilih unit manual.
-                        </div>
+                        <p className="flex items-start gap-2 text-xs text-slate-600">
+                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
+                            <span>
+                                Unit otomatis terkunci mengikuti Area Gabungan{' '}
+                                <strong className="font-semibold text-slate-900">{selectedGroup.name}</strong>
+                                {selectedGroup.units_label ? ` (${selectedGroup.units_label})` : ''}.{' '}
+                                Kosongkan Area Gabungan jika ingin memilih unit manual.
+                            </span>
+                        </p>
                     )}
 
                     {hasActivePackage && (
-                        <div className="rounded-md border border-[#CBD7E6] bg-[#F0F5FB] px-3 py-2 text-xs text-[#1B365D]">
-                            Unit yang tergabung dalam paket tenant yang sama otomatis dipilih dan dilepas secara bersamaan.
-                        </div>
+                        <p className="flex items-center gap-2 text-xs text-slate-500">
+                            <span className="h-1.5 w-1.5 rounded-full bg-slate-400 shrink-0" aria-hidden="true" />
+                            <span>Unit yang tergabung dalam paket tenant yang sama otomatis dipilih dan dilepas secara bersamaan.</span>
+                        </p>
                     )}
                 </div>
 
@@ -604,10 +609,10 @@ export default function LooTenantForm({
                 </div>
             </div>
 
-            {/* Blok 3: Kontak Tenant (2 Sub-Kartu Bersebelahan) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+            {/* Blok 3: Kontak Tenant (2 Kolom Dipisah Hairline Vertikal) */}
+            <div className="border-t border-[#ECECEF] pt-5 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x sm:divide-[#ECECEF]">
+                <div className="sm:pr-5 space-y-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Contact Person (Operasional)
                     </p>
                     <FormField
@@ -656,8 +661,8 @@ export default function LooTenantForm({
                     </FormField>
                 </div>
 
-                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                <div className="sm:pl-5 space-y-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                         Kontak Darurat (Emergency)
                     </p>
                     <FormField
@@ -693,7 +698,7 @@ export default function LooTenantForm({
             </div>
 
             {/* Blok 4: Catatan */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4">
+            <div className="border-t border-[#ECECEF] pt-5">
                 <FormField
                     label="Catatan Tenant Mgmt"
                     compact
@@ -712,7 +717,7 @@ export default function LooTenantForm({
             </div>
 
             {/* Footer Aksi */}
-            <div className="border-t border-[#D8E1EC] pt-4 flex flex-wrap gap-2">
+            <div className="border-t border-[#E4E4E7] pt-4 flex flex-wrap gap-2">
                 <Button type="button" onClick={() => onSubmit?.({ data, files: {} }, false)} loading={submitting}>
                     Simpan Draft
                 </Button>

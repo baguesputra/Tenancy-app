@@ -312,8 +312,10 @@ class PsmService
         User $actor,
         ?UploadedFile $draft = null,
         ?UploadedFile $signed = null,
+        array $legalDocFiles = [],
+        array $removeLegalDocs = [],
     ): PsmAddendum {
-        return DB::transaction(function () use ($psm, $data, $actor, $draft, $signed) {
+        return DB::transaction(function () use ($psm, $data, $actor, $draft, $signed, $legalDocFiles, $removeLegalDocs) {
             // Kunci baris induk agar nomor urut Adendum I, II, III tidak bertabrakan.
             $lockedPsm = PsmContract::whereKey($psm->id)->lockForUpdate()->firstOrFail();
             abort_unless(
@@ -360,9 +362,15 @@ class PsmService
             if ($signed) {
                 $fileUpdates = array_merge($fileUpdates, $this->storePrivateFile($signed, "{$baseDir}/signed", 'signed', $actor));
             }
+            $profileChanges = $this->buildProfileChangesPayload($lockedPsm, $addendum, $data, $legalDocFiles, $removeLegalDocs, $actor, true);
+            if ($profileChanges !== null) {
+                $fileUpdates['profile_changes'] = $profileChanges;
+            }
             if ($fileUpdates !== []) {
                 $addendum->forceFill($fileUpdates)->save();
             }
+
+            $this->applyAddendumToTenant($addendum, $lockedPsm, $actor);
 
             if ($lockedPsm->loo_id && ($loo = $lockedPsm->loo)) {
                 $this->state->log($loo, $actor, 'psm_addendum_created', [], [
@@ -394,8 +402,10 @@ class PsmService
         ?UploadedFile $signed = null,
         bool $removeDraft = false,
         bool $removeSigned = false,
+        array $legalDocFiles = [],
+        array $removeLegalDocs = [],
     ): PsmAddendum {
-        return DB::transaction(function () use ($addendum, $data, $actor, $draft, $signed, $removeDraft, $removeSigned) {
+        return DB::transaction(function () use ($addendum, $data, $actor, $draft, $signed, $removeDraft, $removeSigned, $legalDocFiles, $removeLegalDocs) {
             $psm = $addendum->contract;
             $oldStatus = $addendum->status;
             $newStatus = $data['status'] ?? $oldStatus;
@@ -447,7 +457,19 @@ class PsmService
                 $attributes = array_merge($attributes, $this->emptyFileMeta('signed'));
             }
 
+            $attributes['profile_changes'] = $this->buildProfileChangesPayload(
+                $psm,
+                $addendum,
+                $data,
+                $legalDocFiles,
+                $removeLegalDocs,
+                $actor,
+                $oldStatus !== 'signed'
+            );
+
             $addendum->forceFill($attributes)->save();
+
+            $this->applyAddendumToTenant($addendum, $psm, $actor);
 
             if ($psm->loo_id && ($loo = $psm->loo)) {
                 $action = ($newStatus === 'signed' && $oldStatus !== 'signed') ? 'psm_addendum_signed' : 'psm_addendum_updated';
@@ -618,6 +640,9 @@ class PsmService
             'signed_date' => $a->signed_date?->toDateString(),
             'archive_location' => $a->archive_location,
             'notes' => $a->notes,
+            'profile_applied_at' => $a->profile_applied_at?->toISOString(),
+            'has_profile_changes' => $a->hasProfileChanges(),
+            'profile_changes' => $this->serializeAddendumProfileChanges($psm, $a),
             'draft_file' => $this->fileDescriptor(
                 $a->draft_file_path,
                 $a->draft_original_name,
@@ -698,5 +723,212 @@ class PsmService
         if ($path && Storage::disk('local')->exists($path)) {
             Storage::disk('local')->delete($path);
         }
+    }
+
+    private function buildProfileChangesPayload(
+        PsmContract $psm,
+        PsmAddendum $addendum,
+        array $data,
+        array $legalDocFiles,
+        array $removeLegalDocs,
+        User $actor,
+        bool $canMutateLegalDocs,
+    ): ?array {
+        $existing = is_array($addendum->profile_changes) ? $addendum->profile_changes : [];
+        $changeType = $data['change_type'] ?? $addendum->change_type;
+
+        if ($changeType !== 'perubahan_badan_hukum') {
+            foreach (($existing['legal_docs'] ?? []) as $doc) {
+                if (is_array($doc) && ! empty($doc['path'])) {
+                    $this->deletePrivatePath($doc['path']);
+                }
+            }
+
+            return null;
+        }
+
+        $scalarKeys = [
+            'brand_name',
+            'trade_name',
+            'legal_entity_name',
+            'entity_type',
+            'akta_date',
+            'akta_perubahan_date',
+            'legal_pic_name',
+            'legal_pic_phone',
+            'legal_pic_email',
+        ];
+
+        $payload = [];
+        $incomingChanges = array_key_exists('profile_changes', $data) && is_array($data['profile_changes'])
+            ? $data['profile_changes']
+            : null;
+
+        foreach ($scalarKeys as $key) {
+            $raw = $incomingChanges !== null
+                ? ($incomingChanges[$key] ?? null)
+                : ($existing[$key] ?? null);
+            $val = trim((string) ($raw ?? ''));
+            if ($val !== '') {
+                $payload[$key] = $val;
+            }
+        }
+
+        $docs = is_array($existing['legal_docs'] ?? null) ? $existing['legal_docs'] : [];
+
+        if ($canMutateLegalDocs) {
+            foreach ($removeLegalDocs as $docKey) {
+                if (! in_array($docKey, PsmAddendum::LEGAL_DOC_KEYS, true)) {
+                    continue;
+                }
+                if (! empty($docs[$docKey]['path'])) {
+                    $this->deletePrivatePath($docs[$docKey]['path']);
+                }
+                unset($docs[$docKey]);
+            }
+
+            foreach ($legalDocFiles as $docKey => $file) {
+                if (! in_array($docKey, PsmAddendum::LEGAL_DOC_KEYS, true) || ! $file instanceof UploadedFile) {
+                    continue;
+                }
+                if (! empty($docs[$docKey]['path'])) {
+                    $this->deletePrivatePath($docs[$docKey]['path']);
+                }
+                $storedPath = $file->store("psm/{$psm->id}/addendums/{$addendum->id}/legal", 'local');
+                $docs[$docKey] = [
+                    'path' => $storedPath,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime' => $file->getClientMimeType(),
+                    'uploaded_at' => now()->toISOString(),
+                    'uploaded_by' => $actor->id,
+                ];
+            }
+        }
+
+        if ($docs !== []) {
+            $payload['legal_docs'] = $docs;
+        }
+
+        return $payload === [] ? null : $payload;
+    }
+
+    private function applyAddendumToTenant(PsmAddendum $addendum, PsmContract $psm, User $actor): void
+    {
+        if (
+            $addendum->status !== 'signed'
+            || $addendum->change_type !== 'perubahan_badan_hukum'
+            || ! $addendum->hasProfileChanges()
+        ) {
+            return;
+        }
+
+        $tenant = $psm->tenant ?? $psm->loo?->tenant;
+        if (! $tenant) {
+            return;
+        }
+
+        if (! $psm->tenant_id) {
+            $psm->forceFill(['tenant_id' => $tenant->id])->saveQuietly();
+        }
+
+        $changes = $addendum->profile_changes ?? [];
+        $scalarMap = [
+            'brand_name' => 'name',
+            'trade_name' => 'trade_name',
+            'legal_entity_name' => 'legal_entity_name',
+            'entity_type' => 'entity_type',
+            'akta_date' => 'akta_date',
+            'akta_perubahan_date' => 'akta_perubahan_date',
+            'legal_pic_name' => 'legal_pic_name',
+            'legal_pic_phone' => 'legal_pic_phone',
+            'legal_pic_email' => 'legal_pic_email',
+        ];
+
+        $updates = [];
+        foreach ($scalarMap as $changeKey => $tenantCol) {
+            $val = trim((string) ($changes[$changeKey] ?? ''));
+            if ($val !== '') {
+                $updates[$tenantCol] = $val;
+            }
+        }
+
+        foreach (($changes['legal_docs'] ?? []) as $docKey => $meta) {
+            $def = PsmAddendum::LEGAL_DOC_DEFINITIONS[$docKey] ?? null;
+            if ($def && is_array($meta) && ! empty($meta['path'])) {
+                $updates[$def['tenant_column']] = $meta['path'];
+            }
+        }
+
+        if ($updates === []) {
+            return;
+        }
+
+        $tenant->forceFill([
+            ...$updates,
+            'last_legal_addendum_id' => $addendum->id,
+        ])->save();
+
+        $addendum->forceFill(['profile_applied_at' => now()])->saveQuietly();
+
+        if ($psm->loo_id && ($loo = $psm->loo)) {
+            $this->state->log($loo, $actor, 'psm_addendum_profile_applied', [], [
+                'psm_id' => $psm->id,
+                'addendum_id' => $addendum->id,
+                'sequence_roman' => $addendum->roman_sequence,
+                'applied_fields' => array_keys($updates),
+            ]);
+        }
+    }
+
+    private function serializeAddendumProfileChanges(PsmContract $psm, PsmAddendum $addendum): ?array
+    {
+        if (! $addendum->hasProfileChanges()) {
+            return null;
+        }
+
+        $changes = $addendum->profile_changes ?? [];
+        $scalarKeys = [
+            'brand_name',
+            'trade_name',
+            'legal_entity_name',
+            'entity_type',
+            'akta_date',
+            'akta_perubahan_date',
+            'legal_pic_name',
+            'legal_pic_phone',
+            'legal_pic_email',
+        ];
+
+        $out = [];
+        foreach ($scalarKeys as $key) {
+            $val = trim((string) ($changes[$key] ?? ''));
+            $out[$key] = $val !== '' ? $val : null;
+        }
+
+        $legalDocs = [];
+        foreach (($changes['legal_docs'] ?? []) as $docKey => $meta) {
+            $def = PsmAddendum::LEGAL_DOC_DEFINITIONS[$docKey] ?? null;
+            if (! $def || ! is_array($meta) || empty($meta['path'])) {
+                continue;
+            }
+
+            $path = (string) $meta['path'];
+            $mime = $meta['mime'] ?? null;
+            $isPdf = $mime === 'application/pdf' || Str::endsWith(strtolower($path), '.pdf');
+            $url = "/psm-contracts/{$psm->id}/addendums/{$addendum->id}/legal-docs/{$docKey}";
+
+            $legalDocs[$docKey] = [
+                'key' => $docKey,
+                'label' => $def['label'],
+                'name' => $meta['original_name'] ?: basename($path),
+                'is_pdf' => $isPdf,
+                'url' => $url,
+                'download_url' => $url.'?download=1',
+            ];
+        }
+
+        $out['legal_docs'] = $legalDocs;
+
+        return $out;
     }
 }
