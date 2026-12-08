@@ -245,6 +245,10 @@ class PsmContractController extends Controller
             abort(422, 'LOO terkait sudah dibatalkan sehingga PSM tidak dapat diubah.');
         }
 
+        if ($psmContract->isSubstanceLocked()) {
+            $this->assertSignedSubstanceUnchanged($request, $psmContract);
+        }
+
         $validated = $this->validateContract($request, $psmContract);
 
         $this->psmService->updateContract(
@@ -335,6 +339,12 @@ class PsmContractController extends Controller
         if ($psmContract->loo && $psmContract->loo->status === 'cancelled') {
             abort(422, 'LOO terkait sudah dibatalkan sehingga Adendum tidak dapat ditambahkan.');
         }
+
+        abort_unless(
+            $psmContract->canAcceptAddendum(),
+            422,
+            'Adendum hanya dapat dibuat setelah PSM Induk berstatus Ditandatangani. Untuk perubahan sebelum TTD, perbarui Draft PSM.'
+        );
 
         $validated = $this->validateAddendum($request);
 
@@ -445,6 +455,67 @@ class PsmContractController extends Controller
         );
     }
 
+    private function assertSignedSubstanceUnchanged(Request $request, PsmContract $psmContract): void
+    {
+        $requestedStatus = $request->input('status', $psmContract->status);
+        abort_unless(
+            in_array($requestedStatus, $psmContract->allowedNextStatuses(), true),
+            422,
+            'PSM yang sudah ditandatangani tidak dapat dikembalikan ke status pra-TTD atau dibatalkan.'
+        );
+
+        abort_if(
+            $request->hasFile('draft_file') || $request->boolean('remove_draft_file'),
+            422,
+            'File draft PSM tidak dapat diubah setelah PSM ditandatangani.'
+        );
+        abort_if(
+            $request->boolean('remove_signed_file'),
+            422,
+            'Scan TTD final tidak dapat dihapus setelah PSM ditandatangani.'
+        );
+        abort_if(
+            $request->hasFile('signed_file') && ! empty($psmContract->signed_file_path),
+            422,
+            'Scan TTD final sudah tersimpan dan terkunci. Gunakan Adendum untuk dokumen perubahan.'
+        );
+
+        $lockedFields = [
+            'psm_number',
+            'title',
+            'drafted_at',
+            'sent_to_tenant_at',
+            'signed_date',
+            'effective_start_date',
+            'effective_end_date',
+            'signing_city',
+            'first_party_company',
+            'first_party_name',
+            'first_party_position',
+            'first_party_address',
+            'second_party_entity',
+            'second_party_name',
+            'second_party_position',
+            'second_party_address',
+            'special_clauses',
+        ];
+
+        foreach ($lockedFields as $field) {
+            if (! $request->exists($field)) {
+                continue;
+            }
+            $incoming = trim((string) ($request->input($field) ?? ''));
+            $current = $psmContract->{$field};
+            $stored = trim((string) ($current instanceof \Carbon\CarbonInterface ? $current->toDateString() : ($current ?? '')));
+
+            abort_if(
+                $incoming !== $stored,
+                422,
+                'Substansi PSM yang sudah ditandatangani terkunci. Gunakan Adendum untuk perubahan klausul, masa berlaku, atau para pihak.'
+            );
+        }
+    }
+
     private function validateContract(Request $request, ?PsmContract $existing = null): array
     {
         $statuses = array_keys(config('psm.statuses', []));
@@ -538,7 +609,13 @@ class PsmContractController extends Controller
                         ->orWhereHas('tenant', fn (Builder $t) => $t->where('name', 'like', "%{$search}%"));
                 });
             })
-            ->when($request->status, fn (Builder $q, string $status) => $q->where('status', $status))
+            ->when($request->status, function (Builder $q, string $status) {
+                if ($status === 'in_progress') {
+                    $q->whereIn('status', ['draft', 'review']);
+                } else {
+                    $q->where('status', $status);
+                }
+            })
             ->when($request->branch_id, fn (Builder $q, $branchId) => $q->where('branch_id', $branchId))
             ->when(is_numeric($request->expiring_in_days) && (int) $request->expiring_in_days > 0, function (Builder $q) use ($request) {
                 $days = min(3650, (int) $request->expiring_in_days);

@@ -797,18 +797,35 @@ class LooController extends Controller
 
     private function notifyLegalPriceAdjustment(Loo $loo, User $actor): void
     {
+        $loo->loadMissing('psmContract');
+        $psm = $loo->psmContract;
+
         $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
         $areaText = $loo->price_adjustment_confirmed_area !== null
             ? " menjadi {$loo->price_adjustment_confirmed_area} m²"
             : '';
 
+        if ($psm && $psm->status === 'signed') {
+            $title = 'Evaluasi Adendum PSM (Penyesuaian Luas): '.$loo->loo_number;
+            $message = "{$tenantName} selesai penyesuaian harga{$areaText}. PSM Induk ({$psm->psm_number}) sudah ditandatangani — mohon evaluasi penerbitan Adendum Penyesuaian Luas/Harga.";
+            $url = "/psm-contracts/{$psm->id}";
+        } elseif ($psm && ! in_array($psm->status, ['expired', 'terminated', 'cancelled'], true)) {
+            $title = 'Perbarui Draft PSM (Penyesuaian Luas): '.$loo->loo_number;
+            $message = "{$tenantName} selesai penyesuaian harga{$areaText}. Karena PSM ({$psm->psm_number}) masih berstatus {$psm->statusLabel()}, cukup perbarui Draft PSM (belum perlu Adendum).";
+            $url = "/loos/{$loo->id}?tab=legalitas";
+        } else {
+            $title = 'Pembaruan Luas LOO untuk PSM: '.$loo->loo_number;
+            $message = "{$tenantName} selesai penyesuaian harga{$areaText}. Data luas & biaya terbaru siap digunakan saat penyusunan Draft PSM.";
+            $url = "/loos/{$loo->id}?tab=legalitas";
+        }
+
         $this->notifyUsersWithPermission(
             $loo,
             $actor,
             'psm.manage',
-            'Pembaruan Luas LOO untuk PSM: '.$loo->loo_number,
-            "{$tenantName} selesai penyesuaian harga{$areaText}. Mohon perbarui draft PSM atau buat Adendum Penyesuaian Luas bila PSM sudah terbit.",
-            "/loos/{$loo->id}?tab=legalitas",
+            $title,
+            $message,
+            $url,
         );
     }
 

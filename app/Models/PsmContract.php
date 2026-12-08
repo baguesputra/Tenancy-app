@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class PsmContract extends Model
 {
+    public const SUBSTANCE_LOCKED_STATUSES = ['signed', 'expired', 'terminated'];
+
     protected $fillable = [
         'branch_id',
         'loo_id',
@@ -103,6 +105,29 @@ class PsmContract extends Model
     public function statusLabel(): string
     {
         return config("psm.statuses.{$this->status}.label", ucfirst(str_replace('_', ' ', (string) $this->status)));
+    }
+
+    public function isSubstanceLocked(): bool
+    {
+        return in_array($this->status, self::SUBSTANCE_LOCKED_STATUSES, true);
+    }
+
+    public function canAcceptAddendum(): bool
+    {
+        return $this->status === 'signed';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function allowedNextStatuses(): array
+    {
+        return match ($this->status) {
+            'signed' => ['signed', 'expired', 'terminated'],
+            'expired' => ['expired', 'terminated'],
+            'terminated' => ['terminated'],
+            default => array_keys(config('psm.statuses', [])),
+        };
     }
 
     /**

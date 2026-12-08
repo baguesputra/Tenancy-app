@@ -7,7 +7,7 @@ import FormField from '@/Components/Form/FormField';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Textarea from '@/Components/Form/Textarea';
-import { IconContract } from '@/Components/Icons';
+import { IconContract, IconLock } from '@/Components/Icons';
 import SlideOver from '@/Components/SlideOver';
 import { PSM_STATUS_LABELS } from '@/Constants/psmMeta';
 
@@ -86,6 +86,17 @@ export default function PsmFormModal({
 }) {
     const isEdit = Boolean(psm?.id);
     const showSourcePicker = !isEdit && !prefill?.loo_id;
+    const isSubstanceLocked = isEdit && Boolean(
+        psm?.is_substance_locked ?? ['signed', 'expired', 'terminated'].includes(psm?.status)
+    );
+    const defaultLockedStatuses = psm?.status === 'signed'
+        ? ['signed', 'expired', 'terminated']
+        : psm?.status === 'expired'
+            ? ['expired', 'terminated']
+            : ['terminated'];
+    const allowedStatusValues = isSubstanceLocked
+        ? (psm?.allowed_statuses ?? defaultLockedStatuses)
+        : null;
 
     const [form, setForm] = useState(() => buildInitialState(psm, prefill, branches[0]?.id));
     const [sourceMode, setSourceMode] = useState('loo');
@@ -146,9 +157,12 @@ export default function PsmFormModal({
         }));
     };
 
-    const statuses = meta?.statuses
+    const allStatuses = meta?.statuses
         ? Object.entries(meta.statuses).map(([value, cfg]) => ({ value, label: cfg.label }))
         : Object.entries(PSM_STATUS_LABELS).map(([value, label]) => ({ value, label }));
+    const statuses = allowedStatusValues
+        ? allStatuses.filter((s) => allowedStatusValues.includes(s.value))
+        : allStatuses;
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -156,17 +170,26 @@ export default function PsmFormModal({
         setErrors({});
 
         const fd = new FormData();
-        Object.entries(form).forEach(([k, v]) => {
-            if (showSourcePicker && sourceMode === 'standalone' && k === 'loo_id') return;
-            if (v !== null && v !== undefined && v !== '') {
-                fd.append(k, String(v));
+        if (isSubstanceLocked) {
+            fd.append('status', String(form.status ?? psm.status ?? 'signed'));
+            fd.append('archive_location', String(form.archive_location ?? ''));
+            fd.append('notes', String(form.notes ?? ''));
+            if (!psm?.signed_file && signedFile) {
+                fd.append('signed_file', signedFile);
             }
-        });
+        } else {
+            Object.entries(form).forEach(([k, v]) => {
+                if (showSourcePicker && sourceMode === 'standalone' && k === 'loo_id') return;
+                if (v !== null && v !== undefined && v !== '') {
+                    fd.append(k, String(v));
+                }
+            });
 
-        if (draftFile) fd.append('draft_file', draftFile);
-        if (signedFile) fd.append('signed_file', signedFile);
-        if (removeDraft) fd.append('remove_draft_file', '1');
-        if (removeSigned) fd.append('remove_signed_file', '1');
+            if (draftFile) fd.append('draft_file', draftFile);
+            if (signedFile) fd.append('signed_file', signedFile);
+            if (removeDraft) fd.append('remove_draft_file', '1');
+            if (removeSigned) fd.append('remove_signed_file', '1');
+        }
         if (redirectToShow) fd.append('redirect_to_show', '1');
 
         const url = isEdit ? `/psm-contracts/${psm.id}` : '/psm-contracts';
@@ -189,10 +212,16 @@ export default function PsmFormModal({
             open={open}
             onClose={onClose}
             maxWidth="max-w-2xl"
-            title={isEdit ? `Edit PSM ${psm?.psm_number ?? ''}` : 'Buat Perjanjian Sewa Menyewa (PSM)'}
-            subtitle={isEdit
-                ? 'Perbarui status, nomor arsip, klausul draft, atau unggah scan tanda tangan final.'
-                : 'Catat PSM baru dan manfaatkan data LOO untuk auto-generate draft Word & PDF.'}
+            title={isSubstanceLocked
+                ? `Kelola Arsip & Status PSM ${psm?.psm_number ?? ''}`
+                : isEdit
+                    ? `Edit PSM ${psm?.psm_number ?? ''}`
+                    : 'Buat Perjanjian Sewa Menyewa (PSM)'}
+            subtitle={isSubstanceLocked
+                ? 'Substansi kontrak sudah ditandatangani dan terkunci. Untuk perubahan klausul/masa sewa, buat Adendum.'
+                : isEdit
+                    ? 'Perbarui status, nomor arsip, klausul draft, atau unggah scan tanda tangan final.'
+                    : 'Catat PSM baru dan manfaatkan data LOO untuk auto-generate draft Word & PDF.'}
             icon={<IconContract className="w-5 h-5" />}
             footer={(
                 <div className="flex items-center justify-end gap-2">
@@ -206,6 +235,14 @@ export default function PsmFormModal({
             )}
         >
             <form id="psm-contract-form" onSubmit={handleSubmit} className="space-y-6">
+                {isSubstanceLocked && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-950 flex items-start gap-2.5">
+                        <IconLock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>
+                            <strong>Substansi PSM Induk terkunci (sudah ditandatangani).</strong> Hanya Status Akhir, Lokasi Arsip Fisik, Catatan Internal Legal, dan unggah Scan TTD (jika belum tersimpan) yang dapat diperbarui.
+                        </span>
+                    </div>
+                )}
                 {showSourcePicker && (
                     <section className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -281,18 +318,21 @@ export default function PsmFormModal({
                         Identitas &amp; Status PSM
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <FormField
-                            label="Nomor PSM"
-                            hint="Kosongkan agar sistem membuat nomor otomatis (001 / PSM / ...)"
-                            error={errors.psm_number}
-                            compact
-                        >
-                            <TextInput
-                                value={form.psm_number ?? ''}
-                                onChange={(e) => setField('psm_number', e.target.value)}
-                                placeholder="Otomatis jika dikosongkan"
-                            />
-                        </FormField>
+                        <div inert={isSubstanceLocked || undefined} className={isSubstanceLocked ? 'opacity-65' : ''}>
+                            <FormField
+                                label="Nomor PSM"
+                                hint={isSubstanceLocked ? undefined : 'Kosongkan agar sistem membuat nomor otomatis (001 / PSM / ...)'}
+                                error={errors.psm_number}
+                                compact
+                            >
+                                <TextInput
+                                    value={form.psm_number ?? ''}
+                                    onChange={(e) => setField('psm_number', e.target.value)}
+                                    disabled={isSubstanceLocked}
+                                    placeholder="Otomatis jika dikosongkan"
+                                />
+                            </FormField>
+                        </div>
                         <FormField label="Status PSM" required error={errors.status} compact>
                             <SelectInput value={form.status ?? 'draft'} onChange={(e) => setField('status', e.target.value)}>
                                 {statuses.map((s) => (
@@ -302,37 +342,40 @@ export default function PsmFormModal({
                         </FormField>
                     </div>
 
-                    <FormField label="Judul / Perihal Kontrak" error={errors.title} compact>
-                        <TextInput
-                            value={form.title ?? ''}
-                            onChange={(e) => setField('title', e.target.value)}
-                            placeholder="Mis. PSM Unit GF-12 — Brand Contoh"
-                        />
-                    </FormField>
+                    <div inert={isSubstanceLocked || undefined} className={`space-y-3 ${isSubstanceLocked ? 'opacity-65' : ''}`}>
+                        <FormField label="Judul / Perihal Kontrak" error={errors.title} compact>
+                            <TextInput
+                                value={form.title ?? ''}
+                                onChange={(e) => setField('title', e.target.value)}
+                                disabled={isSubstanceLocked}
+                                placeholder="Mis. PSM Unit GF-12 — Brand Contoh"
+                            />
+                        </FormField>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <FormField label="Tgl Mulai Draft" error={errors.drafted_at} compact>
-                            <DateInput value={form.drafted_at ?? ''} onChange={(e) => setField('drafted_at', e.target.value)} />
-                        </FormField>
-                        <FormField label="Tgl Kirim ke Tenant" error={errors.sent_to_tenant_at} compact>
-                            <DateInput value={form.sent_to_tenant_at ?? ''} onChange={(e) => setField('sent_to_tenant_at', e.target.value)} />
-                        </FormField>
-                        <FormField label="Tgl TTD Final" error={errors.signed_date} compact>
-                            <DateInput value={form.signed_date ?? ''} onChange={(e) => setField('signed_date', e.target.value)} />
-                        </FormField>
-                    </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <FormField label="Tgl Mulai Draft" error={errors.drafted_at} compact>
+                                <DateInput value={form.drafted_at ?? ''} onChange={(e) => setField('drafted_at', e.target.value)} disabled={isSubstanceLocked} />
+                            </FormField>
+                            <FormField label="Tgl Kirim ke Tenant" error={errors.sent_to_tenant_at} compact>
+                                <DateInput value={form.sent_to_tenant_at ?? ''} onChange={(e) => setField('sent_to_tenant_at', e.target.value)} disabled={isSubstanceLocked} />
+                            </FormField>
+                            <FormField label="Tgl TTD Final" error={errors.signed_date} compact>
+                                <DateInput value={form.signed_date ?? ''} onChange={(e) => setField('signed_date', e.target.value)} disabled={isSubstanceLocked} />
+                            </FormField>
+                        </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <FormField label="Mulai Berlaku" error={errors.effective_start_date} compact>
-                            <DateInput value={form.effective_start_date ?? ''} onChange={(e) => setField('effective_start_date', e.target.value)} />
-                        </FormField>
-                        <FormField label="Berakhir Berlaku" error={errors.effective_end_date} compact>
-                            <DateInput value={form.effective_end_date ?? ''} onChange={(e) => setField('effective_end_date', e.target.value)} />
-                        </FormField>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <FormField label="Mulai Berlaku" error={errors.effective_start_date} compact>
+                                <DateInput value={form.effective_start_date ?? ''} onChange={(e) => setField('effective_start_date', e.target.value)} disabled={isSubstanceLocked} />
+                            </FormField>
+                            <FormField label="Berakhir Berlaku" error={errors.effective_end_date} compact>
+                                <DateInput value={form.effective_end_date ?? ''} onChange={(e) => setField('effective_end_date', e.target.value)} disabled={isSubstanceLocked} />
+                            </FormField>
+                        </div>
                     </div>
                 </section>
 
-                <section className="space-y-3">
+                <section inert={isSubstanceLocked || undefined} className={`space-y-3 ${isSubstanceLocked ? 'opacity-65' : ''}`}>
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-200 pb-1.5">
                         Para Pihak (Untuk Auto-Generate Draft DOCX &amp; PDF)
                     </h3>
@@ -381,18 +424,21 @@ export default function PsmFormModal({
                             placeholder="Mis. Lemari Legal 2 · Ordner B-14"
                         />
                     </FormField>
-                    <FormField
-                        label="Ketentuan / Klausul Khusus (Opsional)"
-                        hint="Jika diisi, ikut tercetak pada Pasal Ketentuan Khusus di draft Word & PDF."
-                        error={errors.special_clauses}
-                        compact
-                    >
-                        <Textarea
-                            rows={3}
-                            value={form.special_clauses ?? ''}
-                            onChange={(e) => setField('special_clauses', e.target.value)}
-                        />
-                    </FormField>
+                    <div inert={isSubstanceLocked || undefined} className={isSubstanceLocked ? 'opacity-65' : ''}>
+                        <FormField
+                            label="Ketentuan / Klausul Khusus (Opsional)"
+                            hint="Jika diisi, ikut tercetak pada Pasal Ketentuan Khusus di draft Word & PDF."
+                            error={errors.special_clauses}
+                            compact
+                        >
+                            <Textarea
+                                rows={3}
+                                value={form.special_clauses ?? ''}
+                                onChange={(e) => setField('special_clauses', e.target.value)}
+                                disabled={isSubstanceLocked}
+                            />
+                        </FormField>
+                    </div>
                     <FormField label="Catatan Internal Legal" error={errors.notes} compact>
                         <Textarea
                             rows={2}
@@ -401,42 +447,70 @@ export default function PsmFormModal({
                         />
                     </FormField>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        <FormField label="Upload Draft / Redline (PDF/DOCX)" error={errors.draft_file} compact>
-                            <FileInput
-                                accept=".pdf,.doc,.docx"
-                                maxSize={15 * 1024 * 1024}
-                                file={draftFile}
-                                currentFile={!removeDraft && psm?.draft_file ? { name: psm.draft_file.name, type: psm.draft_file.type } : null}
-                                canDeleteCurrent={!removeDraft && Boolean(psm?.draft_file)}
-                                onChange={(e) => {
-                                    setDraftFile(e.target.files?.[0] ?? null);
-                                    setRemoveDraft(false);
-                                }}
-                                onClear={() => {
-                                    setDraftFile(null);
-                                    if (psm?.draft_file) setRemoveDraft(true);
-                                }}
-                            />
-                        </FormField>
-                        <FormField label="Upload Scan TTD Final (PDF)" error={errors.signed_file} compact>
-                            <FileInput
-                                accept=".pdf"
-                                maxSize={15 * 1024 * 1024}
-                                file={signedFile}
-                                currentFile={!removeSigned && psm?.signed_file ? { name: psm.signed_file.name, type: 'pdf' } : null}
-                                canDeleteCurrent={!removeSigned && Boolean(psm?.signed_file)}
-                                onChange={(e) => {
-                                    setSignedFile(e.target.files?.[0] ?? null);
-                                    setRemoveSigned(false);
-                                }}
-                                onClear={() => {
-                                    setSignedFile(null);
-                                    if (psm?.signed_file) setRemoveSigned(true);
-                                }}
-                            />
-                        </FormField>
-                    </div>
+                    {isSubstanceLocked ? (
+                        <div className="pt-1">
+                            {psm?.signed_file ? (
+                                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950 flex items-center gap-2">
+                                    <IconLock className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+                                    <span className="truncate">
+                                        Scan TTD final terkunci: <strong>{psm.signed_file.name}</strong>
+                                    </span>
+                                </div>
+                            ) : (
+                                <FormField
+                                    label="Upload Scan TTD Final (PDF)"
+                                    hint="Lengkapi scan PDF yang telah ditandatangani (setelah diunggah akan terkunci)."
+                                    error={errors.signed_file}
+                                    compact
+                                >
+                                    <FileInput
+                                        accept=".pdf"
+                                        maxSize={15 * 1024 * 1024}
+                                        file={signedFile}
+                                        onChange={(e) => setSignedFile(e.target.files?.[0] ?? null)}
+                                        onClear={() => setSignedFile(null)}
+                                    />
+                                </FormField>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <FormField label="Upload Draft / Redline (PDF/DOCX)" error={errors.draft_file} compact>
+                                <FileInput
+                                    accept=".pdf,.doc,.docx"
+                                    maxSize={15 * 1024 * 1024}
+                                    file={draftFile}
+                                    currentFile={!removeDraft && psm?.draft_file ? { name: psm.draft_file.name, type: psm.draft_file.type } : null}
+                                    canDeleteCurrent={!removeDraft && Boolean(psm?.draft_file)}
+                                    onChange={(e) => {
+                                        setDraftFile(e.target.files?.[0] ?? null);
+                                        setRemoveDraft(false);
+                                    }}
+                                    onClear={() => {
+                                        setDraftFile(null);
+                                        if (psm?.draft_file) setRemoveDraft(true);
+                                    }}
+                                />
+                            </FormField>
+                            <FormField label="Upload Scan TTD Final (PDF)" error={errors.signed_file} compact>
+                                <FileInput
+                                    accept=".pdf"
+                                    maxSize={15 * 1024 * 1024}
+                                    file={signedFile}
+                                    currentFile={!removeSigned && psm?.signed_file ? { name: psm.signed_file.name, type: 'pdf' } : null}
+                                    canDeleteCurrent={!removeSigned && Boolean(psm?.signed_file)}
+                                    onChange={(e) => {
+                                        setSignedFile(e.target.files?.[0] ?? null);
+                                        setRemoveSigned(false);
+                                    }}
+                                    onClear={() => {
+                                        setSignedFile(null);
+                                        if (psm?.signed_file) setRemoveSigned(true);
+                                    }}
+                                />
+                            </FormField>
+                        </div>
+                    )}
                 </section>
             </form>
         </SlideOver>

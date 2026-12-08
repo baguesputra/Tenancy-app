@@ -515,4 +515,194 @@ class PsmContractTest extends TestCase
             ])
             ->assertStatus(422);
     }
+
+    public function test_addendum_is_blocked_unless_parent_psm_is_signed(): void
+    {
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $loo = $this->makeLoo($branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '101 / PSM / XII / 26',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        foreach (['draft', 'review', 'ready_to_sign', 'expired', 'terminated', 'cancelled'] as $nonSignedStatus) {
+            $psm->forceFill(['status' => $nonSignedStatus])->save();
+
+            $this->actingAs($legal)
+                ->post("/psm-contracts/{$psm->id}/addendums", [
+                    'change_type' => 'penyesuaian_luas',
+                    'title' => "Adendum saat {$nonSignedStatus}",
+                    'summary' => 'Harus ditolak karena induk belum berstatus Ditandatangani.',
+                    'status' => 'draft',
+                ])
+                ->assertStatus(422);
+        }
+
+        $psm->forceFill(['status' => 'signed', 'signed_date' => '2026-12-08'])->save();
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'penyesuaian_luas',
+                'title' => 'Adendum Sah Pasca TTD',
+                'summary' => 'Diizinkan karena PSM induk sudah berstatus Ditandatangani.',
+                'status' => 'draft',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('psm_addendums', [
+            'psm_contract_id' => $psm->id,
+            'sequence_no' => 1,
+            'title' => 'Adendum Sah Pasca TTD',
+        ]);
+    }
+
+    public function test_signed_psm_locks_substance_and_allows_only_admin_updates_and_missing_scan(): void
+    {
+        Storage::fake('local');
+
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['loos.view', 'psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $loo = $this->makeLoo($branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '102 / PSM / XII / 26',
+            'title' => 'PSM Terkunci',
+            'status' => 'signed',
+            'signed_date' => '2026-12-08',
+            'effective_start_date' => '2027-01-01',
+            'effective_end_date' => '2029-12-31',
+            'second_party_entity' => 'PT Nusantara Retail Jaya',
+            'special_clauses' => 'Klausul awal terkunci.',
+            'created_by' => $legal->id,
+        ]);
+
+        // Ditolak: ubah substansi, turunkan status ke pra-TTD, atau unggah draft
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'special_clauses' => 'Klausul diubah ilegal.',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'psm_number' => '999 / PSM / XII / 26',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'effective_end_date' => '2030-12-31',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'second_party_entity' => 'PT Palsu',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'review',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'draft_file' => UploadedFile::fake()->create('revisi.pdf', 50, 'application/pdf'),
+        ])->assertStatus(422);
+
+        // Diizinkan: perbarui arsip, catatan, & lengkapi scan TTD yang belum terunggah
+        $scanFile = UploadedFile::fake()->create('psm-final-ttd.pdf', 120, 'application/pdf');
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'archive_location' => 'Lemari Legal C3',
+            'notes' => 'Arsip lengkap terverifikasi.',
+            'signed_file' => $scanFile,
+        ])->assertRedirect();
+
+        $psm->refresh();
+        $this->assertSame('Lemari Legal C3', $psm->archive_location);
+        $this->assertSame('Arsip lengkap terverifikasi.', $psm->notes);
+        $this->assertNotNull($psm->signed_file_path);
+        Storage::disk('local')->assertExists($psm->signed_file_path);
+
+        // Ditolak setelah scan TTD ada: timpa atau hapus scan TTD
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'signed_file' => UploadedFile::fake()->create('psm-timpa.pdf', 90, 'application/pdf'),
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", [
+            'status' => 'signed',
+            'remove_signed_file' => '1',
+        ])->assertStatus(422);
+
+        // Diizinkan: transisi maju signed -> expired -> terminated, ditolak mundur terminated -> signed
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", ['status' => 'expired'])->assertRedirect();
+        $this->assertSame('expired', $psm->fresh()->status);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", ['status' => 'terminated'])->assertRedirect();
+        $this->assertSame('terminated', $psm->fresh()->status);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}", ['status' => 'signed'])->assertStatus(422);
+    }
+
+    public function test_price_adjustment_notification_distinguishes_draft_psm_vs_signed_psm(): void
+    {
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['loos.view', 'psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $accounting = $this->userWithRole('accounting', ['loos.view', 'loos.accounting_edit', 'loos.transition'], $branch);
+        $tenantMgmt = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit', 'loos.transition'], $branch);
+
+        $loo = $this->makeLoo($branch, 'pengukuran_ulang');
+
+        PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '103 / PSM / XII / 26',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        $this->actingAs($tenantMgmt)
+            ->post("/loos/{$loo->id}/sections/pre_handover", [
+                'ba_measurement_number' => '003 / TC / XII / 26',
+                'measurement_date' => '2026-12-08',
+                'first_party_name' => 'Dodi',
+                'first_party_position' => 'DGM',
+                'first_party_address' => 'Jl. A. Yani',
+                'first_party_phone' => '0511',
+                'second_party_name' => 'Budi',
+                'second_party_store_name' => 'Brand Nusantara',
+                'second_party_position' => 'PIC',
+                'second_party_phone' => '0812',
+                'unit_location' => 'Lantai GF No. 1',
+                'measured_area_sqm' => 118.0,
+                'ba_handover_number' => '004 / TC / XII / 26',
+                'handover_city' => 'Banjarmasin',
+                'handover_signed_date' => '2026-12-08',
+                'unit_floor' => 'GF',
+                'unit_number' => '1',
+                'submit' => '1',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($accounting)
+            ->post("/loos/{$loo->id}/price-adjustment/confirm", [
+                'monthly_rent' => 29500000,
+                'service_charge' => 5900000,
+                'rent_per_sqm' => 250000,
+                'contract_start_date' => '2027-01-01',
+                'contract_end_date' => '2029-12-31',
+                'price_adjustment_notes' => 'Disepakati sesuai ukur ulang',
+            ])
+            ->assertRedirect();
+
+        $notif = $legal->notifications()->latest()->first();
+        $this->assertNotNull($notif);
+        $this->assertStringContainsString('Perbarui Draft PSM', (string) ($notif->data['title'] ?? ''));
+        $this->assertStringContainsString('belum perlu Adendum', (string) ($notif->data['message'] ?? ''));
+    }
 }

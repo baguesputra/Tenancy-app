@@ -69,11 +69,11 @@ export default function LooPsmPanel({
     // Role non-dokumen (tenancy_staff, tenant_mgmt, marketing): tampilkan status ringkas saja.
     if (!canViewDocs) {
         return (
-            <section className={withTopDivider ? 'mt-6 pt-5 border-t border-slate-200 space-y-3' : 'space-y-3'} aria-label="Status PSM & Adendum">
+            <section className={withTopDivider ? 'mt-6 pt-5 border-t border-slate-200 space-y-3' : 'space-y-3'} aria-label="Status PSM">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
                         <IconContract className="w-4 h-4 text-[#1B365D]" aria-hidden="true" />
-                        <h3 className="text-sm font-semibold text-slate-900">Status PSM &amp; Adendum</h3>
+                        <h3 className="text-sm font-semibold text-slate-900">Status PSM</h3>
                     </div>
                     {psm && (
                         <Badge color={PSM_STATUS_COLORS[psm.status] ?? 'gray'} size="sm" dot>
@@ -105,18 +105,20 @@ export default function LooPsmPanel({
     }
 
     const addendums = psm?.addendums ?? [];
+    const isSubstanceLocked = Boolean(psm?.is_substance_locked ?? ['signed', 'expired', 'terminated'].includes(psm?.status));
+    const canAddAddendum = canManage && Boolean(psm?.can_add_addendum ?? psm?.status === 'signed');
     const canDeletePsm = canManage
         && psm
         && ['draft', 'cancelled'].includes(psm.status)
         && Number(psm.signed_addendum_count ?? 0) === 0;
 
     return (
-        <section className={withTopDivider ? 'mt-6 pt-5 border-t border-slate-200 space-y-4' : 'space-y-4'} aria-label="PSM & Adendum">
+        <section className={withTopDivider ? 'mt-6 pt-5 border-t border-slate-200 space-y-4' : 'space-y-4'} aria-label="PSM">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                     <div className="flex items-center gap-2 flex-wrap">
                         <IconContract className="w-4 h-4 text-[#1B365D]" aria-hidden="true" />
-                        <h3 className="text-sm font-semibold text-slate-900">PSM Induk &amp; Adendum</h3>
+                        <h3 className="text-sm font-semibold text-slate-900">PSM</h3>
                         {psm && (
                             <Badge color={PSM_STATUS_COLORS[psm.status] ?? 'gray'} size="sm" dot>
                                 {psm.status_label ?? PSM_STATUS_LABELS[psm.status] ?? psm.status}
@@ -124,7 +126,7 @@ export default function LooPsmPanel({
                         )}
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5">
-                        Pengelolaan naskah Perjanjian Sewa Menyewa dan Adendum berjalan paralel dan tetap terbuka setelah LOO selesai.
+                        Perjanjian Sewa Menyewa beserta riwayat Adendum. Adendum terbuka setelah PSM Induk ditandatangani.
                     </p>
                 </div>
 
@@ -141,10 +143,10 @@ export default function LooPsmPanel({
                         {canManage && (
                             <Button type="button" variant="secondary" size="sm" onClick={() => setPsmModalOpen(true)}>
                                 <IconEdit className="w-3.5 h-3.5 mr-1" />
-                                Edit PSM
+                                {isSubstanceLocked ? 'Kelola Arsip & Status' : 'Edit PSM'}
                             </Button>
                         )}
-                        {canManage && (
+                        {canAddAddendum && (
                             <Button type="button" size="sm" onClick={() => setAddendumModal({ open: true, item: null })}>
                                 <IconPlus className="w-3.5 h-3.5 mr-1" />
                                 Tambah Adendum
@@ -333,9 +335,35 @@ export default function LooPsmPanel({
                         </div>
 
                         {addendums.length === 0 ? (
-                            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
-                                Belum ada Adendum yang dicatat pada PSM ini.
-                            </div>
+                            ['draft', 'review', 'ready_to_sign'].includes(psm.status) ? (
+                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 flex items-start gap-2">
+                                    <IconLock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                                    <span>
+                                        Adendum baru dapat dibuat setelah PSM Induk berstatus <strong>Ditandatangani</strong>. Untuk perubahan luas, harga, atau klausul sebelum TTD, perbarui langsung pada Draft PSM.
+                                    </span>
+                                </div>
+                            ) : psm.status === 'signed' ? (
+                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                                    <span>Belum ada Adendum yang dicatat pada PSM ini.</span>
+                                    {canAddAddendum && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setAddendumModal({ open: true, item: null })}
+                                            className="inline-flex items-center gap-1 font-semibold text-[#1B365D] hover:underline"
+                                        >
+                                            <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                            <span>Buat Adendum I</span>
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 flex items-center gap-2">
+                                    <IconLock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                                    <span>
+                                        PSM Induk berstatus {psm.status_label ?? PSM_STATUS_LABELS[psm.status] ?? psm.status}, sehingga Adendum baru tidak dapat ditambahkan.
+                                    </span>
+                                </div>
+                            )
                         ) : (
                             <div className="space-y-2.5">
                                 {addendums.map((add) => {

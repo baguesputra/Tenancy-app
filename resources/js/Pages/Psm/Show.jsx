@@ -36,7 +36,7 @@ export default function Show({
                     <div className="min-w-0">
                         <Link href="/psm-contracts" className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-[#1B365D] mb-1">
                             <IconChevronLeft className="w-3.5 h-3.5" />
-                            Kembali ke Daftar PSM &amp; Adendum
+                            Kembali ke Daftar PSM
                         </Link>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-slate-900 tabular-nums">

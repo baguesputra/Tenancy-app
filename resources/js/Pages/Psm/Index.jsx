@@ -73,17 +73,27 @@ export default function Index({
         });
     };
 
+    const switchToContracts = (patch = {}) => {
+        const next = {
+            ...filters,
+            tab: 'contracts',
+            expiring_in_days: undefined,
+            ...patch,
+        };
+        router.get('/psm-contracts', next, { preserveState: true, preserveScroll: true, replace: true });
+    };
+
     const num = (v) => Number(v ?? 0);
     const ledgerTabs = [
-        { key: 'total', label: 'Semua PSM', value: num(summary.total), onClick: () => updateFilter('status', ''), active: activeTab === 'contracts' && !filters.status && !filters.expiring_in_days },
-        { key: 'in_progress', label: 'Draft / Review', value: num(summary.in_progress), onClick: () => updateFilter('status', 'draft'), active: activeTab === 'contracts' && filters.status === 'draft' },
-        { key: 'ready', label: 'Siap TTD', value: num(summary.ready_to_sign), onClick: () => updateFilter('status', 'ready_to_sign'), active: activeTab === 'contracts' && filters.status === 'ready_to_sign' },
-        { key: 'signed', label: 'Ditandatangani', value: num(summary.signed), onClick: () => updateFilter('status', 'signed'), active: activeTab === 'contracts' && filters.status === 'signed' && !filters.expiring_in_days },
+        { key: 'total', label: 'Semua PSM', value: num(summary.total), onClick: () => switchToContracts({ status: undefined }), active: activeTab === 'contracts' && !filters.status && !filters.expiring_in_days },
+        { key: 'in_progress', label: 'Draft / Review', value: num(summary.in_progress), onClick: () => switchToContracts({ status: 'in_progress' }), active: activeTab === 'contracts' && filters.status === 'in_progress' },
+        { key: 'ready', label: 'Siap TTD', value: num(summary.ready_to_sign), onClick: () => switchToContracts({ status: 'ready_to_sign' }), active: activeTab === 'contracts' && filters.status === 'ready_to_sign' },
+        { key: 'signed', label: 'Ditandatangani', value: num(summary.signed), onClick: () => switchToContracts({ status: 'signed' }), active: activeTab === 'contracts' && filters.status === 'signed' && !filters.expiring_in_days },
         {
             key: 'expiring',
             label: 'Berakhir <= 90h',
             value: num(summary.expiring_soon),
-            onClick: () => router.get('/psm-contracts', { ...filters, tab: 'contracts', status: 'signed', expiring_in_days: '90' }, { preserveState: true, preserveScroll: true, replace: true }),
+            onClick: () => switchToContracts({ status: 'signed', expiring_in_days: '90' }),
             active: activeTab === 'contracts' && String(filters.expiring_in_days) === '90',
         },
         {
@@ -117,11 +127,11 @@ export default function Index({
 
     return (
         <>
-            <Head title="PSM & Adendum" />
+            <Head title="PSM" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <PageHeader
                     eyebrow="Leasing · Legal"
-                    title="PSM & Adendum"
+                    title="PSM"
                     description={`${num(summary.total)} PSM induk · ${num(summary.total_addendums)} adendum tercatat`}
                     actions={(
                         <>
@@ -147,7 +157,7 @@ export default function Index({
                 <DataTable
                     columns={activeTab === 'addendums' ? addendumColumns : contractColumns}
                     summary={(
-                        <div role="group" aria-label="Ringkasan PSM & Adendum" className="flex flex-wrap items-center gap-x-1 px-3">
+                        <div role="group" aria-label="Ringkasan PSM" className="flex flex-wrap items-center gap-x-1 px-3">
                             {ledgerTabs.map((t) => (
                                 <button
                                     key={t.key}

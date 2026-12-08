@@ -66,7 +66,7 @@ export const NAV_SECTIONS = [
                 keywords: ['fitout', 'fit out', 'handover', 'pengukuran'],
             },
             {
-                label: 'PSM & Adendum',
+                label: 'PSM',
                 href: '/psm-contracts',
                 permission: 'psm.view',
                 icon: <IconFolderDoc className="h-4 w-4" />,

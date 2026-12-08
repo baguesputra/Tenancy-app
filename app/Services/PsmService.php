@@ -153,9 +153,54 @@ class PsmService
         bool $removeDraft = false,
         bool $removeSigned = false,
     ): PsmContract {
-        return DB::transaction(function () use ($psm, $data, $actor, $draft, $signed, $removeDraft, $removeSigned) {
+        $locked = $psm->isSubstanceLocked();
+
+        if ($locked) {
+            $newStatus = $data['status'] ?? $psm->status;
+            abort_unless(
+                in_array($newStatus, $psm->allowedNextStatuses(), true),
+                422,
+                'PSM yang sudah ditandatangani tidak dapat dikembalikan ke status pra-TTD atau dibatalkan.'
+            );
+            abort_if($draft || $removeDraft, 422, 'File draft PSM tidak dapat diubah setelah PSM ditandatangani.');
+            abort_if($removeSigned, 422, 'Scan TTD final tidak dapat dihapus setelah PSM ditandatangani.');
+            abort_if(
+                $signed && ! empty($psm->signed_file_path),
+                422,
+                'Scan TTD final sudah tersimpan dan terkunci. Gunakan Adendum untuk dokumen perubahan.'
+            );
+        }
+
+        return DB::transaction(function () use ($psm, $data, $actor, $draft, $signed, $removeDraft, $removeSigned, $locked) {
             $oldStatus = $psm->status;
             $newStatus = $data['status'] ?? $oldStatus;
+
+            if ($locked) {
+                $attributes = [
+                    'status' => $newStatus,
+                    'archive_location' => array_key_exists('archive_location', $data) ? $data['archive_location'] : $psm->archive_location,
+                    'notes' => array_key_exists('notes', $data) ? $data['notes'] : $psm->notes,
+                    'updated_by' => $actor->id,
+                ];
+
+                if ($signed) {
+                    $attributes = array_merge($attributes, $this->storePrivateFile($signed, "psm/{$psm->id}/signed", 'signed', $actor));
+                }
+
+                $psm->forceFill($attributes)->save();
+
+                if ($psm->loo_id && ($loo = $psm->loo)) {
+                    $this->state->log($loo, $actor, 'psm_updated', [
+                        'from_status' => $oldStatus,
+                        'to_status' => $newStatus,
+                    ], [
+                        'psm_id' => $psm->id,
+                        'psm_number' => $psm->psm_number,
+                    ]);
+                }
+
+                return $psm->fresh(['addendums', 'loo', 'tenant', 'branch']);
+            }
 
             $psmNumber = trim((string) ($data['psm_number'] ?? $psm->psm_number ?? ''));
             if ($psmNumber === '') {
@@ -271,6 +316,11 @@ class PsmService
         return DB::transaction(function () use ($psm, $data, $actor, $draft, $signed) {
             // Kunci baris induk agar nomor urut Adendum I, II, III tidak bertabrakan.
             $lockedPsm = PsmContract::whereKey($psm->id)->lockForUpdate()->firstOrFail();
+            abort_unless(
+                $lockedPsm->canAcceptAddendum(),
+                422,
+                'Adendum hanya dapat dibuat setelah PSM Induk berstatus Ditandatangani. Untuk perubahan sebelum TTD, perbarui Draft PSM.'
+            );
             $sequenceNo = (int) ($lockedPsm->addendums()->max('sequence_no') ?? 0) + 1;
 
             $status = $data['status'] ?? 'draft';
@@ -499,6 +549,9 @@ class PsmService
             'title' => $psm->title,
             'status' => $psm->status,
             'status_label' => $psm->statusLabel(),
+            'is_substance_locked' => $psm->isSubstanceLocked(),
+            'can_add_addendum' => $psm->canAcceptAddendum(),
+            'allowed_statuses' => $psm->allowedNextStatuses(),
             'drafted_at' => $psm->drafted_at?->toDateString(),
             'sent_to_tenant_at' => $psm->sent_to_tenant_at?->toDateString(),
             'signed_date' => $psm->signed_date?->toDateString(),
