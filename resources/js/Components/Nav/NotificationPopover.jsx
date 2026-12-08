@@ -203,7 +203,7 @@ export default function NotificationPopover({
 
                         {/* Segmented Tabs */}
                         <div
-                            className="mt-2.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-200/90 bg-slate-100/80 p-0.5"
+                            className="mt-2.5 grid grid-cols-2 gap-1 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-0.5"
                             role="tablist"
                             aria-label="Filter notifikasi"
                         >
@@ -230,7 +230,7 @@ export default function NotificationPopover({
                                             className={`rounded-full px-1.5 py-px font-mono text-[10px] tabular-nums leading-tight ${
                                                 selected
                                                     ? 'bg-[#1B365D]/10 text-[#1B365D]'
-                                                    : 'bg-slate-200/80 text-slate-600'
+                                                    : 'border border-[#E4E4E7] bg-white text-slate-600'
                                             }`}
                                         >
                                             {t.count}
@@ -247,7 +247,7 @@ export default function NotificationPopover({
                             <div className="px-6 py-10 text-center">
                                 {tab === 'unread' ? (
                                     <>
-                                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80">
+                                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/80">
                                             <IconCheck className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
                                         </span>
                                         <p className="mt-3 text-sm font-semibold text-slate-800">
@@ -268,7 +268,7 @@ export default function NotificationPopover({
                                     </>
                                 ) : (
                                     <>
-                                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                                        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-slate-400">
                                             <BellSvg className="h-5 w-5" />
                                         </span>
                                         <p className="mt-3 text-sm font-semibold text-slate-800">
@@ -308,7 +308,7 @@ export default function NotificationPopover({
                                                     className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
                                                         isUnread
                                                             ? domain.iconCls
-                                                            : 'bg-slate-50 text-slate-400 border-slate-200/80'
+                                                            : 'bg-white text-slate-400 border-[#E4E4E7]'
                                                     }`}
                                                     aria-hidden="true"
                                                 >
@@ -319,7 +319,7 @@ export default function NotificationPopover({
                                                     <div className="flex items-center justify-between gap-2">
                                                         <span
                                                             className={`inline-flex items-center rounded px-1.5 py-px text-[10px] font-semibold ${
-                                                                isUnread ? domain.pillCls : 'bg-slate-100 text-slate-500'
+                                                                isUnread ? domain.pillCls : 'border border-[#E4E4E7] bg-white text-slate-500'
                                                             }`}
                                                         >
                                                             {domain.label}

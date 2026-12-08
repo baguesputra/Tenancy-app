@@ -135,7 +135,7 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
             <div className="space-y-2">
                 <div className="flex items-start gap-3">
                     {good.photo_url && (
-                        <img src={good.photo_url} alt={`Foto ${good.description}`} loading="lazy" className="w-20 h-20 object-cover rounded-lg border border-gray-200 shrink-0" />
+                        <img src={good.photo_url} alt={`Foto ${good.description}`} loading="lazy" className="w-20 h-20 object-cover rounded-lg border border-slate-200 shrink-0" />
                     )}
                     <div className="min-w-0">
                         <Badge color={good.is_verified ? 'green' : 'gray'}>
@@ -152,7 +152,7 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             placeholder="Catatan ketidaksesuaian (opsional)"
-                            className="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gray-100"
+                            className="flex-1 border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gray-100"
                         />
                         <button
                             type="button"
@@ -161,7 +161,7 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                                 setSavedNote(note);
                             }}
                             disabled={submitting || note === savedNote}
-                            className="shrink-0 px-3 py-1.5 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
+                            className="shrink-0 px-3 py-1.5 text-xs font-medium text-slate-700 border border-[#D4D4D8] bg-white hover:bg-zinc-50 rounded-lg transition-colors disabled:opacity-50"
                         >
                             Simpan
                         </button>
@@ -185,38 +185,38 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                     <button
                         type="button"
                         onClick={() => cameraInputRef.current?.click()}
-                        className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#0F1E36] hover:bg-gray-50 transition-colors"
+                        className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-lg border-2 border-dashed border-slate-300 hover:border-[#1B365D] hover:bg-slate-50 transition-colors"
                     >
-                        <svg className="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                        <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        <span className="text-xs font-medium text-gray-700">Ambil Foto</span>
-                        <span className="text-[10px] text-gray-400">Kamera HP</span>
+                        <span className="text-xs font-medium text-slate-700">Ambil Foto</span>
+                        <span className="text-[10px] text-slate-400">Kamera HP</span>
                     </button>
                     {cameraSupported ? (
                         <button
                             type="button"
                             onClick={openCamera}
-                            className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#0F1E36] hover:bg-gray-50 transition-colors"
+                            className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-lg border-2 border-dashed border-slate-300 hover:border-[#1B365D] hover:bg-slate-50 transition-colors"
                         >
-                            <svg className="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                            <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
                             </svg>
-                            <span className="text-xs font-medium text-gray-700">Kamera Web</span>
-                            <span className="text-[10px] text-gray-400">Desktop</span>
+                            <span className="text-xs font-medium text-slate-700">Kamera Web</span>
+                            <span className="text-[10px] text-slate-400">Desktop</span>
                         </button>
                     ) : (
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-[#0F1E36] hover:bg-gray-50 transition-colors"
+                            className="flex flex-col items-center justify-center gap-1.5 px-3 py-4 rounded-lg border-2 border-dashed border-slate-300 hover:border-[#1B365D] hover:bg-slate-50 transition-colors"
                         >
-                            <svg className="w-6 h-6 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                            <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                             </svg>
-                            <span className="text-xs font-medium text-gray-700">Unggah File</span>
-                            <span className="text-[10px] text-gray-400">Galeri</span>
+                            <span className="text-xs font-medium text-slate-700">Unggah File</span>
+                            <span className="text-[10px] text-slate-400">Galeri</span>
                         </button>
                     )}
                     <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile} />
@@ -224,19 +224,19 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                 </div>
             ) : (
                 <div className="space-y-2">
-                    <img src={preview} alt={`Pratinjau ${good.description}`} className="w-full aspect-[4/3] object-cover rounded-xl border border-gray-200" />
+                    <img src={preview} alt={`Pratinjau ${good.description}`} className="w-full aspect-[4/3] object-cover rounded-lg border border-slate-200" />
                     <input
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                         placeholder="Catatan ketidaksesuaian (opsional)"
-                        className="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gray-100"
+                        className="w-full border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gray-100"
                     />
                     <div className="grid grid-cols-2 gap-2">
                         <button
                             type="button"
                             onClick={retake}
                             disabled={submitting}
-                            className="px-3 py-2 text-xs font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors disabled:opacity-50"
+                            className="px-3 py-2 text-xs font-medium text-slate-700 border border-[#D4D4D8] bg-white hover:bg-zinc-50 rounded-lg transition-colors disabled:opacity-50"
                         >
                             Foto Ulang
                         </button>
@@ -244,7 +244,7 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                             type="button"
                             onClick={submit}
                             disabled={submitting}
-                            className="px-3 py-2 text-xs font-medium text-white bg-[#0F1E36] hover:bg-[#1a2f52] rounded-lg transition-colors disabled:opacity-50"
+                            className="px-3 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142A4A] rounded-lg transition-colors disabled:opacity-50"
                         >
                             {submitting ? 'Menyimpan…' : 'Pakai Foto Ini'}
                         </button>
@@ -263,14 +263,14 @@ export default function GoodPhotoCapture({ good, canEdit, onSubmit, onNoteUpdate
                             <button
                                 type="button"
                                 onClick={closeCamera}
-                                className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors"
+                                className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
                             >
                                 Batal
                             </button>
                             <button
                                 type="button"
                                 onClick={capturePhoto}
-                                className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-200 rounded-xl transition-colors"
+                                className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-slate-200 rounded-lg transition-colors"
                             >
                                 Jepret
                             </button>

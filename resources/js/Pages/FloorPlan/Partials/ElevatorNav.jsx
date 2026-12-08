@@ -61,7 +61,7 @@ export default function ElevatorNav({
         return (
             <aside
                 aria-label="Pilih lantai"
-                className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E4EAF2] bg-white p-3 flex flex-col justify-between"
+                className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#ECECEF] bg-white p-3 flex flex-col justify-between"
             >
                 <div className="text-center py-6 px-2">
                     <p className="text-xs font-semibold text-slate-700">Belum ada lantai</p>
@@ -86,11 +86,11 @@ export default function ElevatorNav({
     return (
         <aside
             aria-label="Pilih lantai"
-            className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E4EAF2] bg-white flex flex-col min-h-0"
+            className="lg:w-[208px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#ECECEF] bg-white flex flex-col min-h-0"
         >
             {/* Header rail desktop */}
-            <div className="hidden lg:flex items-center justify-between px-3.5 py-2.5 border-b border-[#EBF0F6] shrink-0">
-                <span className="text-[11px] font-semibold text-[#1B365D]/80 tracking-[0.01em]">
+            <div className="hidden lg:flex items-center justify-between px-3.5 py-2.5 border-b border-[#ECECEF] shrink-0">
+                <span className="text-[11px] font-semibold text-slate-600 tracking-[0.01em]">
                     Lantai Gedung
                 </span>
                 <span className="font-mono text-[11px] font-medium tabular-nums text-slate-400">
@@ -115,8 +115,8 @@ export default function ElevatorNav({
                                 isActive
                                     ? 'border-[#1B365D] bg-[#1B365D] text-white'
                                     : basement
-                                        ? 'border-[#D8E1EC] bg-[#F7F9FC] text-slate-700 hover:border-[#9FB3CC]'
-                                        : 'border-[#D8E1EC] bg-white text-slate-700 hover:border-[#9FB3CC]'
+                                        ? 'border-[#E4E4E7] bg-[#FFFFFF] text-slate-700 hover:border-[#A1A1AA]'
+                                        : 'border-[#E4E4E7] bg-white text-slate-700 hover:border-[#A1A1AA]'
                             }`}
                         >
                             <span className="font-mono">{fp.floor}</span>
@@ -154,11 +154,11 @@ export default function ElevatorNav({
                         <div key={fp.id}>
                             {idx === firstBasementIdx && (
                                 <div className="mx-3 my-1.5 flex items-center gap-2" aria-hidden="true">
-                                    <span className="h-px flex-1 bg-[#D8E1EC]" />
+                                    <span className="h-px flex-1 bg-[#E4E4E7]" />
                                     <span className="text-[10px] font-medium text-slate-400">
                                         Bawah Tanah
                                     </span>
-                                    <span className="h-px flex-1 bg-[#D8E1EC]" />
+                                    <span className="h-px flex-1 bg-[#E4E4E7]" />
                                 </div>
                             )}
 
@@ -169,8 +169,8 @@ export default function ElevatorNav({
                                 aria-label={`Lantai ${fp.floor} — ${fp.name}, ${subtitle}`}
                                 className={`group relative w-full px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                                     isActive
-                                        ? 'bg-[#EEF3FA] text-[#1B365D] shadow-[inset_3px_0_0_0_#1B365D]'
-                                        : 'text-slate-700 hover:bg-[#F7F9FC]'
+                                        ? 'bg-white text-[#1B365D] font-semibold'
+                                        : 'text-slate-700 hover:bg-zinc-50'
                                 }`}
                             >
                                 <div className="flex items-center gap-2.5 min-w-0">
@@ -179,8 +179,8 @@ export default function ElevatorNav({
                                             isActive
                                                 ? 'bg-[#1B365D] text-white'
                                                 : basement
-                                                    ? 'bg-slate-200/80 text-slate-700 group-hover:bg-slate-200'
-                                                    : 'bg-[#EEF3FA] text-[#1B365D] group-hover:bg-[#E2EBF6]'
+                                                    ? 'border border-[#E4E4E7] bg-white text-slate-700 group-hover:border-[#D4D4D8]'
+                                                    : 'border border-[#E4E4E7] bg-white text-slate-700 group-hover:border-[#A1A1AA] group-hover:text-[#1B365D]'
                                         }`}
                                     >
                                         {fp.floor}
@@ -236,11 +236,11 @@ export default function ElevatorNav({
 
             {/* Footer aksi cepat kelola lantai (desktop) */}
             {canManageFloors && onOpenFloorManager && (
-                <div className="hidden lg:block border-t border-[#EBF0F6] p-2 shrink-0">
+                <div className="hidden lg:block border-t border-[#ECECEF] p-2 shrink-0">
                     <button
                         type="button"
                         onClick={onOpenFloorManager}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                         <IconLayers className="w-3.5 h-3.5" aria-hidden="true" />
                         Kelola Lantai

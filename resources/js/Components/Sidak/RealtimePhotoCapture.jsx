@@ -248,14 +248,14 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                 type="button"
                 disabled={disabled}
                 onClick={openCamera}
-                className="flex items-center justify-center gap-2 w-full sm:w-auto sm:px-4 py-3 sm:py-2.5 min-h-[48px] sm:min-h-[44px] rounded-xl border-2 border-dashed border-gray-300 text-xs font-medium text-gray-600 hover:border-gray-400 hover:bg-gray-50 active:bg-gray-50 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex items-center justify-center gap-2 w-full sm:w-auto sm:px-4 py-3 sm:py-2.5 min-h-[48px] sm:min-h-[44px] rounded-lg border border-dashed border-[#D4D4D8] bg-white text-xs font-medium text-slate-600 hover:border-[#A1A1AA] hover:bg-zinc-50 active:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
             >
                 <svg className="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
                 {buttonLabel}
-                <span className="text-[10px] text-gray-400 font-normal">{buttonHint}</span>
+                <span className="text-[10px] text-slate-400 font-normal">{buttonHint}</span>
             </button>
             {cameraError && !cameraOpen && phase === 'idle' && (
                 <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-2">{cameraError}</p>
@@ -267,10 +267,10 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                         <video ref={videoRef} autoPlay playsInline muted className="w-full aspect-[4/3] object-cover bg-black" />
                         {cameraError && <p className="text-xs text-red-300 px-4 py-2">{cameraError}</p>}
                         <div className="grid grid-cols-2 gap-2 p-3">
-                            <button type="button" onClick={closeAll} className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors">
+                            <button type="button" onClick={closeAll} className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
                                 Batal
                             </button>
-                            <button type="button" onClick={capturePhoto} className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-200 rounded-xl transition-colors">
+                            <button type="button" onClick={capturePhoto} className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-slate-200 rounded-lg transition-colors">
                                 Jepret
                             </button>
                         </div>
@@ -282,13 +282,13 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 overflow-y-auto">
                     <div className="w-full max-w-lg bg-white rounded-2xl overflow-hidden my-auto">
                         <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
-                            <p className="text-sm font-semibold text-gray-900">Tandai Foto</p>
-                            <p className="text-[11px] text-gray-400">Pilih bentuk &amp; warna agar jelas terlihat</p>
+                            <p className="text-sm font-semibold text-slate-900">Tandai Foto</p>
+                            <p className="text-[11px] text-slate-400">Pilih bentuk &amp; warna agar jelas terlihat</p>
                         </div>
                         <div className="px-4">
                             <canvas
                                 ref={canvasRef}
-                                className="w-full rounded-xl border border-gray-200 touch-none select-none"
+                                className="w-full rounded-lg border border-slate-200 touch-none select-none"
                                 style={{ aspectRatio: baseImg ? `${baseImg.width} / ${baseImg.height}` : '4 / 3' }}
                                 onMouseDown={onPointerDown}
                                 onMouseMove={onPointerMove}
@@ -313,13 +313,13 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                     className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                                         tool === t.value
                                             ? 'border-[#1B365D] bg-[#1B365D]/5 text-[#1B365D]'
-                                            : 'border-gray-200 text-gray-600'
+                                            : 'border-slate-200 text-slate-600'
                                     }`}
                                 >
                                     {t.label}
                                 </button>
                             ))}
-                            <div className="flex items-center gap-1.5 pl-1 border-l border-gray-200" role="group" aria-label="Pilih warna tanda">
+                            <div className="flex items-center gap-1.5 pl-1 border-l border-slate-200" role="group" aria-label="Pilih warna tanda">
                                 {ANNOT_COLORS.map((c) => {
                                     const active = color === c.hex;
                                     return (
@@ -331,7 +331,7 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                             aria-pressed={active}
                                             title={c.label}
                                             className={`h-7 w-7 rounded-full border-2 flex items-center justify-center transition-transform ${
-                                                active ? 'scale-110 border-[#1B365D] ring-2 ring-[#1B365D]/20' : 'border-gray-200 hover:scale-105'
+                                                active ? 'scale-110 border-[#1B365D] ring-2 ring-[#1B365D]/20' : 'border-slate-200 hover:scale-105'
                                             }`}
                                         >
                                             <span className="h-4 w-4 rounded-full border border-black/15" style={{ backgroundColor: c.hex }} />
@@ -344,7 +344,7 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                 type="button"
                                 onClick={() => setShapes((prev) => prev.slice(0, -1))}
                                 disabled={shapes.length === 0}
-                                className="px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
+                                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40"
                             >
                                 Urungkan
                             </button>
@@ -352,7 +352,7 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                 type="button"
                                 onClick={() => setShapes([])}
                                 disabled={shapes.length === 0}
-                                className="px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-40"
+                                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40"
                             >
                                 Hapus Semua
                             </button>
@@ -362,7 +362,7 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                 type="button"
                                 onClick={closeAll}
                                 disabled={saving}
-                                className="px-3 py-2.5 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors disabled:opacity-50"
+                                className="px-3 py-2.5 text-sm font-medium text-slate-700 border border-[#D4D4D8] bg-white hover:bg-zinc-50 rounded-lg transition-colors disabled:opacity-50"
                             >
                                 Foto Ulang
                             </button>
@@ -370,7 +370,7 @@ export default function RealtimePhotoCapture({ tenantName: _tenantName = '', dis
                                 type="button"
                                 onClick={finalize}
                                 disabled={saving}
-                                className="px-3 py-2.5 text-sm font-medium text-white bg-[#0F1E36] hover:bg-[#1a2f52] rounded-xl transition-colors disabled:opacity-50"
+                                className="px-3 py-2.5 text-sm font-medium text-white bg-[#1B365D] hover:bg-[#142A4A] rounded-lg transition-colors disabled:opacity-50"
                             >
                                 {saving ? 'Menyimpan…' : 'Pakai Foto Ini'}
                             </button>

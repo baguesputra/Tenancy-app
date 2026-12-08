@@ -49,11 +49,11 @@ export default function UnitDirectoryPanel({
     return (
         <aside
             aria-label="Daftar unit lantai aktif"
-            className="w-full lg:w-[276px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#E4EAF2] bg-white flex flex-col min-h-0 max-h-[300px] lg:max-h-none"
+            className="w-full lg:w-[276px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#ECECEF] bg-white flex flex-col min-h-0 max-h-[300px] lg:max-h-none"
         >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#EBF0F6] shrink-0">
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#ECECEF] shrink-0">
                 <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-[#1B365D]/85 truncate">
+                    <div className="text-[11px] font-semibold text-slate-600 truncate">
                         Unit {currentPlan ? currentPlan.name || `Lantai ${currentPlan.floor}` : '—'}
                     </div>
                     <div className="text-[10.5px] text-slate-400 tabular-nums">
@@ -72,7 +72,7 @@ export default function UnitDirectoryPanel({
                 )}
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar-light divide-y divide-[#EBF0F6]">
+            <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar-light divide-y divide-[#ECECEF]">
                 {filteredUnits.length === 0 ? (
                     <div className="px-4 py-10 text-center">
                         <p className="text-xs font-medium text-slate-600">Tidak ada unit pada filter ini</p>
@@ -101,8 +101,8 @@ export default function UnitDirectoryPanel({
                                     isSelected
                                         ? 'row-selected'
                                         : isHovered
-                                            ? 'bg-[#1B365D]/[0.035] shadow-[inset_3px_0_0_0_#1B365D]'
-                                            : 'hover:bg-[#1B365D]/[0.035]'
+                                            ? 'bg-zinc-50'
+                                            : 'hover:bg-zinc-50'
                                 }`}
                             >
                                 <div className="flex items-center justify-between gap-2">
@@ -126,7 +126,7 @@ export default function UnitDirectoryPanel({
                                 </div>
                                 {!hasPoly && (
                                     <div className="mt-1">
-                                        <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                                        <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
                                             Belum dipetakan di denah
                                         </span>
                                     </div>

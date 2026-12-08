@@ -21,19 +21,19 @@ export default function EmptyState({
         sm: {
             img: 'h-28 w-28',
             title: 'text-xs font-semibold',
-            desc: 'text-2xs text-gray-400',
+            desc: 'text-2xs text-slate-400',
             wrap: 'py-4 px-3',
         },
         md: {
             img: 'h-40 w-40',
             title: 'text-sm font-semibold',
-            desc: 'text-xs text-gray-500',
+            desc: 'text-xs text-slate-500',
             wrap: 'py-8 px-4',
         },
         lg: {
             img: 'h-56 w-56',
             title: 'text-base font-bold',
-            desc: 'text-xs text-gray-500',
+            desc: 'text-xs text-slate-500',
             wrap: 'py-12 px-6',
         },
     };

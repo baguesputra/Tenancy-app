@@ -107,7 +107,7 @@ export default function FileInput({
         : null;
     const maxLabel = maxSize ? `${Math.round(maxSize / (1024 * 1024))} MB` : null;
 
-    const iconButton = 'inline-flex items-center justify-center min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]';
+    const iconButton = 'inline-flex items-center justify-center min-h-[36px] min-w-[36px] px-2.5 rounded-lg text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]';
 
     return (
         <div className={className}>
@@ -125,56 +125,56 @@ export default function FileInput({
             />
 
             {label && (
-                <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-gray-700">{label}</label>
+                <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label>
             )}
 
             {readOnly ? (
                 hasSelected || currentFile ? (
-                    <div className="flex items-center gap-3 rounded-lg border border-[#E2E5EA] bg-slate-50/70 p-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36]/5 text-[#0F1E36]">
+                    <div className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ECECEF] bg-white text-slate-500">
                             <FileIcon kind={kind} />
                         </span>
                         <div className="min-w-0 flex-1">
                             {onPreview ? (
-                                <button type="button" onClick={onPreview} aria-label={`Pratinjau ${displayName}`} className="block max-w-full truncate text-left text-sm font-medium text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]">
+                                <button type="button" onClick={onPreview} aria-label={`Pratinjau ${displayName}`} className="block max-w-full truncate text-left text-sm font-medium text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]">
                                     {displayName}
                                 </button>
                             ) : (
-                                <p className="truncate text-sm font-medium text-gray-900">{displayName}</p>
+                                <p className="truncate text-sm font-medium text-slate-900">{displayName}</p>
                             )}
-                            <p className="truncate text-xs text-gray-500">Dokumen tersimpan</p>
+                            <p className="truncate text-xs text-slate-500">Dokumen tersimpan</p>
                         </div>
                         {onPreview && (
                             <button
                                 type="button"
                                 onClick={onPreview}
-                                className={`${iconButton} border border-[#D8E1EC] bg-white text-[#1B365D] hover:bg-slate-50`}
+                                className={`${iconButton} border border-[#E4E4E7] bg-white text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] hover:bg-zinc-50`}
                             >
                                 Preview
                             </button>
                         )}
                     </div>
                 ) : (
-                    <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-400">
+                    <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white px-3.5 py-2.5 text-xs text-slate-400">
                         Tidak ada dokumen yang diunggah.
                     </div>
                 )
             ) : hasSelected || currentFile ? (
-                <div className="flex items-center gap-3 rounded-lg border border-[#E2E5EA] bg-white p-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0F1E36]/5 text-[#0F1E36]">
+                <div className="flex items-center gap-3 rounded-lg border border-[#E4E4E7] bg-white p-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ECECEF] bg-white text-slate-500">
                         {hasSelected && multiple ? <UploadIcon className="h-4 w-4" /> : <FileIcon kind={kind} />}
                     </span>
                     <div className="min-w-0 flex-1">
                         {onPreview ? (
-                            <button type="button" onClick={onPreview} aria-label={`Pratinjau ${displayName}`} className="block max-w-full truncate text-left text-sm font-medium text-gray-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]">
+                            <button type="button" onClick={onPreview} aria-label={`Pratinjau ${displayName}`} className="block max-w-full truncate text-left text-sm font-medium text-slate-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]">
                                 {displayName}
                             </button>
                         ) : (
-                            <p className="truncate text-sm font-medium text-gray-900">
+                            <p className="truncate text-sm font-medium text-slate-900">
                                 {multiple && selected.length > 1 ? `${selected.length} file dipilih` : displayName}
                             </p>
                         )}
-                        <p className="truncate text-xs text-gray-500">
+                        <p className="truncate text-xs text-slate-500">
                             {[size ? formatBytes(size) : null, hasSelected && currentFile ? `mengganti ${currentFile.name}` : null]
                                 .filter(Boolean)
                                 .join(' · ') || (currentFile ? 'File tersimpan' : 'Siap diunggah')}
@@ -185,7 +185,7 @@ export default function FileInput({
                             <button
                                 type="button"
                                 onClick={onPreview}
-                                className={`${iconButton} border border-[#D8E1EC] bg-white text-[#1B365D] hover:bg-slate-50`}
+                                className={`${iconButton} border border-[#E4E4E7] bg-white text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] hover:bg-zinc-50`}
                             >
                                 Preview
                             </button>
@@ -195,7 +195,7 @@ export default function FileInput({
                                 <button
                                     type="button"
                                     onClick={pick}
-                                    className={`${iconButton} text-[#0F1E36] hover:bg-[#0F1E36]/10`}
+                                    className={`${iconButton} text-[#1B365D] hover:bg-[#1B365D]/10`}
                                 >
                                     Pilih ulang
                                 </button>
@@ -212,7 +212,7 @@ export default function FileInput({
                                 <button
                                     type="button"
                                     onClick={pick}
-                                    className={`${iconButton} text-[#0F1E36] hover:bg-[#0F1E36]/10`}
+                                    className={`${iconButton} text-[#1B365D] hover:bg-[#1B365D]/10`}
                                 >
                                     {replaceLabel}
                                 </button>
@@ -236,31 +236,31 @@ export default function FileInput({
                     onDragLeave={() => setDragging(false)}
                     onDrop={handleDrop}
                     className={`flex cursor-pointer ${compact ? 'items-center gap-3 p-3 text-left' : 'flex-col items-center justify-center p-6 text-center'}
-                        rounded-lg border-2 border-dashed transition-colors duration-200
-                        ${error ? 'border-red-300 bg-red-50' : dragging ? 'border-[#0F1E36] bg-[#0F1E36]/5' : 'border-gray-300 bg-gray-50 hover:border-[#0F1E36] hover:bg-gray-100'}
+                        rounded-lg border border-dashed transition-colors duration-200
+                        ${error ? 'border-red-300 bg-red-50' : dragging ? 'border-[#1B365D] bg-[#1B365D]/5' : 'border-[#D4D4D8] bg-white hover:border-[#A1A1AA] hover:bg-[#FAFAFA]'}
                         ${props.disabled || loading ? 'cursor-not-allowed opacity-70' : ''}`}
                 >
                     {loading ? (
                         <>
-                            <svg className="h-5 w-5 animate-spin text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <svg className="h-5 w-5 animate-spin text-slate-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                             </svg>
-                            <span className="text-sm text-gray-500">Mengunggah…</span>
+                            <span className="text-sm text-slate-500">Mengunggah…</span>
                         </>
                     ) : (
                         <>
                             <span className={compact
-                                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-gray-400'
-                                : 'mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-gray-400'}>
-                                <UploadIcon className={compact ? 'h-4 w-4' : 'h-6 w-6'} />
+                                ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#ECECEF] bg-white text-slate-400'
+                                : 'mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-[#ECECEF] bg-white text-slate-400'}>
+                                <UploadIcon className={compact ? 'h-4 w-4' : 'h-5 w-5'} />
                             </span>
                             <span className="min-w-0">
-                                <span className={`block text-sm font-medium text-gray-700 ${compact ? '' : 'mb-1'}`}>
+                                <span className={`block text-sm font-medium text-slate-700 ${compact ? '' : 'mb-1'}`}>
                                     {dragging ? 'Lepaskan file di sini' : compact ? 'Pilih file' : 'Klik atau seret file ke sini'}
                                 </span>
                                 {(formats || maxLabel) && (
-                                    <span className="block text-xs text-gray-500">
+                                    <span className="block text-xs text-slate-500">
                                         {[formats ? `Format: ${formats}` : null, maxLabel ? `Maks ${maxLabel}` : null].filter(Boolean).join(' · ')}
                                     </span>
                                 )}
@@ -271,7 +271,7 @@ export default function FileInput({
             )}
 
             {hint && !error && (
-                <p id={inputId ? `${inputId}-hint` : undefined} className="mt-1 text-xs text-gray-400">{hint}</p>
+                <p id={inputId ? `${inputId}-hint` : undefined} className="mt-1 text-xs text-slate-400">{hint}</p>
             )}
             {error && (
                 <p id={inputId ? `${inputId}-error` : undefined} className="mt-1 flex items-center gap-1 text-xs text-red-500" role="alert">

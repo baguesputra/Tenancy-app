@@ -30,18 +30,18 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                     <div className="flex items-center gap-2.5">
                         <img src="/images/logo.png" alt="Duta Mall" className="h-10 w-auto" />
                         <span className="leading-tight">
-                            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-400">Sistem Manajemen Tenant</span>
-                            <span className="block text-sm font-semibold text-gray-900">Akses Internal</span>
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Sistem Manajemen Tenant</span>
+                            <span className="block text-sm font-semibold text-slate-900">Akses Internal</span>
                         </span>
                     </div>
 
-                    <h1 className="mt-8 text-2xl font-bold tracking-tight text-gray-900">Masuk</h1>
-                    <p className="text-sm text-gray-500 mt-1">Masuk menggunakan akun perusahaan (SSO) atau kredensial karyawan.</p>
+                    <h1 className="mt-8 text-2xl font-bold tracking-tight text-slate-900">Masuk</h1>
+                    <p className="text-sm text-slate-500 mt-1">Masuk menggunakan akun perusahaan (SSO) atau kredensial karyawan.</p>
 
                     {ssoEnabled && (
                         <a
                             href="/auth/sso/redirect"
-                            className="mt-6 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 text-[15px] sm:text-sm font-semibold text-white bg-[#0F1E36] rounded-xl hover:bg-[#1a2f52] active:scale-[0.99] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="mt-6 w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 text-[15px] sm:text-sm font-semibold text-white bg-[#1B365D] rounded-lg hover:bg-[#142A4A] active:scale-[0.99] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             Masuk dengan SSO Perusahaan
                         </a>
@@ -49,14 +49,14 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
 
                     {ssoEnabled && allowLocalLogin && (
                         <div className="mt-5 flex items-center gap-3" aria-hidden="true">
-                            <span className="flex-1 h-px bg-gray-200" />
-                            <span className="text-xs text-gray-400">atau login lokal</span>
-                            <span className="flex-1 h-px bg-gray-200" />
+                            <span className="flex-1 h-px bg-[#ECECEF]" />
+                            <span className="text-xs text-slate-400">atau login lokal</span>
+                            <span className="flex-1 h-px bg-[#ECECEF]" />
                         </div>
                     )}
 
                     {hasError && (
-                        <div className="mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl flex gap-2.5" role="alert">
+                        <div className="mt-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg flex gap-2.5" role="alert">
                             <svg className="w-4 h-4 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
                             </svg>
@@ -65,7 +65,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                     )}
 
                     {!allowLocalLogin && !ssoEnabled ? (
-                        <div className="mt-6 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-xl" role="status">
+                        <div className="mt-6 bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-lg" role="status">
                             Autentikasi lokal tidak tersedia pada environment ini. Hubungi administrator sistem.
                         </div>
                     ) : null}
@@ -79,7 +79,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                                     autoFocus
                                     placeholder="TOP-123456"
                                     aria-label="Nomor induk karyawan"
-                                    className="py-3 rounded-xl font-mono text-base sm:text-sm"
+                                    className="py-3 rounded-lg font-mono text-base sm:text-sm"
                                 />
                             </FormField>
 
@@ -92,14 +92,14 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                                         autoComplete="current-password"
                                         placeholder="••••••••"
                                         aria-label="Kata sandi"
-                                        className="pr-11 py-3 rounded-xl text-base sm:text-sm"
+                                        className="pr-11 py-3 rounded-lg text-base sm:text-sm"
                                     />
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
                                         aria-pressed={showPassword}
-                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                             {showPassword ? (
@@ -115,7 +115,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 text-[15px] sm:text-sm font-semibold text-white bg-[#0F1E36] rounded-xl hover:bg-[#1a2f52] active:scale-[0.99] disabled:opacity-60 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 text-[15px] sm:text-sm font-semibold text-white bg-[#1B365D] rounded-lg hover:bg-[#142A4A] active:scale-[0.99] disabled:opacity-60 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 {processing && (
                                     <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24" aria-hidden="true">
@@ -128,13 +128,13 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                         </form>
                     ) : null}
 
-                    <p className="mt-6 text-xs text-gray-400 leading-relaxed">
+                    <p className="mt-6 text-xs text-slate-400 leading-relaxed">
                         Mengalami kendala akses? Hubungi administrator sistem.
                     </p>
                 </div>
             </main>
 
-            <section aria-label="Tentang aplikasi" className="bg-[#0F1E36] text-white relative overflow-hidden mx-3 mb-8 rounded-3xl px-6 py-7 sm:px-10 lg:m-0 lg:rounded-none lg:px-16 lg:py-16 flex flex-col animate-stagger-in order-2" style={{ animationDelay: '80ms' }}>
+            <section aria-label="Tentang aplikasi" className="bg-[#1B365D] text-white relative overflow-hidden mx-3 mb-8 rounded-3xl px-6 py-7 sm:px-10 lg:m-0 lg:rounded-none lg:px-16 lg:py-16 flex flex-col animate-stagger-in order-2" style={{ animationDelay: '80ms' }}>
                 <div
                     className="absolute inset-0 opacity-[0.12]"
                     aria-hidden="true"

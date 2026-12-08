@@ -134,7 +134,7 @@ export default function Index({ gateStatus, summary = {}, companies = [], branch
                         <FormSection variant="drawer" title="Perusahaan ↔ Cabang">
                             <div className="space-y-1.5">
                                 {companies.map((c) => (
-                                    <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50/70 px-3 py-2">
+                                    <div key={c.id} className="flex items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2">
                                         <p className="min-w-0 text-xs text-slate-700 truncate">{c.name} <span className="text-slate-400 font-mono">({c.code ?? '—'})</span></p>
                                         <Badge color={c.branch ? 'green' : 'yellow'} size="sm">{c.branch ?? 'belum tertaut'}</Badge>
                                     </div>

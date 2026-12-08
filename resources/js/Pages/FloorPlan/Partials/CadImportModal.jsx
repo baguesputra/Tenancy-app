@@ -108,7 +108,7 @@ export default function CadImportModal({
                 />
 
                 {loading && (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-4 py-6 text-center text-xs font-medium text-slate-600">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-4 py-6 text-center text-xs font-medium text-slate-600">
                         Mengekstrak koordinat poligon &amp; mencocokkan kode unit…
                     </div>
                 )}
@@ -120,8 +120,8 @@ export default function CadImportModal({
                 )}
 
                 {cadMatches.length > 0 && (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white overflow-hidden">
-                        <div className="flex items-center justify-between px-3.5 py-2 border-b border-[#CBD7E6] bg-white text-xs">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                        <div className="flex items-center justify-between px-3.5 py-2 border-b border-[#D4D4D8] bg-white text-xs">
                             <span className="font-semibold text-[#1B365D]/85">
                                 Hasil Deteksi ({cadMatches.length} poligon)
                             </span>
@@ -129,7 +129,7 @@ export default function CadImportModal({
                                 {matchedCount} cocok dengan database
                             </span>
                         </div>
-                        <div className="max-h-60 overflow-y-auto thin-scrollbar-light divide-y divide-[#EBF0F6] text-xs">
+                        <div className="max-h-60 overflow-y-auto thin-scrollbar-light divide-y divide-[#ECECEF] text-xs">
                             {cadMatches.map((m, idx) => (
                                 <div key={`${m.unit_code || 'poly'}-${idx}`} className="px-3.5 py-2 flex items-center justify-between gap-2">
                                     <div className="min-w-0">
@@ -149,7 +149,7 @@ export default function CadImportModal({
                     </div>
                 )}
 
-                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EBF0F6]">
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#ECECEF]">
                     <Button type="button" variant="secondary" onClick={resetAndClose}>
                         Tutup
                     </Button>

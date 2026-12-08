@@ -60,7 +60,7 @@ function StepNode({ state }) {
     }
 
     return (
-        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-slate-100 text-slate-400" aria-label="Tahap terkunci">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#D4D4D8] bg-white text-slate-400" aria-label="Tahap terkunci">
             <IconLock className="h-3 w-3" aria-hidden="true" />
         </span>
     );
@@ -72,17 +72,17 @@ function SectionRow({ section, badge }) {
     return (
         <li className="text-xs">
             <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-gray-800 truncate">{section.label}</span>
+                <span className="font-medium text-slate-800 truncate">{section.label}</span>
                 <Badge color={badge.color} size="sm">{badge.label}</Badge>
             </div>
             <div className="mt-1 flex items-center gap-2">
-                <div className="flex-1 h-1.5 rounded-full bg-gray-100 overflow-hidden" aria-hidden="true">
+                <div className="flex-1 h-1.5 rounded-full bg-slate-100 overflow-hidden" aria-hidden="true">
                     <div
                         className={`h-full rounded-full ${section.state === 'submitted' ? 'bg-emerald-500' : 'bg-blue-500'}`}
                         style={{ width: `${pct}%` }}
                     />
                 </div>
-                <span className="text-[10px] text-gray-500 shrink-0">{section.filled}/{section.total} field</span>
+                <span className="text-[10px] text-slate-500 shrink-0">{section.filled}/{section.total} field</span>
             </div>
             {section.state !== 'none' && section.filled_at && (
                 <p className="text-[10px] text-slate-500 mt-0.5">
@@ -107,7 +107,7 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
     const nextAction = (progress.summary ?? '').replace(/^Menunggu:\s*/, '');
 
     return (
-        <div className="bg-white rounded-lg border border-slate-200 p-5">
+        <div className="bg-white rounded-lg border border-[#E4E4E7] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Status LOO</p>
                 <span className="text-xs text-slate-500">
@@ -116,7 +116,7 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
             </div>
 
             {progress.status === 'completed' ? (
-                <div className="mt-3 flex items-start gap-3 rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+                <div className="mt-3 flex items-start gap-3 rounded-lg bg-emerald-50 border border-emerald-200 p-3">
                     <svg className="w-5 h-5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -136,7 +136,7 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
                     </div>
                 </div>
             ) : progress.status === 'cancelled' ? (
-                <div className="mt-3 flex items-start gap-3 rounded-xl bg-red-50 border border-red-200 p-3">
+                <div className="mt-3 flex items-start gap-3 rounded-lg bg-red-50 border border-red-200 p-3">
                     <svg className="w-5 h-5 text-red-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
@@ -153,22 +153,22 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
                 </div>
             ) : (
                 <>
-                    <div className="mt-3 rounded-lg border border-[#D9E1EC] bg-slate-50 p-3">
+                    <div className="mt-3 border-t border-[#ECECEF] pt-3">
                         <div className="flex items-center justify-between gap-2">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Posisi saat ini</p>
                             <Badge color={statusColor} size="sm">{statusLabel}</Badge>
                         </div>
-                        <p className="mt-1 text-sm font-semibold text-[#0F1E36]">
+                        <p className="mt-1 text-sm font-semibold text-slate-900">
                             Tahap {stepNumber} dari {total}
                             {progress.phases[activeIndex]?.label ? ` · ${progress.phases[activeIndex].label}` : ''}
                         </p>
-                        <p className="mt-2 border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-700">
+                        <p className="mt-2 border-t border-[#ECECEF] pt-2 text-xs leading-relaxed text-slate-700">
                             <span className="font-semibold text-slate-900">Langkah berikutnya: </span>{nextAction}
                         </p>
                         {progress.status === 'pengukuran_ulang' && loo?.id && (
                             <Link
                                 href={`/loos/${loo.id}/fitout?step=pre_handover`}
-                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0F1E36] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36] rounded"
+                                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1B365D] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D] rounded"
                             >
                                 Buka Pengukuran Ulang →
                             </Link>
@@ -198,7 +198,7 @@ export default function LooStatusCard({ progress, loo = null, sectionBadge = DEF
                                 >
                                     {!isLast && (
                                         <span
-                                            className={`absolute left-2.5 top-6 bottom-0 w-px ${phase.state === 'done' ? 'bg-emerald-200' : 'bg-gray-200'}`}
+                                            className={`absolute left-2.5 top-6 bottom-0 w-px ${phase.state === 'done' ? 'bg-emerald-200' : 'bg-slate-200'}`}
                                             aria-hidden="true"
                                         />
                                     )}

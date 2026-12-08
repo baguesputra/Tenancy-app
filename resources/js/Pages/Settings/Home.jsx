@@ -21,8 +21,8 @@ export default function Home() {
             <Head title="Pengaturan" />
             <div className="flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mx-auto w-full max-w-3xl">
-                    <h1 className="text-xl font-semibold tracking-tight text-gray-900">Pengaturan</h1>
-                    <p className="mt-1 text-sm text-gray-500">
+                    <h1 className="text-xl font-semibold tracking-tight text-slate-900">Pengaturan</h1>
+                    <p className="mt-1 text-sm text-slate-500">
                         {first ? 'Membuka modul…' : 'Tidak ada modul yang bisa diakses dengan akun ini.'}
                     </p>
                 </div>

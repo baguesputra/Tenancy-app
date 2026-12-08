@@ -79,7 +79,7 @@ export default function TextInput({
                     transition-colors duration-150
                     ${error
                         ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
-                        : 'border-slate-300 focus:border-[#0F1E36] focus:ring-[#0F1E36]/10'
+                        : 'border-[#D4D4D8] focus:border-[#1B365D] focus:ring-[#1B365D]/10'
                     }
                     ${loading ? 'opacity-70' : ''}
                     ${className}`}
@@ -90,7 +90,7 @@ export default function TextInput({
                 <button
                     type="button"
                     onClick={handleClear}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                     aria-label="Hapus isian"
                 >
                     <IconX className="h-3.5 w-3.5" aria-hidden="true" />

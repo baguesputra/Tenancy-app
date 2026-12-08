@@ -10,9 +10,9 @@ function IconCopy(props) {
 }
 
 const SURFACE_STYLES = {
-    light: 'border-[#E2E5EA] bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36]',
+    light: 'border-[#E4E4E7] bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-[#1B365D]',
     dark: 'border-white/15 bg-white/10 text-slate-200 hover:border-white/30 hover:bg-white/15 hover:text-white',
-    subtle: 'border-transparent bg-slate-100/80 text-slate-600 hover:bg-slate-200/80 hover:text-[#0F1E36]',
+    subtle: 'border border-[#E4E4E7] bg-white text-slate-600 hover:bg-zinc-50 hover:text-[#1B365D]',
 };
 
 /**
@@ -54,7 +54,7 @@ export default function CopyButton({
             type="button"
             onClick={handleCopy}
             aria-label={ariaLabel || `${label}: ${text}`}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36] ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
                 isCopied
                     ? surface === 'dark'
                         ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'

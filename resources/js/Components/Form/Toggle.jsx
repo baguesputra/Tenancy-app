@@ -17,8 +17,8 @@ export default function Toggle({ checked = false, onChange, label, description, 
             disabled={disabled}
             onClick={() => onChange?.(!checked)}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 motion-reduce:transition-none
-                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]
-                ${checked ? 'bg-[#0F1E36]' : 'bg-gray-300'}
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]
+                ${checked ? 'bg-[#1B365D]' : 'bg-slate-300'}
                 ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
         >
             <span
@@ -34,8 +34,8 @@ export default function Toggle({ checked = false, onChange, label, description, 
     return (
         <div className={`flex items-start justify-between gap-3 ${className}`}>
             <div className="min-w-0">
-                <span id={`${inputId}-label`} className="block text-sm font-medium text-gray-900">{label}</span>
-                {description && <p className="mt-0.5 text-xs text-gray-500">{description}</p>}
+                <span id={`${inputId}-label`} className="block text-sm font-medium text-slate-900">{label}</span>
+                {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
             </div>
             {button}
         </div>

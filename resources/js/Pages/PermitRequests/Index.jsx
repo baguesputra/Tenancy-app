@@ -235,7 +235,7 @@ export default function Index({
                 <div className="overflow-hidden rounded-lg surface-card">
                     {/* Baris 1: Compact Status Metric Bar */}
                     <section
-                        className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2] border-b border-[#E4EAF2] bg-white"
+                        className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF] border-b border-[#ECECEF] bg-white"
                         aria-label="Ringkasan pengajuan"
                     >
                         {kpiTiles.map((tile) => (
@@ -248,8 +248,8 @@ export default function Index({
                                     tile.active
                                         ? tile.alert
                                             ? 'bg-rose-50/40'
-                                            : 'bg-[#F7FAFE]'
-                                        : 'bg-white hover:bg-[#FAFBFD]'
+                                            : 'bg-[#FAFAFA]'
+                                        : 'bg-white hover:bg-zinc-50'
                                 }`}
                             >
                                 {tile.active && (
@@ -267,10 +267,10 @@ export default function Index({
                     </section>
 
                     {/* Baris 2: Category Tabs + Search/Filter Toolbar menyatu */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 space-y-3">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3 space-y-3">
                         {!locked && (
                             <nav className="-mx-1 overflow-x-auto overscroll-x-contain" aria-label="Kategori surat izin">
-                                <div className="flex min-w-max snap-x snap-mandatory items-center gap-1 border-b border-[#E4EAF2] px-1">
+                                <div className="flex min-w-max snap-x snap-mandatory items-center gap-1 border-b border-[#ECECEF] px-1">
                                     {categoryFilters.map((category) => {
                                         const active = activeCategory === category.key
                                             || (category.key === 'kerja' && (activeCategory === 'tenant' || activeCategory === 'vendor'));
@@ -379,7 +379,7 @@ export default function Index({
                                             updateFilter('activity_type', '');
                                             setAdvancedOpen(false);
                                         }}
-                                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-slate-700 transition-colors hover:bg-zinc-50 hover:border-[#A1A1AA] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <span>Aktivitas: {activeActivityLabel ?? filters.activity_type}</span>
                                         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -563,7 +563,7 @@ export default function Index({
                 </div>
 
                     {/* Mobile & Tablet List */}
-                    <div className="divide-y divide-[#EBF0F6] lg:hidden">
+                    <div className="divide-y divide-[#ECECEF] lg:hidden">
                         {rows.map(({ permit: p, category: cat, CategoryIcon: CatIcon, activities }) => {
                             const mobileSchedule = p.work_start_date
                                 ? formatDateRangeShort(p.work_start_date, p.work_end_date)
@@ -638,7 +638,7 @@ export default function Index({
                                 />
                             </div>
                         )}
-                        <div className="border-t border-[#E4EAF2] bg-white">
+                        <div className="border-t border-[#ECECEF] bg-white">
                             <Pagination meta={permits} links={permits.links} />
                         </div>
                     </div>

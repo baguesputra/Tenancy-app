@@ -152,7 +152,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                         </FormField>
                                     </div>
 
-                                    <div className="mt-5 rounded-xl border border-[#DCE4F0] bg-[#F5F8FD]/60 p-4">
+                                    <div className="mt-5 rounded-lg border border-[#E4E4E7] bg-white p-4">
                                         <Checkbox
                                             label="Tenant sudah ada di master"
                                             checked={hasExistingTenant}
@@ -241,7 +241,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                     {rows.length === 0 ? (
                                         <label
                                             htmlFor="loo-attach-empty"
-                                            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[#F5F8FD] p-8 text-center transition-colors hover:border-[#1B365D] hover:bg-slate-100"
+                                            className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#D4D4D8] bg-white p-8 text-center transition-colors hover:border-[#A1A1AA] hover:bg-[#FAFAFA]"
                                         >
                                             <input
                                                 id="loo-attach-empty"
@@ -254,7 +254,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                     setRows([{ uid: nextUid(), id: null, name: null, label: null, size: null, type: 'image', url: null, description: '', file: f, removed: false }]);
                                                 }}
                                             />
-                                            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-400">
+                                            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#ECECEF] bg-white text-slate-400">
                                                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
                                                 </svg>
@@ -271,7 +271,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                                                 return (
                                                     <div
                                                         key={row.uid}
-                                                        className={`rounded-xl border p-3 transition-colors ${row.removed ? 'border-red-200 bg-red-50/50' : 'border-[#DCE4F0] bg-white'}`}
+                                                        className={`rounded-lg border p-3 transition-colors ${row.removed ? 'border-red-200 bg-red-50/50' : 'border-[#E4E4E7] bg-white'}`}
                                                     >
                                                         {row.removed ? (
                                                             <div className="flex items-center justify-between gap-2">
@@ -372,7 +372,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
                             </div>
 
                             {/* Aksi: sticky di layar kecil agar selalu terjangkau */}
-                            <div className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-[#DCE4F0] bg-slate-50/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
+                            <div className="sticky bottom-0 z-10 -mx-4 mt-2 border-t border-[#E4E4E7] bg-white/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none">
                                 <div className="flex justify-end gap-2">
                                     <Link href={isEdit ? `/loos/${loo.id}` : '/loos'}>
                                         <Button variant="secondary" type="button">Batal</Button>
@@ -403,7 +403,7 @@ export default function Create({ loo = null, branches, tenants, attachments = []
 
 function FileBadge({ type = 'image' }) {
     return (
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1B365D]/5 text-[#1B365D]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-slate-500">
             {type === 'pdf' ? (
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
@@ -420,7 +420,7 @@ function FileBadge({ type = 'image' }) {
 function MapRow({ label, state, detail }) {
     const tone = state === 'done'
         ? 'bg-emerald-100 text-emerald-600'
-        : state === 'optional' ? 'bg-slate-100 text-slate-400' : 'bg-amber-100 text-amber-600';
+        : state === 'optional' ? 'border border-[#E4E4E7] bg-white text-slate-400' : 'bg-amber-100 text-amber-600';
 
     return (
         <li className="flex items-start gap-2.5">
@@ -444,14 +444,14 @@ function MapRow({ label, state, detail }) {
 function FormMap({ infoDone, hasCover, hasIsi, attachCount, isEdit }) {
     return (
         <aside className="lg:sticky lg:top-[72px]" aria-label="Peta form">
-            <div className="rounded-xl surface-card p-5">
+            <div className="rounded-lg surface-card p-5">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Peta Form</p>
                 <ul className="space-y-3.5">
                     <MapRow label="Informasi & Tenant" state={infoDone ? 'done' : 'pending'} detail={infoDone ? 'Lengkap' : 'Pilih cabang & tenant'} />
                     <MapRow label="File LOO Utama" state={hasCover && hasIsi ? 'done' : 'pending'} detail={`Cover ${hasCover ? '✓' : '—'} · Isi ${hasIsi ? '✓' : '—'}`} />
                     <MapRow label="Dokumen Pendukung" state={attachCount > 0 ? 'done' : 'optional'} detail={attachCount > 0 ? `${attachCount} dokumen` : 'Opsional'} />
                 </ul>
-                <div className="mt-4 border-t border-[#DCE4F0] pt-3">
+                <div className="mt-4 border-t border-[#ECECEF] pt-3">
                     <p className="text-[11px] leading-relaxed text-slate-500">
                         File LOO Utama boleh ditambahkan menyusul bila belum tersedia. {isEdit ? 'Perubahan header tidak mengubah tahap LOO.' : 'LOO tersimpan sebagai draft dan menunggu pengisian divisi.'}
                     </p>

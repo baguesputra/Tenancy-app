@@ -139,7 +139,7 @@ export default function CapaFindingsPanel({
                                     {showTenant && f.tenant_name && (
                                         <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
                                             {f.tenant_id ? (
-                                                <Link href={`/tenant-profiles/${f.tenant_id}/detail?tab=capa`} className="font-semibold text-[#0F1E36] hover:underline">
+                                                <Link href={`/tenant-profiles/${f.tenant_id}/detail?tab=capa`} className="font-semibold text-[#1B365D] hover:underline">
                                                     {f.tenant_name}
                                                 </Link>
                                             ) : (
@@ -172,7 +172,7 @@ export default function CapaFindingsPanel({
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50/80 border border-slate-100 rounded-xl p-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white border border-[#E4E4E7] rounded-lg p-3">
                                 <div>
                                     <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 block">
                                         Tenggat &amp; Instruksi Perbaikan
@@ -197,7 +197,7 @@ export default function CapaFindingsPanel({
                                                 <button
                                                     type="button"
                                                     onClick={() => setPhotoPreview(f.resolution_photo_url)}
-                                                    className="shrink-0 rounded-lg overflow-hidden border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                    className="shrink-0 rounded-lg overflow-hidden border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                 >
                                                     <img
                                                         src={f.resolution_photo_url}
@@ -248,7 +248,7 @@ export default function CapaFindingsPanel({
                                         <button
                                             type="button"
                                             onClick={() => openResolve(f)}
-                                            className="px-3 py-1.5 text-xs font-semibold text-[#0F1E36] bg-[#0F1E36]/5 hover:bg-[#0F1E36]/10 border border-[#0F1E36]/15 rounded-lg transition"
+                                            className="px-3 py-1.5 text-xs font-semibold text-[#1B365D] bg-[#1B365D]/5 hover:bg-[#1B365D]/10 border border-[#1B365D]/15 rounded-lg transition"
                                         >
                                             {f.resolved_at ? 'Perbarui Bukti Perbaikan' : 'Catat Bukti Perbaikan'}
                                         </button>
@@ -401,7 +401,7 @@ export default function CapaFindingsPanel({
 
             <Modal open={Boolean(photoPreview)} onClose={() => setPhotoPreview(null)} title="Bukti Perbaikan" maxWidth="max-w-lg">
                 {photoPreview && (
-                    <img src={photoPreview} alt="Bukti perbaikan CAPA" className="w-full rounded-xl border border-slate-200" />
+                    <img src={photoPreview} alt="Bukti perbaikan CAPA" className="w-full rounded-lg border border-slate-200" />
                 )}
             </Modal>
         </>

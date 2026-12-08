@@ -25,7 +25,7 @@ const STATUS_LABELS = {
 
 function ChecklistState({ state }) {
     if (!state?.unlocked) {
-        return <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-400">Terkunci</span>;
+        return <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-400">Terkunci</span>;
     }
     if (state.is_submitted) {
         return <Badge color="green" size="sm" dot>Disubmit</Badge>;
@@ -145,7 +145,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                     <div
                         role="group"
                         aria-label="Ringkasan checklist operasional"
-                        className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+                        className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3"
                     >
                         {kpis.map((k) => {
                             if (k.filterable === false) {
@@ -179,7 +179,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                     </div>
 
                     {/* Baris 2: Integrated Filter Bar */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3">
                         <form onSubmit={handleSearchSubmit} className="flex flex-col lg:flex-row gap-2">
                             <div className="flex-1 min-w-0">
                                 <TextInput
@@ -293,7 +293,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                 </div>
 
                     {/* Mobile List */}
-                    <div className="divide-y divide-[#EBF0F6] sm:hidden">
+                    <div className="divide-y divide-[#ECECEF] sm:hidden">
                         {rows.map((row) => (
                             <Link
                                 key={row.id}
@@ -312,7 +312,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                                         {STATUS_LABELS[row.status] ?? row.status}
                                     </Badge>
                                 </div>
-                                <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-[#EBF0F6] pt-2.5 text-[11px]">
+                                <div className="mt-2.5 grid grid-cols-3 gap-1.5 border-t border-[#ECECEF] pt-2.5 text-[11px]">
                                     <div>
                                         <span className="block text-[10px] font-semibold uppercase tracking-wide text-slate-400">1. Ukur</span>
                                         <div className="mt-1"><ChecklistState state={row.pre_handover} /></div>
@@ -334,7 +334,7 @@ export default function Index({ loos, summary = {}, branches = [], filters = {} 
                             </div>
                         )}
                         {loos.last_page > 1 && (
-                            <div className="border-t border-[#E4EAF2] bg-white">
+                            <div className="border-t border-[#ECECEF] bg-white">
                                 <Pagination meta={loos} links={loos.links} />
                             </div>
                         )}

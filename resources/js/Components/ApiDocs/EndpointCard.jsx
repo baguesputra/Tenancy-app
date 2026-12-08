@@ -24,7 +24,7 @@ function HighlightedPath({ path }) {
     const segments = path.split(/(\{[^}]+\})/g);
 
     return (
-        <code className="min-w-0 break-all font-mono text-[13px] font-semibold text-[#0F1E36]">
+        <code className="min-w-0 break-all font-mono text-[13px] font-semibold text-slate-900">
             {segments.map((segment, index) => (
                 segment.startsWith('{') && segment.endsWith('}') ? (
                     <span
@@ -86,7 +86,7 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
     const fullPath = resolveEndpointPath(endpoint);
     const fullUrl = `${origin || ''}${fullPath}`;
     const panelId = `panel-${endpoint.id}`;
-    const methodTone = METHOD_STYLES[endpoint.method] || 'bg-slate-100 text-slate-700 border-slate-200';
+    const methodTone = METHOD_STYLES[endpoint.method] || 'bg-white text-slate-700 border-[#E4E4E7]';
     const curlSnippet = buildCurlSnippet(endpoint, origin);
 
     const requestTabs = endpoint.body
@@ -103,13 +103,13 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
 
     return (
         <article id={`ep-${endpoint.id}`} className="scroll-mt-24 transition-colors">
-            <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5 ${isOpen ? 'bg-slate-50/80' : 'hover:bg-slate-50/70'}`}>
+            <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:px-5 ${isOpen ? 'bg-white' : 'hover:bg-zinc-50'}`}>
                 <button
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => onToggle(endpoint.id)}
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                 >
                     <span className={`inline-flex w-[66px] shrink-0 items-center justify-center rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold tracking-wide ${methodTone}`}>
                         {endpoint.method}
@@ -125,11 +125,11 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
 
                 <div className="ml-auto flex shrink-0 items-center gap-2">
                     {endpoint.permission ? (
-                        <span className="hidden rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 md:inline-flex">
+                        <span className="hidden rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 md:inline-flex">
                             {endpoint.permission}
                         </span>
                     ) : (
-                        <span className="hidden rounded-md border border-[#E2E5EA] bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">
+                        <span className="hidden rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">
                             {endpoint.auth}
                         </span>
                     )}
@@ -148,10 +148,10 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
                         aria-controls={panelId}
                         aria-label={isOpen ? `Tutup detail ${endpoint.path}` : `Buka detail ${endpoint.path}`}
                         onClick={() => onToggle(endpoint.id)}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                     >
                         <IconChevronDown
-                            className={`h-4 w-4 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#0F1E36]' : ''}`}
+                            className={`h-4 w-4 transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#1B365D]' : ''}`}
                             aria-hidden="true"
                         />
                     </button>
@@ -159,10 +159,10 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
             </div>
 
             {isOpen && (
-                <div id={panelId} className="space-y-5 border-t border-[#E2E5EA] bg-slate-50/60 px-4 py-5 sm:px-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E2E5EA] bg-white px-3.5 py-2.5">
+                <div id={panelId} className="space-y-5 border-t border-[#ECECEF] bg-white px-4 py-5 sm:px-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                            <span className="inline-flex items-center gap-1 rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
                                 {endpoint.auth !== 'Publik' && <IconLock className="h-3 w-3 text-slate-500" aria-hidden="true" />}
                                 {endpoint.auth}
                             </span>
@@ -172,7 +172,7 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
                                 </span>
                             )}
                             {endpoint.contentType && (
-                                <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+                                <span className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600">
                                     {endpoint.contentType}
                                 </span>
                             )}
@@ -205,10 +205,10 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
                             <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                                 Parameter &amp; Field Masukan
                             </h4>
-                            <div className="overflow-x-auto rounded-lg border border-[#E2E5EA] bg-white">
+                            <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] bg-white">
                                 <table className="w-full min-w-[520px] border-collapse text-left text-xs">
                                     <thead>
-                                        <tr className="border-b border-[#E2E5EA] bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                        <tr className="border-b-[1.5px] border-[#D4D4D8] bg-white text-[11px] font-semibold uppercase tracking-wider text-slate-600">
                                             <th className="px-3.5 py-2">Field</th>
                                             <th className="px-3.5 py-2">Lokasi / Tipe</th>
                                             <th className="px-3.5 py-2">Status</th>
@@ -218,11 +218,11 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
                                     <tbody className="divide-y divide-slate-100">
                                         {endpoint.params.map((param) => (
                                             <tr key={param.name} className="align-top">
-                                                <td className="px-3.5 py-2.5 font-mono font-semibold text-[#0F1E36]">
+                                                <td className="px-3.5 py-2.5 font-mono font-semibold text-slate-900">
                                                     {param.name}
                                                 </td>
                                                 <td className="px-3.5 py-2.5 whitespace-nowrap">
-                                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+                                                    <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
                                                         {IN_LABELS[param.in] || param.in}
                                                     </span>
                                                     <span className="ml-1.5 font-mono text-[11px] text-slate-500">
@@ -235,7 +235,7 @@ export default function EndpointCard({ endpoint, isOpen, onToggle, origin }) {
                                                             Wajib
                                                         </span>
                                                     ) : (
-                                                        <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+                                                        <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                                                             Opsional
                                                         </span>
                                                     )}

@@ -25,13 +25,13 @@ export default function DataTable({
     const content = (
         <>
             {summary && (
-                <div className="border-b border-[#E4EAF2] bg-white">
+                <div className="border-b border-[#ECECEF] bg-white">
                     {summary}
                 </div>
             )}
 
             {toolbar && (
-                <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                <div className="border-b border-[#ECECEF] bg-white px-4 py-3">
                     {toolbar}
                 </div>
             )}
@@ -47,14 +47,14 @@ export default function DataTable({
                         </colgroup>
                     )}
                     <thead>
-                        <tr className={`border-b-[1.5px] border-[#CBD7E6] bg-white ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
+                        <tr className={`border-b-[1.5px] border-[#D4D4D8] bg-white ${stickyHeader ? 'sticky top-0 z-10' : ''}`}>
                             {columns.map((col) => {
                                 const alignClass = col.align ? (alignClassMap[col.align] ?? 'text-left') : 'text-left';
                                 return (
                                     <th
                                         key={col.key}
                                         scope="col"
-                                        className={`whitespace-nowrap ${thPadding} ${alignClass} text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80 ${col.className ?? ''}`}
+                                        className={`whitespace-nowrap ${thPadding} ${alignClass} text-[11.5px] font-semibold tracking-[0.01em] text-slate-600 ${col.className ?? ''}`}
                                     >
                                         {col.label}
                                     </th>
@@ -62,7 +62,7 @@ export default function DataTable({
                             })}
                         </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#EBF0F6] bg-white">
+                    <tbody className="divide-y divide-[#ECECEF] bg-white">
                         {children}
                     </tbody>
                 </table>
@@ -71,7 +71,7 @@ export default function DataTable({
             {empty}
 
             {footer && (
-                <div className="border-t border-[#E4EAF2] bg-white">
+                <div className="border-t border-[#ECECEF] bg-white">
                     {footer}
                 </div>
             )}

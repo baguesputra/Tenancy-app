@@ -40,7 +40,7 @@ export default function DayInspector({
             className={
                 embedded
                     ? "flex h-full flex-col bg-white"
-                    : "mt-3 rounded-xl surface-card"
+                    : "mt-3 rounded-lg surface-card"
             }
             aria-live="polite"
         >
@@ -51,7 +51,7 @@ export default function DayInspector({
                         <p className="text-sm font-semibold capitalize text-slate-900 truncate">
                             {weekday}, {fullDate(dateKey)}
                         </p>
-                        <span className="rounded-full bg-[#EEF3FA] px-2 py-0.5 text-[10px] font-semibold text-[#1B365D] shrink-0">
+                        <span className="rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 shrink-0">
                             {relDay(dateKey)}
                         </span>
                     </div>
@@ -123,7 +123,7 @@ export default function DayInspector({
                     {canCreatePermit && (
                         <Link
                             href={`/permit-requests/create?date=${dateKey}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DCE4F0] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-[#F2F6FC] hover:border-[#1B365D]/35 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-zinc-50 hover:border-[#A1A1AA] transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Ajukan Izin · {shortDate(dateKey)}</span>
@@ -132,7 +132,7 @@ export default function DayInspector({
                     {canManageSidak && (
                         <Link
                             href="/inspection-sessions/create"
-                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#DCE4F0] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-[#F2F6FC] hover:border-[#1B365D]/35 transition-colors"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-medium text-[#1B365D] hover:bg-zinc-50 hover:border-[#A1A1AA] transition-colors"
                         >
                             <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Sesi Sidak</span>
@@ -162,7 +162,7 @@ export function InspectorRow({ event: e, dateKey }) {
                 }`}
             >
                 <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white ${
                         e.urgent ? "border-rose-200 bg-rose-50" : ""
                     }`}
                     aria-hidden="true"
@@ -193,7 +193,7 @@ export function InspectorRow({ event: e, dateKey }) {
                                 {statusLabel(e.status)}
                             </span>
                         ) : e.status ? (
-                            <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                            <span className="shrink-0 rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 text-[10px] font-medium text-slate-600">
                                 {statusLabel(e.status)}
                             </span>
                         ) : null}
@@ -209,7 +209,7 @@ export function InspectorRow({ event: e, dateKey }) {
                             <span className="font-mono text-slate-400">· {e.doc_number}</span>
                         )}
                         {span && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                            <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                                 {span}
                             </span>
                         )}

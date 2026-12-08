@@ -37,10 +37,10 @@ export default function ApiSidebar({ groups, activeSection, onSelectGroup, onSel
                                     <a
                                         href={`#${item.id}`}
                                         aria-current={isActive ? 'location' : undefined}
-                                        className={`block rounded-lg px-2.5 py-1.5 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                        className={`block rounded-lg px-2.5 py-1.5 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                             isActive
-                                                ? 'bg-white font-semibold text-[#0F1E36] shadow-2xs ring-1 ring-[#E2E5EA]'
-                                                : 'font-medium text-slate-600 hover:bg-white/70 hover:text-[#0F1E36]'
+                                                ? 'bg-white font-semibold text-[#1B365D] shadow-2xs ring-1 ring-[#E4E4E7]'
+                                                : 'font-medium text-slate-600 hover:bg-white/70 hover:text-[#1B365D]'
                                         }`}
                                     >
                                         {item.label}
@@ -69,25 +69,25 @@ export default function ApiSidebar({ groups, activeSection, onSelectGroup, onSel
                                             }
                                         }}
                                         aria-current={isActive ? 'location' : undefined}
-                                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                        className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                             isActive
-                                                ? 'bg-white font-semibold text-[#0F1E36] shadow-2xs ring-1 ring-[#E2E5EA]'
-                                                : 'font-semibold text-slate-700 hover:bg-white/70 hover:text-[#0F1E36]'
+                                                ? 'bg-white font-semibold text-[#1B365D] shadow-2xs ring-1 ring-[#E4E4E7]'
+                                                : 'font-semibold text-slate-700 hover:bg-white/70 hover:text-[#1B365D]'
                                         }`}
                                     >
                                         <span className="truncate">{group.title}</span>
-                                        <span className="ml-2 rounded-full bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-slate-600">
+                                        <span className="ml-2 rounded-full border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-slate-600">
                                             {group.endpoints.length}
                                         </span>
                                     </a>
 
-                                    <ul className="mt-1 space-y-0.5 border-l border-[#E2E5EA] pl-2.5 ml-2.5">
+                                    <ul className="mt-1 space-y-0.5 border-l border-[#E4E4E7] pl-2.5 ml-2.5">
                                         {group.endpoints.map((ep) => (
                                             <li key={ep.id}>
                                                 <button
                                                     type="button"
                                                     onClick={() => onSelectEndpoint(ep.id)}
-                                                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs text-slate-600 transition-colors hover:bg-white hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                    className="flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs text-slate-600 transition-colors hover:bg-white hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                 >
                                                     <span className={`w-8 shrink-0 font-mono text-[10px] font-bold ${MINI_METHOD_TONE[ep.method]}`}>
                                                         {SHORT_METHOD[ep.method] || ep.method}

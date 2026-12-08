@@ -86,13 +86,13 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
 
     return (
         <div
-            className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
+            className={`flex items-center overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                 error
                     ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                    : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
-            } ${disabled ? 'bg-slate-50 opacity-75' : ''}`}
+                    : 'border-[#D4D4D8] focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
+            } ${disabled ? 'opacity-65' : ''}`}
         >
-            <span className="inline-flex items-center border-r border-slate-200 bg-slate-50 px-2.5 text-[11px] font-semibold text-slate-500 select-none">
+            <span className="pl-3 pr-1 text-xs font-medium text-slate-400 select-none">
                 Rp
             </span>
             <input
@@ -106,7 +106,7 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
                     const digits = e.target.value.replace(/\D/g, '');
                     onChange(digits === '' ? '' : String(parseInt(digits, 10)));
                 }}
-                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent pl-1 pr-3 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
             />
         </div>
     );
@@ -115,11 +115,11 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
 function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, disabled = false, placeholder = '0', ariaLabel }) {
     return (
         <div
-            className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
+            className={`flex items-center overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                 error
                     ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                    : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
-            } ${disabled ? 'bg-slate-50 opacity-75' : ''}`}
+                    : 'border-[#D4D4D8] focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
+            } ${disabled ? 'opacity-65' : ''}`}
         >
             <input
                 type="number"
@@ -130,10 +130,10 @@ function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, d
                 disabled={disabled}
                 placeholder={placeholder}
                 onChange={(e) => onChange(e.target.value)}
-                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent pl-3 pr-1.5 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
             />
             {suffix && (
-                <span className="inline-flex items-center border-l border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-500 select-none">
+                <span className="pr-3 pl-1 text-xs font-medium text-slate-400 select-none">
                     {suffix}
                 </span>
             )}
@@ -190,7 +190,7 @@ function AccountingBaDocuments({ looId, priceAdjustment, onPreview, compactLabel
                 {docs.map((doc) => (
                     <div
                         key={doc.key}
-                        className="flex items-center justify-between gap-2.5 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-2"
+                        className="flex items-center justify-between gap-2.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-2"
                     >
                         <div className="min-w-0">
                             <p className="text-xs font-semibold text-slate-800 truncate">{doc.title}</p>
@@ -217,7 +217,7 @@ function AccountingBaDocuments({ looId, priceAdjustment, onPreview, compactLabel
                                 download
                                 title={`Download ${doc.title} (PDF)`}
                                 aria-label={`Download ${doc.title} (PDF)`}
-                                className="inline-flex items-center justify-center rounded-md border border-[#D8E1EC] bg-white p-1.5 text-slate-600 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="inline-flex items-center justify-center rounded-md border border-[#E4E4E7] bg-white p-1.5 text-slate-600 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                             </a>
@@ -442,7 +442,7 @@ export default function LooAccountingForm({
         : null;
 
     const topSummaryStrip = (
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#D8E1EC] bg-[#D8E1EC]">
+        <dl className="grid grid-cols-2 sm:grid-cols-4 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF]">
             <div className="bg-white px-3.5 py-2.5">
                 <dt className="text-[11px] font-medium text-slate-500">Total Luas</dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
@@ -456,7 +456,7 @@ export default function LooAccountingForm({
             </div>
             <div className="bg-white px-3.5 py-2.5">
                 <dt className="text-[11px] font-medium text-slate-500">Total Tagihan / Bln</dt>
-                <dd className="mt-0.5 font-mono text-sm font-semibold text-[#1B365D] tabular-nums">
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
                     {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
                 </dd>
                 {hasOutdoor && hasOutdoorMonthly && (
@@ -681,8 +681,8 @@ export default function LooAccountingForm({
                     </div>
 
                     <div className="p-4 space-y-4">
-                        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-[#D8E1EC] bg-[#D8E1EC]">
-                            <div className="bg-[#F7F9FC] px-3 py-2.5">
+                        <dl className="grid grid-cols-3 overflow-hidden rounded-lg border border-[#E4E4E7] bg-white divide-x divide-[#ECECEF]">
+                            <div className="bg-white px-3 py-2.5">
                                 <dt className="text-[11px] font-medium text-slate-500">Luas Awal</dt>
                                 <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-700 tabular-nums">
                                     {priceAdjustment.initial_area !== null ? `${priceAdjustment.initial_area} m²` : '—'}
@@ -690,7 +690,7 @@ export default function LooAccountingForm({
                             </div>
                             <div className="bg-white px-3 py-2.5">
                                 <dt className="text-[11px] font-medium text-slate-500">Hasil Ukur Ulang</dt>
-                                <dd className="mt-0.5 font-mono text-sm font-semibold text-[#1B365D] tabular-nums">
+                                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
                                     {priceAdjustment.measured_area !== null ? `${priceAdjustment.measured_area} m²` : '—'}
                                 </dd>
                             </div>
@@ -735,10 +735,10 @@ export default function LooAccountingForm({
                                     </button>
                                 )}
                             </div>
-                            <div className="overflow-x-auto rounded-lg border border-[#D8E1EC]">
+                            <div className="overflow-x-auto rounded-lg border border-[#E4E4E7]">
                                 <table className="w-full text-xs">
                                     <thead>
-                                        <tr className="border-b border-[#CBD7E6] bg-white text-left text-[11px] font-semibold text-slate-500">
+                                        <tr className="border-b border-[#D4D4D8] bg-white text-left text-[11px] font-semibold text-slate-500">
                                             <th className="px-3 py-2">Komponen</th>
                                             <th className="px-3 py-2 text-right">Awal</th>
                                             <th className="px-3 py-2 text-right">Baru</th>
@@ -756,12 +756,12 @@ export default function LooAccountingForm({
                                         ))}
                                     </tbody>
                                     <tfoot>
-                                        <tr className="border-t border-[#CBD7E6] bg-[#F7F9FC] font-semibold">
+                                        <tr className="border-t-[1.5px] border-[#D4D4D8] bg-white font-semibold">
                                             <td className="px-3 py-2 text-slate-900">Total / Bln</td>
                                             <td className="px-3 py-2 text-right font-mono text-slate-600 tabular-nums">
                                                 {formatRp(beforeTotalMonthly)}
                                             </td>
-                                            <td className="px-3 py-2 text-right font-mono text-[#1B365D] tabular-nums">
+                                            <td className="px-3 py-2 text-right font-mono text-slate-900 tabular-nums">
                                                 {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
                                             </td>
                                             <td className={`px-3 py-2 text-right font-mono tabular-nums ${diffToneClass(beforeTotalMonthly, hasAnyMonthlyComponent ? totalMonthlyBill : null)}`}>
@@ -844,9 +844,9 @@ export default function LooAccountingForm({
             {/* Mode Read-Only (Opsi 3A — Lembar Financial Ledger Bersih) */}
             {readOnly ? (
                 <div className="space-y-4">
-                    <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
-                        <div className="border-b border-[#E4EAF2] bg-[#F7F9FC] px-4 py-2.5 flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                    <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                        <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Rincian Luas &amp; Biaya Bulanan
                             </p>
                             {hasOutdoor && (
@@ -856,7 +856,7 @@ export default function LooAccountingForm({
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                                 <thead>
-                                    <tr className="border-b border-[#E4EAF2] bg-white text-left text-[11px] font-semibold text-slate-500">
+                                    <tr className="border-b border-[#ECECEF] bg-white text-left text-[11px] font-semibold text-slate-500">
                                         <th className="px-4 py-2">Komponen</th>
                                         <th className="px-4 py-2 text-right">Indoor</th>
                                         {hasOutdoor && <th className="px-4 py-2 text-right">Outdoor</th>}
@@ -878,13 +878,13 @@ export default function LooAccountingForm({
                                     ))}
                                 </tbody>
                                 <tfoot>
-                                    <tr className="border-t border-[#CBD7E6] bg-[#F7F9FC] font-semibold">
+                                    <tr className="border-t-[1.5px] border-[#D4D4D8] bg-white font-semibold">
                                         <td className="px-4 py-2.5 text-slate-900">Subtotal / Bulan</td>
-                                        <td className="px-4 py-2.5 text-right font-mono text-[#1B365D] tabular-nums">
+                                        <td className="px-4 py-2.5 text-right font-mono text-slate-900 tabular-nums">
                                             {hasIndoorMonthly ? formatRp(indoorMonthlySubtotal) : '—'}
                                         </td>
                                         {hasOutdoor && (
-                                            <td className="px-4 py-2.5 text-right font-mono text-[#1B365D] tabular-nums">
+                                            <td className="px-4 py-2.5 text-right font-mono text-slate-900 tabular-nums">
                                                 {hasOutdoorMonthly ? formatRp(outdoorMonthlySubtotal) : '—'}
                                             </td>
                                         )}
@@ -894,8 +894,8 @@ export default function LooAccountingForm({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                    <div className="border-t border-[#ECECEF] pt-4 grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x sm:divide-[#ECECEF]">
+                        <div className="sm:pr-5 space-y-2.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Jaminan, DP Fitout &amp; Ketentuan
                             </p>
@@ -927,7 +927,7 @@ export default function LooAccountingForm({
                             </dl>
                         </div>
 
-                        <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                        <div className="sm:pl-5 space-y-2.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Periode Kontrak &amp; Catatan
                             </p>
@@ -968,14 +968,14 @@ export default function LooAccountingForm({
                                 <button
                                     type="button"
                                     onClick={() => toggleOutdoor(true)}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] hover:bg-[#F7F9FC] hover:border-[#9FB3CC] transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-zinc-50 hover:border-[#A1A1AA] hover:text-slate-900 transition-colors"
                                 >
                                     <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Area Outdoor</span>
                                 </button>
                             ) : (
                                 <div className="flex items-center gap-2">
-                                    <span className="inline-flex items-center rounded bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                    <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
                                         Indoor + Outdoor
                                     </span>
                                     <button
@@ -989,9 +989,9 @@ export default function LooAccountingForm({
                             )}
                         </div>
 
-                        <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
+                        <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                             {/* Header Kolom Matriks (Desktop) */}
-                            <div className={`hidden sm:grid ${matrixRowCols} gap-3 border-b border-[#CBD7E6] bg-[#F7F9FC] px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
+                            <div className={`hidden sm:grid ${matrixRowCols} gap-3 border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
                                 <div>Komponen</div>
                                 <div className="text-right pr-1">Indoor</div>
                                 {hasOutdoor && <div className="text-right pr-1">Outdoor (Opsional)</div>}
@@ -1043,14 +1043,14 @@ export default function LooAccountingForm({
                             </div>
 
                             {/* Footer Subtotal / Bulan */}
-                            <div className={`grid ${matrixRowCols} gap-2 sm:gap-3 items-center border-t border-[#CBD7E6] bg-[#F7F9FC] px-3.5 sm:px-4 py-2.5 text-xs`}>
+                            <div className={`grid ${matrixRowCols} gap-2 sm:gap-3 items-center border-t-[1.5px] border-[#D4D4D8] bg-white px-3.5 sm:px-4 py-2.5 text-xs`}>
                                 <div className="font-semibold text-slate-800">Subtotal / Bulan</div>
-                                <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-[#1B365D] tabular-nums">
+                                <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-slate-900 tabular-nums">
                                     {hasOutdoor && <span className="sm:hidden text-[11px] font-sans font-normal text-slate-500">Indoor</span>}
                                     <span>{hasIndoorMonthly ? formatRp(indoorMonthlySubtotal) : '—'}</span>
                                 </div>
                                 {hasOutdoor && (
-                                    <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-[#1B365D] tabular-nums">
+                                    <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-slate-900 tabular-nums">
                                         <span className="sm:hidden text-[11px] font-sans font-normal text-slate-500">Outdoor</span>
                                         <span>{hasOutdoorMonthly ? formatRp(outdoorMonthlySubtotal) : '—'}</span>
                                     </div>
@@ -1060,7 +1060,7 @@ export default function LooAccountingForm({
                     </div>
 
                     {/* Blok 2: Jaminan, DP Fitout & Revenue Sharing (Grid 2-Kolom Simetris) */}
-                    <div className="border-t border-[#E4EAF2] pt-4 space-y-3">
+                    <div className="border-t border-[#ECECEF] pt-4 space-y-3">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Jaminan &amp; DP Fitout
@@ -1088,7 +1088,7 @@ export default function LooAccountingForm({
                                 <span className="block text-xs font-medium text-slate-700 mb-1">
                                     Estimasi Nilai Deposit
                                 </span>
-                                <div className="flex items-center justify-between rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-2 text-sm">
+                                <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-sm">
                                     <span className="text-[11px] text-slate-500">
                                         {depositMonths ? `${depositMonths} × Sewa/bln` : 'Otomatis'}
                                     </span>
@@ -1122,11 +1122,11 @@ export default function LooAccountingForm({
                         </div>
 
                         {showRevenueSharing && (
-                            <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC]/60 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="border-t border-[#ECECEF] pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <span className="text-xs font-semibold text-slate-800">Revenue Sharing</span>
-                                        <span className="inline-flex items-center rounded bg-white border border-[#D8E1EC] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                        <span className="inline-flex items-center rounded bg-white border border-[#E4E4E7] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                                             {isAnchorCategory ? `Opsional · ${tenantCategoryName}` : 'Opsional · Anchor'}
                                         </span>
                                     </div>
@@ -1157,13 +1157,13 @@ export default function LooAccountingForm({
                     </div>
 
                     {/* Blok 3: Periode Kontrak & Catatan */}
-                    <div className="border-t border-[#E4EAF2] pt-4 space-y-2.5">
+                    <div className="border-t border-[#ECECEF] pt-4 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Periode Kontrak &amp; Catatan
                             </p>
                             {periodText !== '—' && (
-                                <span className="text-[11px] font-mono font-semibold text-[#1B365D] tabular-nums">
+                                <span className="text-[11px] font-mono font-semibold text-slate-700 tabular-nums">
                                     Durasi {periodText}
                                 </span>
                             )}
@@ -1199,7 +1199,7 @@ export default function LooAccountingForm({
             {/* Footer Aksi Tunggal */}
             {!readOnly && (
                 isPriceAdjustmentMode ? (
-                    <div className="border-t border-[#D8E1EC] pt-4 space-y-3">
+                    <div className="border-t border-[#E4E4E7] pt-4 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                             <label htmlFor="price-adjustment-notes" className="text-xs font-medium text-slate-600 shrink-0">
                                 Catatan konfirmasi
@@ -1233,7 +1233,7 @@ export default function LooAccountingForm({
                         </div>
                     </div>
                 ) : (
-                    <div className="border-t border-[#D8E1EC] pt-4 flex flex-wrap gap-2">
+                    <div className="border-t border-[#E4E4E7] pt-4 flex flex-wrap gap-2">
                         <Button type="button" onClick={() => onSubmit({ data, files: {} }, false)} loading={submitting}>
                             Simpan Draft
                         </Button>

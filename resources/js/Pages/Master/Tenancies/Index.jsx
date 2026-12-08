@@ -213,7 +213,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
 
                 <div className="overflow-hidden rounded-lg surface-card">
                     {/* Baris 1: Compact Status Ledger Bar */}
-                    <div role="group" aria-label="Ringkasan status kontrak" className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3">
+                    <div role="group" aria-label="Ringkasan status kontrak" className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3">
                         {stats.map((s) => {
                             const isActive = activeStatus === s.key;
                             return (
@@ -238,7 +238,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                     </div>
 
                     {/* Baris 2: Integrated Filter Toolbar */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-col sm:flex-row gap-2 w-full">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3 flex flex-col sm:flex-row gap-2 w-full">
                         <div className="flex-1 min-w-0">
                             <TextInput
                                 leadingIcon={<IconSearch className="w-4 h-4" />}
@@ -337,7 +337,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                     </DataTable>
                 </div>
 
-                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                    <div className="sm:hidden divide-y divide-[#ECECEF]">
                         {tenancies.data.map((t) => {
                             const rentText = formatRupiah(t.rent_value);
                             return (
@@ -365,7 +365,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                                         <button
                                             type="button"
                                             onClick={(e) => { e.stopPropagation(); openEdit(t); }}
-                                            className="py-2 min-h-[40px] rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 active:bg-slate-200 transition-colors"
+                                            className="py-2 min-h-[40px] rounded-lg border border-[#D4D4D8] bg-white text-xs font-semibold text-slate-700 hover:bg-zinc-50 active:bg-slate-100 transition-colors"
                                         >
                                             Edit
                                         </button>
@@ -386,7 +386,7 @@ export default function Index({ tenancies, summary = { total: 0, active: 0, draf
                             </div>
                         )}
                         {tenancies.last_page > 1 && (
-                            <div className="border-t border-[#E4EAF2] bg-white">
+                            <div className="border-t border-[#ECECEF] bg-white">
                                 <Pagination meta={tenancies} links={tenancies.links} />
                             </div>
                         )}

@@ -234,7 +234,7 @@ export default function Index({
         : `/floor-plans/editor?branch_id=${activeBranchId}`;
 
     const secondaryAction =
-        'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] disabled:opacity-45 disabled:cursor-not-allowed';
+        'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] disabled:opacity-45 disabled:cursor-not-allowed';
 
     const headerDescription = floorPlans.length > 0
         ? `${activeBranch ? `${activeBranch.name} · ` : ''}${floorPlans.length} lantai (${formatFloorRange(floorPlans)})`
@@ -256,7 +256,7 @@ export default function Index({
                                     value={activeBranchId}
                                     onChange={handleBranchChange}
                                     aria-label="Pilih cabang"
-                                    className="min-h-[38px] rounded-lg border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
+                                    className="min-h-[38px] rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
                                 >
                                     {branches.map((b) => (
                                         <option key={b.id} value={b.id}>
@@ -308,7 +308,7 @@ export default function Index({
                     }`}
                 >
                     {/* Baris 1: Status Ledger Tabs (lantai aktif) + Okupansi Cabang (global) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF2] bg-white px-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-3">
                         <div
                             role="group"
                             aria-label="Filter status unit pada lantai aktif"
@@ -349,7 +349,7 @@ export default function Index({
                         {/* Meter Okupansi Global Cabang (ringkas, bebas duplikasi KPI) */}
                         <div className="hidden md:flex items-center gap-2.5 pr-1 py-2 text-xs shrink-0">
                             <span className="text-[11px] font-medium text-slate-500">Okupansi Cabang</span>
-                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#E4EAF2]" aria-hidden="true">
+                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#ECECEF]" aria-hidden="true">
                                 <span
                                     className="block h-full rounded-full bg-emerald-500 transition-all duration-300"
                                     style={{ width: `${occupiedPct}%` }}
@@ -365,7 +365,7 @@ export default function Index({
                     </div>
 
                     {/* Baris 2: Command Toolbar (Mode 2D/3D, Konteks Lantai, Pencarian Lintas Lantai, Daftar Unit) */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="border-b border-[#ECECEF] bg-white px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                         <div className="flex items-center gap-3 flex-wrap">
                             <div
                                 role="group"
@@ -438,7 +438,7 @@ export default function Index({
                                         }
                                     }}
                                     aria-label="Cari unit, tenant, atau departemen lintas lantai"
-                                    className="w-full h-8.5 rounded-lg border border-[#D8E1EC] bg-white pl-8.5 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
+                                    className="w-full h-8.5 rounded-lg border border-[#E4E4E7] bg-white pl-8.5 pr-8 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
                                 />
                                 {searchQuery && (
                                     <button
@@ -453,8 +453,8 @@ export default function Index({
 
                                 {/* Popover Hasil Cepat Lintas Lantai */}
                                 {searchFocused && searchQuery.trim().length > 0 && (
-                                    <div className="absolute right-0 left-0 mt-1.5 z-30 rounded-lg border border-[#D8E1EC] bg-white shadow-[0_12px_28px_-6px_rgba(15,23,42,0.16)] overflow-hidden">
-                                        <div className="px-3 py-1.5 border-b border-[#EBF0F6] flex items-center justify-between text-[10.5px] font-medium text-slate-500">
+                                    <div className="absolute right-0 left-0 mt-1.5 z-30 rounded-lg border border-[#E4E4E7] bg-white shadow-[0_12px_28px_-6px_rgba(15,23,42,0.16)] overflow-hidden">
+                                        <div className="px-3 py-1.5 border-b border-[#ECECEF] flex items-center justify-between text-[10.5px] font-medium text-slate-500">
                                             <span>Hasil Lintas Lantai</span>
                                             <span className="font-mono tabular-nums">{crossFloorResults.length} unit</span>
                                         </div>
@@ -463,7 +463,7 @@ export default function Index({
                                                 Tidak ada unit cocok di seluruh lantai cabang ini.
                                             </div>
                                         ) : (
-                                            <div className="max-h-64 overflow-y-auto popover-scrollbar divide-y divide-[#EBF0F6]">
+                                            <div className="max-h-64 overflow-y-auto popover-scrollbar divide-y divide-[#ECECEF]">
                                                 {crossFloorResults.slice(0, 12).map((u) => {
                                                     const cfg = STATUS_COLORS[u.status] || STATUS_COLORS.Kosong;
                                                     const labelSub = u.tenant?.name
@@ -474,9 +474,9 @@ export default function Index({
                                                             key={u.id}
                                                             type="button"
                                                             onClick={() => handleJumpToUnit(u)}
-                                                            className="w-full px-3 py-2 text-left hover:bg-[#EEF3FA] transition-colors flex items-center gap-2.5"
+                                                            className="w-full px-3 py-2 text-left hover:bg-[#FAFAFA] transition-colors flex items-center gap-2.5"
                                                         >
-                                                            <span className="h-6 min-w-[28px] px-1 shrink-0 flex items-center justify-center rounded bg-[#EEF3FA] font-mono text-[10.5px] font-bold text-[#1B365D]">
+                                                            <span className="h-6 min-w-[28px] px-1 shrink-0 flex items-center justify-center rounded border border-[#E4E4E7] bg-white font-mono text-[10.5px] font-bold text-slate-700">
                                                                 {u.floor}
                                                             </span>
                                                             <div className="min-w-0 flex-1">
@@ -509,7 +509,7 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={resetFilters}
-                                    className="h-8.5 px-2.5 rounded-lg text-xs font-semibold text-[#1B365D] hover:bg-[#EEF3FA] transition-colors"
+                                    className="h-8.5 px-2.5 rounded-lg text-xs font-semibold text-[#1B365D] hover:bg-[#FAFAFA] transition-colors"
                                 >
                                     Reset
                                 </button>
@@ -522,8 +522,8 @@ export default function Index({
                                 onClick={() => setShowDirectory((prev) => !prev)}
                                 className={`inline-flex h-8.5 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
                                     showDirectory
-                                        ? 'border-[#1B365D] bg-[#EEF3FA] text-[#1B365D]'
-                                        : 'border-[#D8E1EC] bg-white text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D]'
+                                        ? 'border-[#1B365D] bg-[#FAFAFA] text-[#1B365D]'
+                                        : 'border-[#E4E4E7] bg-white text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]'
                                 }`}
                             >
                                 <IconPanelRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -582,7 +582,7 @@ export default function Index({
                     </div>
 
                     {/* Baris 4: Unified Spatial Footer Bar (Legenda tunggal untuk 2D & 3D + petunjuk navigasi) */}
-                    <div className="border-t border-[#E4EAF2] bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <div className="border-t border-[#ECECEF] bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Legenda warna status unit">
                             {visibleStatuses
                                 .filter((st) => st.key !== 'all')
@@ -648,7 +648,7 @@ export default function Index({
                                 </div>
                             )}
 
-                            <div className="flex justify-end gap-2 pt-2 border-t border-[#EBF0F6]">
+                            <div className="flex justify-end gap-2 pt-2 border-t border-[#ECECEF]">
                                 <Button type="button" variant="secondary" onClick={() => setShowUploadModal(false)}>
                                     Batal
                                 </Button>

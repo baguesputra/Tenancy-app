@@ -7,9 +7,9 @@ export default function Unavailable({
     branchName = null,
 }) {
     return (
-        <div className="min-h-screen bg-[#F7F9FC] px-4 py-10 sm:py-16">
+        <div className="min-h-screen bg-[#FAFAFA] px-4 py-10 sm:py-16">
             <Head title={title} />
-            <div className="mx-auto w-full max-w-md rounded-2xl border border-[#D8E1EC] bg-white p-6 sm:p-8 text-center shadow-xs">
+            <div className="mx-auto w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 text-center shadow-xs">
                 <img src="/images/logo.png" alt="Duta Mall" className="mx-auto h-9 w-auto object-contain" />
 
                 <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-amber-600 ring-1 ring-amber-200">
@@ -17,7 +17,7 @@ export default function Unavailable({
                 </div>
 
                 {branchName && (
-                    <span className="mt-4 inline-flex items-center rounded-full border border-[#D8E1EC] bg-[#F7F9FC] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B365D]">
+                    <span className="mt-4 inline-flex items-center rounded-full border border-[#E4E4E7] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                         {branchName}
                     </span>
                 )}

@@ -610,7 +610,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                             Jenis Pengajuan
                         </p>
                         <div
-                            className={`surface-strip rounded-xl overflow-hidden grid grid-cols-2 ${
+                            className={`surface-strip rounded-lg overflow-hidden grid grid-cols-2 ${
                                 modeOptions.length === 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'lg:grid-cols-4'
                             } divide-y divide-slate-100 sm:divide-y-0 sm:divide-x sm:divide-slate-200/80`}
                             role="group"
@@ -627,18 +627,18 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                         aria-pressed={active}
                                         onClick={() => switchMode(opt.value)}
                                         title={hasDraft ? 'Draft tersimpan sementara' : undefined}
-                                        className={`group relative flex items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36] ${
+                                        className={`group relative flex items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D] ${
                                             active
                                                 ? 'bg-white'
-                                                : 'bg-slate-50/40 hover:bg-white'
+                                                : 'bg-white hover:bg-zinc-50'
                                         }`}
                                     >
                                         <span
                                             aria-hidden="true"
                                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
                                                 active
-                                                    ? 'bg-[#0F1E36] text-white'
-                                                    : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70 group-hover:text-slate-700'
+                                                    ? 'bg-[#1B365D] text-white'
+                                                    : 'border border-[#E4E4E7] bg-white text-slate-500 group-hover:border-[#D4D4D8] group-hover:text-slate-700'
                                             }`}
                                         >
                                             <ModeIcon className="h-4.5 w-4.5" />
@@ -651,8 +651,8 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                 <span
                                                     className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide ${
                                                         active
-                                                            ? 'bg-[#0F1E36]/10 text-[#0F1E36]'
-                                                            : 'bg-slate-100 text-slate-500'
+                                                            ? 'bg-[#1B365D]/10 text-[#1B365D]'
+                                                            : 'border border-[#E4E4E7] bg-white text-slate-500'
                                                     }`}
                                                 >
                                                     {opt.code}
@@ -667,7 +667,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                             <span className="mt-0.5 block truncate text-[11px] text-slate-500">{opt.desc}</span>
                                         </span>
                                         {active && (
-                                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F1E36]" />
+                                            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" />
                                         )}
                                     </button>
                                 );
@@ -758,9 +758,9 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                         type="button"
                                                         onClick={() => setData('vehicle_type', type.value)}
                                                         aria-pressed={data.vehicle_type === type.value}
-                                                        className={`px-4 py-3 rounded-xl border text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                        className={`px-4 py-3 rounded-lg border text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                             data.vehicle_type === type.value
-                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] text-[#0F1E36] ring-1 ring-[#0F1E36]/15'
+                                                                ? 'border-[#1B365D] bg-[#1B365D]/[0.04] text-[#1B365D] ring-1 ring-[#1B365D]/15'
                                                                 : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
                                                         }`}
                                                     >
@@ -906,7 +906,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                 <TextInput value={data.applicant_position} onChange={(e) => setData('applicant_position', e.target.value)} placeholder="cth. Store Manager" />
                                             </FormField>
                                         </div>
-                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                        <p className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-600">
                                             <span>
                                                 Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>). Alur approval: {approvalPath}.
                                             </span>
@@ -963,13 +963,13 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                         type="button"
                                                         onClick={() => setData('kegiatan_type', type.value)}
                                                         aria-pressed={data.kegiatan_type === type.value}
-                                                        className={`flex flex-col items-start gap-1 px-4 py-3 rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                        className={`flex flex-col items-start gap-1 px-4 py-3 rounded-lg border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                             data.kegiatan_type === type.value
-                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                                ? 'border-[#1B365D] bg-[#1B365D]/[0.04] ring-1 ring-[#1B365D]/15'
                                                                 : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                                         }`}
                                                     >
-                                                        <span className={`text-sm font-semibold ${data.kegiatan_type === type.value ? 'text-[#0F1E36]' : 'text-slate-700'}`}>{type.label}</span>
+                                                        <span className={`text-sm font-semibold ${data.kegiatan_type === type.value ? 'text-[#1B365D]' : 'text-slate-700'}`}>{type.label}</span>
                                                         <span className="text-[11px] text-slate-500">Nomor otomatis <span className="font-mono font-semibold">{type.code}</span></span>
                                                     </button>
                                                 ))}
@@ -978,7 +978,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                         <FormField label={kegiatanMeta?.nameLabel ?? 'Nama Kegiatan'} error={clientErrors.event_name || errors.event_name} required>
                                             <TextInput value={data.event_name} onChange={(e) => setData('event_name', e.target.value)} placeholder={kegiatanMeta?.namePlaceholder ?? 'cth. Nama kegiatan'} />
                                         </FormField>
-                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                                        <p className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-600">
                                             <span>
                                                 Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>).
                                             </span>
@@ -1066,17 +1066,17 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                         type="button"
                                                         onClick={() => selectLocationType(opt.value)}
                                                         aria-pressed={active}
-                                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                        className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-left transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                             active
-                                                                ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                                ? 'border-[#1B365D] bg-[#1B365D]/[0.04] ring-1 ring-[#1B365D]/15'
                                                                 : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                                         }`}
                                                     >
-                                                        <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center transition-colors ${active ? 'bg-[#0F1E36] text-white' : 'bg-slate-100 text-slate-500'}`}>
+                                                        <span className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center transition-colors ${active ? 'bg-[#1B365D] text-white' : 'border border-[#E4E4E7] bg-white text-slate-500'}`}>
                                                             <CategoryIcon className="w-5 h-5" aria-hidden="true" />
                                                         </span>
                                                         <span className="min-w-0">
-                                                            <span className={`block text-sm font-semibold ${active ? 'text-[#0F1E36]' : 'text-slate-700'}`}>{opt.label}</span>
+                                                            <span className={`block text-sm font-semibold ${active ? 'text-[#1B365D]' : 'text-slate-700'}`}>{opt.label}</span>
                                                             <span className="block text-xs text-slate-500 truncate">{opt.desc}</span>
                                                         </span>
                                                         {active && (
@@ -1119,7 +1119,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                         )}
                                     </FormSection>
                                     <FormSection title="Detail Permohonan">
-                                        <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 mb-4">
+                                        <p className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-600 mb-4">
                                             <span>
                                                 Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">{nomorHint}</span>).
                                             </span>
@@ -1171,7 +1171,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                             <div className="flex items-center gap-2 mb-2">
                                                                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{group.label}</p>
                                                                 {picked > 0 && (
-                                                                    <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#0F1E36]/10 text-[#0F1E36] tabular-nums">
+                                                                    <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-[#1B365D]/10 text-[#1B365D] tabular-nums">
                                                                         {picked} dipilih
                                                                     </span>
                                                                 )}
@@ -1308,7 +1308,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                             type="button"
                                                             onClick={() => setData('worker_count', String(Math.max(0, (parseInt(data.worker_count, 10) || 0) - 1) || ''))}
                                                             aria-label="Kurangi jumlah pekerja"
-                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px] flex items-center justify-center transition-colors"
+                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#1B365D] min-h-[44px] flex items-center justify-center transition-colors"
                                                         >
                                                             <IconMinus className="w-4 h-4" aria-hidden="true" />
                                                         </button>
@@ -1324,7 +1324,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                                             type="button"
                                                             onClick={() => setData('worker_count', String((parseInt(data.worker_count, 10) || 0) + 1))}
                                                             aria-label="Tambah jumlah pekerja"
-                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#0F1E36] min-h-[44px] flex items-center justify-center transition-colors"
+                                                            className="w-11 shrink-0 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:outline-2 focus-visible:outline-[#1B365D] min-h-[44px] flex items-center justify-center transition-colors"
                                                         >
                                                             <IconPlus className="w-4 h-4" aria-hidden="true" />
                                                         </button>
@@ -1379,7 +1379,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                 {isPameran && step === 4 && (
                                     <>
                                         <FormSection title="Penanggung Jawab" description="PIC penyewa pameran">
-                                            <p className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600 mb-4">
+                                            <p className="flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-600 mb-4">
                                                 <span>
                                                     Nomor surat dibuat otomatis saat diajukan (<span className="font-mono font-semibold text-slate-800">kode E&P</span>).
                                                 </span>
@@ -1493,16 +1493,16 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                             type="button"
                                             onClick={() => setData('needs_manager_approval', !data.needs_manager_approval)}
                                             aria-pressed={!!data.needs_manager_approval}
-                                            className={`w-full flex items-start gap-3 rounded-xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                            className={`w-full flex items-start gap-3 rounded-lg border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                 data.needs_manager_approval
-                                                    ? 'border-[#0F1E36] bg-[#0F1E36]/[0.04] ring-1 ring-[#0F1E36]/15'
+                                                    ? 'border-[#1B365D] bg-[#1B365D]/[0.04] ring-1 ring-[#1B365D]/15'
                                                     : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                                             }`}
                                         >
                                             <span
                                                 aria-hidden="true"
                                                 className={`mt-0.5 w-5 h-5 shrink-0 rounded-md border flex items-center justify-center transition-colors
-                                                    ${data.needs_manager_approval ? 'bg-[#0F1E36] border-[#0F1E36] text-white' : 'bg-white border-slate-300'}`}
+                                                    ${data.needs_manager_approval ? 'bg-[#1B365D] border-[#1B365D] text-white' : 'bg-white border-slate-300'}`}
                                             >
                                                 {data.needs_manager_approval && (
                                                     <IconCheck className="w-3.5 h-3.5" />
@@ -1609,7 +1609,7 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                             </StepPanel>
 
                             {/* Navigasi step */}
-                            <div className="sticky bottom-4 z-10 mt-4 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-lg shadow-slate-900/10 backdrop-blur lg:static lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-3 lg:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_-1px_rgba(15,23,42,0.03)]">
+                            <div className="sticky bottom-4 z-10 mt-4 rounded-lg border border-slate-200/90 bg-white/95 px-3.5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] shadow-lg shadow-slate-900/10 backdrop-blur lg:static lg:border-slate-200/80 lg:bg-white lg:px-5 lg:py-3 lg:shadow-[0_1px_2px_rgba(15,23,42,0.04),0_2px_6px_-1px_rgba(15,23,42,0.03)]">
                                 <div className="flex items-center gap-2 sm:gap-3">
                                     <p className="font-mono text-xs tabular-nums text-slate-500">
                                         <span className="hidden sm:inline">Langkah </span>
@@ -1727,10 +1727,10 @@ function LiveSummary({ data, locationType, tenants, currentStep, totalSteps = 5,
     const customerAmountFormatted = formatCurrencyIDR(data.customer_amount);
 
     return (
-        <div className="surface-card rounded-xl overflow-hidden">
+        <div className="surface-card rounded-lg overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5">
                 <h2 className="text-sm font-semibold text-slate-900">Ringkasan Pengajuan</h2>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                <span className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
                     Langkah {currentStep}/{totalSteps}
                 </span>
             </div>
@@ -1834,7 +1834,7 @@ function LiveSummary({ data, locationType, tenants, currentStep, totalSteps = 5,
                 <SummaryItem label="Approval" value={approvalPath} filled />
             </div>
 
-            <div className="border-t border-slate-100 bg-slate-50/60 px-4 py-3">
+            <div className="border-t border-[#ECECEF] bg-white px-4 py-3">
                 <p className="text-[11px] leading-relaxed text-slate-500">
                     Panel ini diperbarui otomatis mengikuti data yang Anda masukkan di setiap langkah.
                 </p>
@@ -1849,7 +1849,7 @@ function SummaryItem({ label, value, filled, dim = false, mono = false }) {
             <span className="flex shrink-0 items-center gap-1.5 text-xs text-slate-500">
                 <span
                     aria-hidden="true"
-                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full transition-colors ${filled ? 'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200' : 'bg-slate-100 text-transparent'}`}
+                    className={`flex h-3.5 w-3.5 items-center justify-center rounded-full transition-colors ${filled ? 'bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-200' : 'border border-[#D4D4D8] bg-white text-transparent'}`}
                 >
                     <IconCheck className="h-2.5 w-2.5" />
                 </span>
@@ -1946,7 +1946,7 @@ function ErrorSummary({ errors, onJump, isMarketingLocked, isKegiatan = false, i
             tabIndex={-1}
             role="alert"
             aria-label="Ringkasan kesalahan input"
-            className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200"
+            className="mb-5 flex items-start gap-3 rounded-lg border border-red-200 bg-red-50/90 p-4 text-sm text-red-800 focus:outline-none focus:ring-2 focus:ring-red-200"
         >
             <IconAlert className="h-5 w-5 shrink-0 text-red-600 mt-0.5" aria-hidden="true" />
             <div className="min-w-0 flex-1">
@@ -1992,7 +1992,7 @@ function UbahButton({ step, onJump }) {
         <button
             type="button"
             onClick={() => onJump(step)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
         >
             <IconEdit className="w-3.5 h-3.5" aria-hidden="true" />
             Ubah

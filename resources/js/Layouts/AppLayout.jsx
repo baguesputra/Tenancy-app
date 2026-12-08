@@ -205,7 +205,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
     const allRolesLabel = user?.roles?.length ? user.roles.map((r) => getRoleLabel(r)).join(' · ') : 'Staff';
 
     return (
-        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-[#D8E1EC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] print:hidden">
+        <header className="sticky top-0 z-20 h-16 shrink-0 bg-white border-b border-[#E4E4E7] shadow-[0_1px_2px_rgba(9,9,11,0.04)] print:hidden">
             <div className="flex items-center justify-between h-full px-4 sm:px-6 gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <button
@@ -233,7 +233,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                         className={`group mr-0.5 sm:mr-1 h-9 sm:h-9.5 w-9 sm:w-52 md:w-64 lg:w-72 inline-flex items-center justify-center sm:justify-start gap-2 sm:pl-1.5 sm:pr-4 rounded-full border bg-white transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
                             searchOpen
                                 ? 'border-[#1B365D]/45 shadow-[0_2px_10px_-3px_rgba(27,54,93,0.16),0_0_0_3px_rgba(27,54,93,0.07)]'
-                                : 'border-[#D8E1EC] shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#1B365D]/40 hover:shadow-[0_2px_10px_-3px_rgba(27,54,93,0.12)]'
+                                : 'border-[#E4E4E7] shadow-[0_1px_2px_rgba(9,9,11,0.04)] hover:border-[#A1A1AA] hover:shadow-[0_2px_10px_-3px_rgba(9,9,11,0.08)]'
                         }`}
                     >
                         <span className="inline-flex items-center gap-2 min-w-0">
@@ -304,8 +304,8 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                             </svg>
                         </button>
                         {profileOpen && (
-                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl border border-[#DCE4F0] shadow-[0_12px_32px_-6px_rgba(17,40,75,0.16)] z-30 overflow-hidden">
-                                <div className="px-4 py-3 bg-[#F5F8FD] border-b border-[#E6ECF5] flex items-center gap-3">
+                            <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg border border-[#E4E4E7] shadow-[0_12px_32px_-6px_rgba(9,9,11,0.12)] z-30 overflow-hidden">
+                                <div className="px-4 py-3 bg-white border-b border-[#ECECEF] flex items-center gap-3">
                                     {user?.photo_url ? (
                                         <img src={user.photo_url} alt={user?.name ?? 'Foto pengguna'} className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-slate-200" />
                                     ) : (
@@ -315,7 +315,7 @@ function Topbar({ user, onMenuClick, csrfToken, canScan, searchOpen = false, onO
                                     )}
                                     <span className="min-w-0">
                                         <span className="block text-sm font-semibold text-slate-900 truncate">{user?.name}</span>
-                                        <span className="block text-[11px] font-medium text-[#1B365D]/85 truncate">{allRolesLabel}</span>
+                                        <span className="block text-[11px] font-medium text-slate-600 truncate">{allRolesLabel}</span>
                                         <span className="block text-xs text-slate-500 mt-0.5 truncate">{user?.branch?.name ?? 'Semua Cabang'} · <span className="font-mono">{user?.employee_number}</span></span>
                                     </span>
                                 </div>

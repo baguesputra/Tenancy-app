@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 function ItemBadge({ format }) {
     if (!format) return null;
     return (
-        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded bg-slate-100 text-slate-500 tabular-nums">
+        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded border border-[#E4E4E7] bg-white text-slate-500 tabular-nums">
             {format}
         </span>
     );
@@ -42,7 +42,7 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-label={label}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-[#E2E5EA] bg-white text-slate-700 hover:text-slate-900 hover:border-slate-300 transition-colors min-h-[36px] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-[#E4E4E7] bg-white text-slate-700 hover:text-slate-900 hover:border-slate-300 transition-colors min-h-[36px] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
             >
                 {icon}
                 <span className="hidden sm:inline">{label}</span>
@@ -54,7 +54,7 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                 <div
                     role="menu"
                     aria-label={label}
-                    className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-3rem)] max-h-[70vh] overflow-y-auto bg-white rounded-xl border border-[#E2E5EA] shadow-xl z-30 overflow-hidden"
+                    className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-3rem)] max-h-[70vh] overflow-y-auto bg-white rounded-lg border border-[#E4E4E7] shadow-xl z-30 overflow-hidden"
                 >
                     {sections.map((sec) => (
                         <div key={sec.title} className="py-1.5 first:pt-2 last:pb-2">
@@ -74,11 +74,11 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                                         role="menuitem"
                                         href={item.href}
                                         onClick={() => setOpen(false)}
-                                        className="flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
                                     >
                                         <span className="mt-0.5 shrink-0">{item.icon}</span>
                                         <span className="min-w-0">
-                                            <span className="block font-medium text-slate-900 group-hover:text-[#0F1E36]">{item.label}<ItemBadge format={item.format} /></span>
+                                            <span className="block font-medium text-slate-900 group-hover:text-[#1B365D]">{item.label}<ItemBadge format={item.format} /></span>
                                             {item.description && <span className="block text-xs text-slate-500 mt-0.5">{item.description}</span>}
                                         </span>
                                     </a>
@@ -88,11 +88,11 @@ export default function DropdownMenu({ label, icon, sections = [] }) {
                                         role="menuitem"
                                         type="button"
                                         onClick={() => { setOpen(false); item.onClick?.(); }}
-                                        className="w-full flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#0F1E36]"
+                                        className="w-full flex items-start gap-2.5 px-4 py-2.5 min-h-[44px] text-sm text-slate-700 row-interactive group text-left focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#1B365D]"
                                     >
                                         <span className="mt-0.5 shrink-0">{item.icon}</span>
                                         <span className="min-w-0">
-                                            <span className="block font-medium text-slate-900 group-hover:text-[#0F1E36]">{item.label}<ItemBadge format={item.format} /></span>
+                                            <span className="block font-medium text-slate-900 group-hover:text-[#1B365D]">{item.label}<ItemBadge format={item.format} /></span>
                                             {item.description && <span className="block text-xs text-slate-500 mt-0.5">{item.description}</span>}
                                         </span>
                                     </button>

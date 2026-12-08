@@ -2,7 +2,7 @@ import { IconCheck } from '@/Components/Icons';
 
 export default function StepIndicator({ steps, currentStep, onSelect = null, hint = null }) {
     return (
-        <div className="surface-card rounded-xl px-4 py-3.5 sm:px-5 sm:py-4 mb-5">
+        <div className="surface-card rounded-lg px-4 py-3.5 sm:px-5 sm:py-4 mb-5">
             <p className="sr-only" aria-live="polite">
                 Langkah {currentStep} dari {steps.length}: {steps[currentStep - 1]}
             </p>
@@ -27,10 +27,10 @@ export default function StepIndicator({ steps, currentStep, onSelect = null, hin
                         <span
                             className={`flex h-8 w-8 items-center justify-center rounded-full font-mono text-xs font-semibold tabular-nums transition-colors duration-200 motion-reduce:transition-none ${
                                 isActive
-                                    ? 'bg-[#0F1E36] text-white ring-4 ring-[#0F1E36]/10'
+                                    ? 'bg-[#1B365D] text-white ring-4 ring-[#1B365D]/10'
                                     : isCompleted
                                     ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
-                                    : 'bg-slate-100 text-slate-500 ring-1 ring-inset ring-slate-200'
+                                    : 'bg-white text-slate-500 ring-1 ring-inset ring-[#D4D4D8]'
                             }`}
                         >
                             {isCompleted ? (
@@ -62,7 +62,7 @@ export default function StepIndicator({ steps, currentStep, onSelect = null, hin
                                     type="button"
                                     onClick={() => onSelect(stepNum)}
                                     aria-label={`Ke langkah ${stepNum}: ${label}`}
-                                    className="flex shrink-0 flex-col items-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                                    className="flex shrink-0 flex-col items-center rounded-lg transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                 >
                                     {badge}
                                     {caption}

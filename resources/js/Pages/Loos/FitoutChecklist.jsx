@@ -76,7 +76,7 @@ function DeptProgressRow({ rows = [], editableDepartments = [] }) {
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                                 : done
                                     ? 'bg-blue-50 text-[#1B365D] border-blue-200'
-                                    : 'bg-slate-50 text-slate-600 border-slate-200'
+                                    : 'bg-white text-slate-600 border-[#E4E4E7]'
                         }`}
                     >
                         {mine && !r.signed && <span className="w-1.5 h-1.5 rounded-full bg-[#1B365D] shrink-0" aria-hidden="true" />}
@@ -120,7 +120,7 @@ function KpiStrip({ items = [] }) {
 function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteFor, priceAdjustmentRequired = false }) {
     return (
         <ol
-            className="mt-4 flex flex-col sm:flex-row surface-card rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2]"
+            className="mt-4 flex flex-col sm:flex-row surface-card rounded-lg overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF]"
             aria-label="Tahapan checklist"
         >
             {steps.map((step, i) => {
@@ -132,7 +132,7 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                 const node = done
                     ? 'bg-[#1B365D] text-white border-[#1B365D]'
                     : locked
-                        ? 'bg-slate-50 text-slate-500 border-slate-300'
+                        ? 'bg-white text-slate-400 border-[#E4E4E7]'
                         : active
                             ? 'bg-white text-[#1B365D] border-[#1B365D]'
                             : 'bg-white text-slate-600 border-slate-300';
@@ -152,10 +152,10 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
                             onClick={() => onSelect(step.key)}
                             aria-current={active ? 'step' : undefined}
                             className={`relative flex w-full items-center gap-3 px-4 min-h-16 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1B365D] ${
-                                active ? 'bg-slate-50' : 'bg-white hover:bg-slate-50'
+                                active ? 'bg-white' : 'bg-white hover:bg-slate-50'
                             }`}
                         >
-                            {active && <span className="absolute inset-y-0 left-0 w-0.5 bg-[#1B365D]" aria-hidden="true" />}
+                            {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#1B365D]" aria-hidden="true" />}
                             <span className={`flex items-center justify-center w-8 h-8 rounded-full border shrink-0 text-xs font-semibold tabular-nums ${node}`} aria-hidden="true">
                                 {done ? <IconCheck className="w-4 h-4" /> : locked ? <IconLock className="w-4 h-4" /> : i + 1}
                             </span>
@@ -177,7 +177,7 @@ function StepRail({ steps, activeKey, onSelect, stateOf, lockedOf, prerequisiteF
 function LockedNotice({ label, prerequisite }) {
     return (
         <div className="py-8 text-center">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-500" aria-hidden="true">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-[#E4E4E7] bg-white text-slate-500" aria-hidden="true">
                 <IconLock className="w-5 h-5" />
             </span>
             <p className="mt-3 text-sm font-medium text-slate-700">{label} masih terkunci</p>
@@ -219,8 +219,8 @@ function ChecklistPanel({
     deptLabel,
 }) {
     return (
-        <div className="mt-4 bg-white rounded-lg border border-slate-200 p-5 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 mb-4 border-b border-slate-200">
+        <div className="mt-4 bg-white rounded-lg border border-[#E4E4E7] p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 mb-4 border-b border-[#ECECEF]">
                 <div className="min-w-0">
                     <h2 className="text-base font-semibold text-slate-900">{step.title}</h2>
                     <p className="text-xs text-slate-500 mt-0.5">{step.description}</p>
@@ -243,12 +243,13 @@ function ChecklistPanel({
             ) : (
                 <>
                     {readOnlyNotice && (
-                        <p className="mb-4 rounded-lg bg-slate-50 border border-slate-200 px-4 py-3 text-xs text-slate-600">
-                            {readOnlyNotice}
-                        </p>
+                        <div className="mb-4 flex items-center gap-2.5 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-600">
+                            <IconLock className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                            <span>{readOnlyNotice}</span>
+                        </div>
                     )}
                     {editable.length > 0 && (
-                        <div className="mb-4 rounded-lg bg-slate-50 border border-slate-200 px-4 py-3">
+                        <div className="mb-4 rounded-lg border border-[#E4E4E7] bg-white px-4 py-3">
                             <p className="text-xs text-slate-600 mb-2">
                                 Anda dapat mengisi bagian di bawah ini. Bagian lain hanya tampil untuk dilihat.
                             </p>
@@ -543,11 +544,11 @@ export default function FitoutChecklist({
         <div className={`mb-4 rounded-lg border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             postDocReady
                 ? 'border-emerald-200 bg-emerald-50/50'
-                : 'border-[#D8E1EC] bg-[#F7F9FC]'
+                : 'border-[#E4E4E7] bg-white'
         }`}>
             <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-semibold text-[#1B365D]">
+                    <span className="text-xs font-semibold text-slate-900">
                         Dokumen Checklist Setelah Fit Out (PDF)
                     </span>
                     <Badge color={postDocReady ? 'green' : 'gray'} size="sm">
@@ -595,7 +596,7 @@ export default function FitoutChecklist({
                     <a
                         href={`${postPdfUrl}?download=1`}
                         download
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                     >
                         <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Download</span>
@@ -604,7 +605,7 @@ export default function FitoutChecklist({
                     <button
                         type="button"
                         disabled
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-60"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-60"
                     >
                         <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Download</span>

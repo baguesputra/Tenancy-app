@@ -84,9 +84,9 @@ export default function Modal({ open, onClose, title, icon, children, maxWidth =
                 aria-modal="true"
                 aria-labelledby={title ? titleId : undefined}
                 tabIndex={-1}
-                className={`relative w-full ${maxWidth} bg-white rounded-lg border border-[#D8E1EC] shadow-2xl animate-[scaleIn_140ms_ease-out] focus:outline-none`}
+                className={`relative w-full ${maxWidth} bg-white rounded-lg border border-[#E4E4E7] shadow-2xl animate-[scaleIn_140ms_ease-out] focus:outline-none`}
             >
-                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#E4EAF2]">
+                <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-[#ECECEF]">
                     <div className="flex items-center gap-2.5 min-w-0">
                         {icon && (
                             <div className="w-8 h-8 rounded-lg bg-[#1B365D]/5 flex items-center justify-center shrink-0" aria-hidden="true">

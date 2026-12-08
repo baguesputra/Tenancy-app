@@ -80,13 +80,13 @@ export default function Submit({
         : 'Pengisian data perusahaan, PIC, dan rincian administrasi customer.';
 
     return (
-        <div className="min-h-screen bg-[#F7F9FC] px-4 py-6 sm:py-10">
+        <div className="min-h-screen bg-[#FAFAFA] px-4 py-6 sm:py-10">
             <Head title={`${formTitle} — ${branchName}`} />
             <div className="mx-auto w-full max-w-2xl space-y-4">
-                <header className="rounded-xl border border-[#D8E1EC] bg-white p-5 sm:p-6">
+                <header className="rounded-lg border border-[#E4E4E7] bg-white p-5 sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <img src="/images/logo.png" alt="Duta Mall" className="h-9 w-auto object-contain" />
-                        <span className="inline-flex items-center rounded-full border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-1 text-xs font-semibold text-[#1B365D]">
+                        <span className="inline-flex items-center rounded-full border border-[#E4E4E7] bg-white px-3 py-1 text-xs font-semibold text-slate-700">
                             {branchName}
                         </span>
                     </div>
@@ -101,7 +101,7 @@ export default function Submit({
                     </div>
 
                     {hasLockedTenant && (
-                        <div className="mt-4 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2.5 text-xs text-slate-700">
+                        <div className="mt-4 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs text-slate-700">
                             <div className="font-semibold text-slate-900">
                                 Tenant Terkait: {inviteInfo.tenantName}
                                 {inviteInfo.unitLabel ? ` (${inviteInfo.unitLabel})` : ''}
@@ -112,12 +112,12 @@ export default function Submit({
                 </header>
 
                 {errors.rate_limit && (
-                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+                    <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
                         {errors.rate_limit}
                     </div>
                 )}
                 {errors.form && (
-                    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+                    <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
                         {errors.form}
                     </div>
                 )}
@@ -141,8 +141,8 @@ export default function Submit({
                     </div>
 
                     {isCounter && (
-                        <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-3">
-                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#1B365D]">
+                        <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-3">
+                            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
                                 <IconShieldCheck className="h-4 w-4" aria-hidden="true" />
                                 <span>Kode Konter Tenancy</span>
                             </div>
@@ -166,7 +166,7 @@ export default function Submit({
 
                     {isParkir ? (
                         <>
-                            <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-4">
+                            <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4">
                                 <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
                                     Data Tenant & Kendaraan
                                 </h2>
@@ -245,7 +245,7 @@ export default function Submit({
                                 </FormField>
                             </section>
 
-                            <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-4">
+                            <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4">
                                 <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
                                     Data Pemohon & Penanggung Jawab
                                 </h2>
@@ -279,7 +279,7 @@ export default function Submit({
                         </>
                     ) : (
                         <>
-                            <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-4">
+                            <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4">
                                 <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
                                     Identitas Perusahaan & NPWP
                                 </h2>
@@ -340,7 +340,7 @@ export default function Submit({
                                 </div>
                             </section>
 
-                            <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-4">
+                            <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4">
                                 <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
                                     Data PIC
                                 </h2>
@@ -384,7 +384,7 @@ export default function Submit({
                                 </div>
                             </section>
 
-                            <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-4">
+                            <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-4">
                                 <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">
                                     Rincian Tagihan & Administrasi
                                 </h2>
@@ -435,8 +435,8 @@ export default function Submit({
                     )}
 
                     {/* Verifikasi lokal anti-bot */}
-                    <section className="rounded-xl border border-[#D8E1EC] bg-white p-5 space-y-3">
-                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#1B365D]">
+                    <section className="rounded-lg border border-[#E4E4E7] bg-white p-5 space-y-3">
+                        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
                             <IconShieldCheck className="h-4 w-4" aria-hidden="true" />
                             <span>Verifikasi Keamanan</span>
                         </div>

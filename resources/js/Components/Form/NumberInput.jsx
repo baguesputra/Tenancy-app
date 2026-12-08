@@ -42,7 +42,7 @@ export default function NumberInput({ error, className = '', loading = false, mi
         <div className="relative min-w-0">
             <div className="flex items-center">
                 {prefix && (
-                    <span className="mr-2 text-gray-500">{prefix}</span>
+                    <span className="mr-2 text-slate-500">{prefix}</span>
                 )}
                 <TextInput
                     type="text"
@@ -55,14 +55,14 @@ export default function NumberInput({ error, className = '', loading = false, mi
                     {...props}
                 />
                 {suffix && (
-                    <span className="ml-2 text-gray-500">{suffix}</span>
+                    <span className="ml-2 text-slate-500">{suffix}</span>
                 )}
             </div>
             
             {/* Loading indicator */}
             {loading && (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex h-4 w-4 items-center justify-center pointer-events-none">
-                    <svg className="animate-spin h-3 w-3 text-gray-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin h-3 w-3 text-slate-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
                     </svg>

@@ -10,7 +10,7 @@ function PasswordToggle({ shown, onToggle, label }) {
             type="button"
             onClick={onToggle}
             aria-label={label}
-            className="p-2 text-slate-400 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-[#0F1E36] rounded"
+            className="p-2 text-slate-400 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-[#1B365D] rounded"
         >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75} aria-hidden="true">
                 {shown ? (
@@ -51,7 +51,7 @@ export default function ChangePassword() {
 
                 <form
                     onSubmit={submit}
-                    className="bg-white rounded-xl border border-[#E2E5EA] shadow-sm p-6 sm:p-8 space-y-4"
+                    className="bg-white rounded-lg border border-[#E4E4E7] shadow-sm p-6 sm:p-8 space-y-4"
                 >
                     <div className="border-b border-slate-100 pb-4">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Keamanan Akun</p>

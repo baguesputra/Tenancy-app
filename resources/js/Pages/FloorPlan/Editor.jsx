@@ -20,7 +20,7 @@ import CadImportModal from './Partials/CadImportModal';
 import { calculateBoundingBox, calculateCentroid, isBasementFloor } from './utils/geometry';
 
 const CUSTOM_COLOR_SWATCHES = [
-    { value: null, label: 'Bawaan Status', cls: 'bg-white border-[#CBD7E6]' },
+    { value: null, label: 'Bawaan Status', cls: 'bg-white border-[#D4D4D8]' },
     { value: '#10b981', label: 'Emerald', cls: 'bg-emerald-500 border-emerald-600' },
     { value: '#0ea5e9', label: 'Sky', cls: 'bg-sky-500 border-sky-600' },
     { value: '#f59e0b', label: 'Amber', cls: 'bg-amber-500 border-amber-600' },
@@ -918,7 +918,7 @@ export default function Editor({
     }, [unitList, assignSearch]);
 
     const secondaryBtn =
-        'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]';
+        'inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]';
 
     const toolBtn = (active) =>
         `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] ${
@@ -957,7 +957,7 @@ export default function Editor({
                                     value={activeBranchId}
                                     onChange={(e) => handleSafeNavigate(`/floor-plans/editor?branch_id=${e.target.value}`)}
                                     aria-label="Pilih cabang"
-                                    className="min-h-[38px] rounded-lg border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
+                                    className="min-h-[38px] rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
                                 >
                                     {branches.map((b) => (
                                         <option key={b.id} value={b.id}>
@@ -1015,7 +1015,7 @@ export default function Editor({
                                 ? 'border-red-200 bg-red-50 text-red-700'
                                 : notice.tone === 'success'
                                     ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                    : 'border-[#CBD7E6] bg-[#EEF3FA] text-[#1B365D]'
+                                    : 'border-[#D4D4D8] bg-[#FAFAFA] text-[#1B365D]'
                         }`}
                     >
                         <span>{notice.text}</span>
@@ -1038,7 +1038,7 @@ export default function Editor({
                     }`}
                 >
                     {/* Baris 1: Tab Lantai Dinamis (Basement → Lantai Teratas) + Progress Pemetaan */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF2] bg-white px-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-3">
                         <div
                             role="navigation"
                             aria-label="Pilih lantai editor"
@@ -1067,8 +1067,8 @@ export default function Editor({
                                             isActive
                                                 ? 'bg-[#1B365D] text-white'
                                                 : basement
-                                                    ? 'bg-slate-200/80 text-slate-700'
-                                                    : 'bg-[#EEF3FA] text-[#1B365D]'
+                                                    ? 'border border-[#E4E4E7] bg-white text-slate-700'
+                                                    : 'border border-[#E4E4E7] bg-white text-slate-700'
                                         }`}>
                                             {fp.floor}
                                         </span>
@@ -1080,7 +1080,7 @@ export default function Editor({
 
                         <div className="hidden md:flex items-center gap-2.5 pr-1 py-2 text-xs shrink-0">
                             <span className="text-[11px] font-medium text-slate-500">Terpetakan</span>
-                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#E4EAF2]" aria-hidden="true">
+                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-[#ECECEF]" aria-hidden="true">
                                 <span
                                     className="block h-full rounded-full bg-[#1B365D] transition-all duration-300"
                                     style={{ width: `${mappedPct}%` }}
@@ -1093,7 +1093,7 @@ export default function Editor({
                     </div>
 
                     {/* Baris 2: CAD Studio Command Toolbar */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="border-b border-[#ECECEF] bg-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                         {/* Kiri: Pemilih Alat (Pilih / Kotak / Poligon) */}
                         <div className="flex items-center gap-2 flex-wrap">
                             <div role="group" aria-label="Alat gambar denah" className="inline-flex p-0.5 rounded-lg segmented-sapphire">
@@ -1147,14 +1147,14 @@ export default function Editor({
                             </div>
 
                             {/* Undo / Redo */}
-                            <div className="inline-flex items-center rounded-lg border border-[#D8E1EC] bg-white p-0.5">
+                            <div className="inline-flex items-center rounded-lg border border-[#E4E4E7] bg-white p-0.5">
                                 <button
                                     type="button"
                                     disabled={historyState.past.length === 0}
                                     onClick={handleUndo}
                                     title="Urungkan (Ctrl+Z)"
                                     aria-label="Urungkan"
-                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                                 >
                                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
@@ -1166,7 +1166,7 @@ export default function Editor({
                                     onClick={handleRedo}
                                     title="Ulangi (Ctrl+Shift+Z)"
                                     aria-label="Ulangi"
-                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                                 >
                                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
                                         <path strokeLinecap="round" strokeLinejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
@@ -1182,8 +1182,8 @@ export default function Editor({
                                 title="Kunci koordinat ke grid (G)"
                                 className={`h-8 px-2.5 rounded-lg border text-[11.5px] font-semibold transition-colors ${
                                     snapGrid
-                                        ? 'border-[#1B365D] bg-[#EEF3FA] text-[#1B365D]'
-                                        : 'border-[#D8E1EC] bg-white text-slate-600 hover:border-[#9FB3CC]'
+                                        ? 'border-[#1B365D] bg-[#FAFAFA] text-[#1B365D]'
+                                        : 'border-[#E4E4E7] bg-white text-slate-600 hover:border-[#A1A1AA]'
                                 }`}
                             >
                                 Snap Grid
@@ -1207,7 +1207,7 @@ export default function Editor({
                                     <button
                                         type="button"
                                         onClick={() => setDraftPoints((prev) => prev.slice(0, -1))}
-                                        className="h-7 px-2 rounded-md border border-[#D8E1EC] bg-white text-slate-600 text-[11px] font-medium hover:text-slate-900"
+                                        className="h-7 px-2 rounded-md border border-[#E4E4E7] bg-white text-slate-600 text-[11px] font-medium hover:text-slate-900"
                                     >
                                         Hapus Titik
                                     </button>
@@ -1225,7 +1225,7 @@ export default function Editor({
                         {/* Kanan: Opacity Denah + Kontrol Zoom */}
                         <div className="flex items-center gap-2 flex-wrap">
                             {currentPlan?.image_url && (
-                                <div className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-[#D8E1EC] bg-white px-2.5 h-8">
+                                <div className="hidden xl:inline-flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-2.5 h-8">
                                     <label htmlFor="bg-opacity" className="text-[11px] font-medium text-slate-500">
                                         Denah
                                     </label>
@@ -1245,13 +1245,13 @@ export default function Editor({
                                 </div>
                             )}
 
-                            <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#D8E1EC] bg-white p-0.5">
+                            <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#E4E4E7] bg-white p-0.5">
                                 <button
                                     type="button"
                                     onClick={() => zoomBy(1.22)}
                                     aria-label="Perkecil"
                                     title="Perkecil"
-                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors"
+                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconMinus className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
@@ -1263,15 +1263,15 @@ export default function Editor({
                                     onClick={() => zoomBy(1 / 1.22)}
                                     aria-label="Perbesar"
                                     title="Perbesar"
-                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors"
+                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
-                                <span className="mx-0.5 h-4 w-px bg-[#E4EAF2]" aria-hidden="true" />
+                                <span className="mx-0.5 h-4 w-px bg-[#ECECEF]" aria-hidden="true" />
                                 <button
                                     type="button"
                                     onClick={resetZoom}
-                                    className="h-7 px-2 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors"
+                                    className="h-7 px-2 rounded-md text-[11px] font-semibold text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors"
                                 >
                                     Fit
                                 </button>
@@ -1280,7 +1280,7 @@ export default function Editor({
                                     onClick={toggleFullscreen}
                                     aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
                                     title={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
-                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#EEF3FA] hover:text-[#1B365D] transition-colors"
+                                    className="h-7 w-7 flex items-center justify-center rounded-md text-slate-600 hover:bg-[#FAFAFA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconExpand className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
@@ -1297,7 +1297,7 @@ export default function Editor({
                         }`}
                     >
                         {/* Kanvas CAD SVG */}
-                        <div className="flex-1 min-w-0 relative bg-[#F7F9FC] overflow-hidden h-[480px] sm:h-[540px] lg:h-full select-none">
+                        <div className="flex-1 min-w-0 relative bg-[#FAFAFA] overflow-hidden h-[480px] sm:h-[540px] lg:h-full select-none">
                             {/* Pill Target Unit Aktif saat mode menggambar */}
                             {(editorTool === 'rect' || editorTool === 'draw') && (
                                 <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-2 rounded-lg border border-[#1B365D]/25 bg-white/95 backdrop-blur-xs px-3 py-1.5 text-xs shadow-[0_2px_8px_-2px_rgba(15,23,42,0.12)]">
@@ -1325,7 +1325,7 @@ export default function Editor({
 
                             {/* Live Cursor Coordinates Readout */}
                             {cursorPt && (
-                                <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-md border border-[#D8E1EC] bg-white/92 backdrop-blur-xs px-2.5 py-1 font-mono text-[10.5px] tabular-nums text-slate-600 shadow-2xs">
+                                <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-md border border-[#E4E4E7] bg-white/92 backdrop-blur-xs px-2.5 py-1 font-mono text-[10.5px] tabular-nums text-slate-600 shadow-2xs">
                                     X {cursorPt[0].toFixed(1)} · Y {cursorPt[1].toFixed(1)}
                                     {rectPreview && rectPreview.w > 0 && rectPreview.h > 0 && (
                                         <span className="ml-2 font-semibold text-[#1B365D]">
@@ -1365,7 +1365,7 @@ export default function Editor({
                                     width={width}
                                     height={height}
                                     fill="url(#cad-grid-major)"
-                                    stroke="#cbd7e6"
+                                    stroke="#D4D4D8"
                                     strokeWidth={1.2 * invScale}
                                 />
 
@@ -1454,7 +1454,7 @@ export default function Editor({
                                                                         cx={mx}
                                                                         cy={my}
                                                                         r={4.2 * invScale}
-                                                                        fill="#EEF3FA"
+                                                                        fill="#FAFAFA"
                                                                         stroke="#1B365D"
                                                                         strokeWidth={1.2 * invScale}
                                                                     />
@@ -1561,10 +1561,10 @@ export default function Editor({
                         {/* Panel Kanan: Daftar Unit Searchable + Inspector Unit Terpilih */}
                         <aside
                             aria-label="Daftar unit dan properti poligon"
-                            className="w-full lg:w-[308px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#E4EAF2] bg-white flex flex-col min-h-0 max-h-[420px] lg:max-h-none"
+                            className="w-full lg:w-[308px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#ECECEF] bg-white flex flex-col min-h-0 max-h-[420px] lg:max-h-none"
                         >
                             {/* Pencarian & Filter Terplot/Belum */}
-                            <div className="p-3 border-b border-[#EBF0F6] space-y-2 shrink-0">
+                            <div className="p-3 border-b border-[#ECECEF] space-y-2 shrink-0">
                                 <div className="relative">
                                     <IconSearch
                                         className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -1576,7 +1576,7 @@ export default function Editor({
                                         onChange={(e) => setUnitSearch(e.target.value)}
                                         placeholder="Cari kode unit atau tenant…"
                                         aria-label="Cari unit di lantai ini"
-                                        className="w-full h-8 rounded-lg border border-[#D8E1EC] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
+                                        className="w-full h-8 rounded-lg border border-[#E4E4E7] bg-white pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
                                     />
                                     {unitSearch && (
                                         <button
@@ -1614,7 +1614,7 @@ export default function Editor({
                             </div>
 
                             {/* Daftar Unit Lantai Aktif */}
-                            <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar-light divide-y divide-[#EBF0F6]">
+                            <div className="flex-1 min-h-0 overflow-y-auto thin-scrollbar-light divide-y divide-[#ECECEF]">
                                 {visibleUnits.length === 0 ? (
                                     <div className="px-4 py-10 text-center text-xs text-slate-500">
                                         {unitList.length === 0
@@ -1673,7 +1673,7 @@ export default function Editor({
                                                                 e.stopPropagation();
                                                                 startDrawingForUnit(u, 'rect');
                                                             }}
-                                                            className="rounded-md border border-[#1B365D]/30 bg-[#EEF3FA] px-2 py-1 text-[10.5px] font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
+                                                            className="rounded-md border border-[#1B365D]/30 bg-[#FAFAFA] px-2 py-1 text-[10.5px] font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
                                                         >
                                                             Gambar
                                                         </button>
@@ -1700,7 +1700,7 @@ export default function Editor({
 
                             {/* Inspector Unit Terpilih (bawah panel kanan) */}
                             {selectedUnit && (
-                                <div className="border-t border-[#D8E1EC] bg-[#F7F9FC] p-3 space-y-2.5 shrink-0">
+                                <div className="border-t border-[#E4E4E7] bg-white p-3 space-y-2.5 shrink-0">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="min-w-0">
                                             <div className="font-mono text-xs font-bold text-[#1B365D] truncate">
@@ -1728,21 +1728,21 @@ export default function Editor({
                                         <button
                                             type="button"
                                             onClick={() => startDrawingForUnit(selectedUnit, 'rect')}
-                                            className="rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] transition-colors"
+                                            className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] transition-colors"
                                         >
                                             {selectedUnit.has_polygon ? 'Ulang (Kotak)' : 'Gambar Kotak'}
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => startDrawingForUnit(selectedUnit, 'draw')}
-                                            className="rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] transition-colors"
+                                            className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#1B365D] hover:text-[#1B365D] transition-colors"
                                         >
                                             {selectedUnit.has_polygon ? 'Ulang (Poligon)' : 'Gambar Poligon'}
                                         </button>
                                     </div>
 
                                     {/* Warna kustom opsional */}
-                                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E4EAF2]">
+                                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#ECECEF]">
                                         <span className="text-[10.5px] font-medium text-slate-500">Warna Khusus</span>
                                         <div className="flex items-center gap-1">
                                             {CUSTOM_COLOR_SWATCHES.map((sw) => {
@@ -1768,7 +1768,7 @@ export default function Editor({
                     </div>
 
                     {/* Baris 4: Footer Petunjuk Shortcut Studio CAD */}
-                    <div className="border-t border-[#E4EAF2] bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                    <div className="border-t border-[#ECECEF] bg-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span><strong className="font-mono text-slate-700">V</strong> Pilih</span>
                             <span><strong className="font-mono text-slate-700">R</strong> Kotak</span>
@@ -1805,11 +1805,11 @@ export default function Editor({
                             value={assignSearch}
                             onChange={(e) => setAssignSearch(e.target.value)}
                             placeholder="Cari kode unit atau nama tenant…"
-                            className="w-full h-9 rounded-lg border border-[#D8E1EC] bg-white pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
+                            className="w-full h-9 rounded-lg border border-[#E4E4E7] bg-white pl-9 pr-3 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 focus:border-[#1B365D]"
                         />
                     </div>
 
-                    <div className="max-h-64 overflow-y-auto thin-scrollbar-light rounded-lg border border-[#D8E1EC] divide-y divide-[#EBF0F6]">
+                    <div className="max-h-64 overflow-y-auto thin-scrollbar-light rounded-lg border border-[#E4E4E7] divide-y divide-[#ECECEF]">
                         {assignCandidates.length === 0 ? (
                             <div className="px-4 py-6 text-center text-xs text-slate-500">
                                 Tidak ada unit ditemukan di lantai ini.
@@ -1820,7 +1820,7 @@ export default function Editor({
                                     key={u.id}
                                     type="button"
                                     onClick={() => assignPolygonToUnit(u.id, pendingPolygon, false)}
-                                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#EEF3FA] transition-colors flex items-center justify-between gap-2"
+                                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#FAFAFA] transition-colors flex items-center justify-between gap-2"
                                 >
                                     <div className="min-w-0">
                                         <div className="font-mono text-xs font-semibold text-slate-900">{u.unit_code}</div>
@@ -1875,7 +1875,7 @@ export default function Editor({
                         </div>
                     )}
 
-                    <div className="flex justify-end gap-2 pt-2 border-t border-[#EBF0F6]">
+                    <div className="flex justify-end gap-2 pt-2 border-t border-[#ECECEF]">
                         <Button type="button" variant="secondary" onClick={() => setShowUploadModal(false)}>
                             Batal
                         </Button>

@@ -63,7 +63,7 @@ function ApprovalActionBox({
         <div className={wrapperClassName}>
             {/* Aksi Persetujuan jika giliran user yang login */}
             {isMyTurn && (
-                <div className="mb-5 rounded-xl border border-[#1E2D4A] bg-[#1B365D] p-4 text-white shadow-sm print:hidden">
+                <div className="mb-5 rounded-lg border border-[#1E2D4A] bg-[#1B365D] p-4 text-white shadow-sm print:hidden">
                     <div className="mb-1.5 flex items-center gap-2">
                         <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
@@ -136,7 +136,7 @@ function ApprovalActionBox({
                         type="button"
                         onClick={completeSecurityCheck}
                         disabled={!allChecked || submittingAction}
-                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#1a2f52] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1B365D] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#142A4A] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <span>{submittingAction ? 'Menyimpan…' : 'Konfirmasi Selesai Cek Fisik'}</span>
                         <span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] tabular-nums">
@@ -677,7 +677,7 @@ export default function Show({
 
                 {/* 1B. Rangkaian Perpanjangan (Linked History Chain) */}
                 {extension_chain.length > 1 && (
-                    <section aria-label="Rangkaian perpanjangan surat izin" className="rounded-xl surface-card px-4 py-3 print:hidden">
+                    <section aria-label="Rangkaian perpanjangan surat izin" className="rounded-lg surface-card px-4 py-3 print:hidden">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                             <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Rangkaian Perpanjangan ({extension_chain.length} Surat)
@@ -715,7 +715,7 @@ export default function Show({
                                             >
                                                 <div className="flex items-center justify-between gap-2">
                                                     <span className="font-mono text-xs font-semibold text-slate-800">{node.permit_number}</span>
-                                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{tag}</span>
+                                                    <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">{tag}</span>
                                                 </div>
                                                 <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                                                     <span className="truncate">{nodeSchedule}</span>
@@ -731,7 +731,7 @@ export default function Show({
                 )}
 
                 {/* 2. Strip ringkasan */}
-                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl surface-strip lg:grid-cols-4 print:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg surface-strip lg:grid-cols-4 print:grid-cols-4">
                     <div className="bg-white px-4 py-3.5">
                         <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Tenant &amp; Lokasi Unit</dt>
                         <dd className="mt-1 truncate text-sm font-semibold text-slate-900" title={locationTitle}>
@@ -865,7 +865,7 @@ export default function Show({
                 )}
 
                 {permit.status === 'expired' && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs text-slate-700 flex items-start gap-3">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-3.5 sm:p-4 text-xs text-slate-700 flex items-start gap-3">
                         <IconAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
                             <div>
                                 <strong className="font-semibold text-slate-900 block mb-0.5">Surat Izin Kedaluwarsa Otomatis</strong>
@@ -878,7 +878,7 @@ export default function Show({
                 )}
 
                 {permit.status === 'closed' && (
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 sm:p-4 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-3.5 sm:p-4 text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="flex items-start gap-3">
                             <IconAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
                             <div>
@@ -946,7 +946,7 @@ export default function Show({
                         />
                     </div>
                     {/* Kolom Kiri: Dokumen Perizinan */}
-                    <div className="rounded-xl surface-card p-5 sm:p-6 print:border-none print:shadow-none">
+                    <div className="rounded-lg surface-card p-5 sm:p-6 print:border-none print:shadow-none">
                         {!isKegiatan && !isParkir && !isCustomer && (
                             <div className="-mx-5 flex items-center gap-6 overflow-x-auto border-b border-slate-200 px-5 sm:-mx-6 sm:px-6 print:hidden" role="tablist" aria-label="Bagian dokumen">
                                 {[
@@ -969,7 +969,7 @@ export default function Show({
                                         >
                                             <span>{tab.label}</span>
                                             {tab.count && (
-                                                <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'bg-slate-100 text-slate-500'}`}>
+                                                <span className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${selected ? 'bg-[#1B365D]/10 text-[#1B365D]' : 'border border-[#E4E4E7] bg-white text-slate-500'}`}>
                                                     {tab.count}
                                                 </span>
                                             )}
@@ -1116,7 +1116,7 @@ export default function Show({
                                         <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar tenaga kerja dan status kehadiran lapangan</caption>
                                             <thead>
-                                                <tr className="bg-white text-[#1B365D]/80 border-b-[1.5px] border-[#CBD7E6] text-left text-[11.5px] tracking-[0.01em] font-semibold">
+                                                <tr className="bg-white text-slate-600 border-b-[1.5px] border-[#D4D4D8] text-left text-[11.5px] tracking-[0.01em] font-semibold">
                                                     <th scope="col" className="w-12 px-4 py-2.5">No</th>
                                                     <th scope="col" className="px-4 py-2.5">Nama Tenaga Kerja</th>
                                                     <th scope="col" className="px-4 py-2.5 text-right">Status Kehadiran Lapangan</th>
@@ -1143,7 +1143,7 @@ export default function Show({
                                                                     className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
                                                                         w.is_present
                                                                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                                                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                                                            : 'border border-[#D4D4D8] bg-white text-slate-600 hover:bg-zinc-50 hover:text-slate-900'
                                                                     }`}
                                                                 >
                                                                     {pendingWorkers.includes(w.id) ? 'Menyimpan…' : w.is_present ? 'Hadir' : 'Konfirmasi Hadir'}
@@ -1163,7 +1163,7 @@ export default function Show({
                                     <div>
                                         {/* Security Capture Box untuk Foto KTP */}
                                         {canCompleteSecurityCheck && (
-                                            <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 print:hidden">
+                                            <div className="mb-4 rounded-lg border border-[#E4E4E7] bg-white p-4 print:hidden">
                                                 <div className="flex items-center gap-2 mb-2">
                                                     <p className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
                                                         Unggah Dokumentasi Identitas (KTP)
@@ -1184,7 +1184,7 @@ export default function Show({
                                         {ktpPhotos.length > 0 ? (
                                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                                 {ktpPhotos.map((p, idx) => (
-                                                    <div key={p.id} className="group relative bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
+                                                    <div key={p.id} className="group relative bg-white border border-[#E4E4E7] rounded-lg overflow-hidden">
                                                         <button
                                                             type="button"
                                                             onClick={() => setPhotoPreview({ photos: ktpPreviewPhotos, index: idx })}
@@ -1224,7 +1224,7 @@ export default function Show({
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="text-center py-8 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-xs text-slate-400">
+                                            <div className="text-center py-8 bg-white border border-dashed border-[#D4D4D8] rounded-lg text-xs text-slate-400">
                                                 Belum ada berkas identitas (KTP) yang diunggah.
                                             </div>
                                         )}
@@ -1256,7 +1256,7 @@ export default function Show({
                                             <table className="w-full text-sm">
                                             <caption className="sr-only">Daftar material, peralatan, dan status pemeriksaan fisik</caption>
                                             <thead>
-                                                <tr className="bg-white text-[#1B365D]/80 border-b-[1.5px] border-[#CBD7E6] text-left text-[11.5px] tracking-[0.01em] font-semibold">
+                                                <tr className="bg-white text-slate-600 border-b-[1.5px] border-[#D4D4D8] text-left text-[11.5px] tracking-[0.01em] font-semibold">
                                                     <th scope="col" className="w-12 px-4 py-2.5">No</th>
                                                     <th scope="col" className="px-4 py-2.5">Deskripsi Material / Barang</th>
                                                     <th scope="col" className="px-4 py-2.5">Kuantitas</th>
@@ -1399,14 +1399,14 @@ export default function Show({
                                     </ul>
                                 </>
                                 ) : (
-                                    <div className="text-center py-8 bg-slate-50 border border-dashed border-slate-200 rounded-lg text-xs text-slate-400">
+                                    <div className="text-center py-8 bg-white border border-dashed border-[#D4D4D8] rounded-lg text-xs text-slate-400">
                                         Tidak ada daftar material atau barang bawaan yang dicatat pada permohonan ini.
                                     </div>
                                 )}
 
                                 {/* Form Verifikasi Foto Barang untuk Pos Security */}
                                 {canCompleteSecurityCheck && expandedGood && !expandedGood.is_verified && (
-                                    <div id="good-verify" className="mt-4 rounded-lg border border-slate-200 bg-slate-50/70 p-4 print:hidden scroll-mt-40">
+                                    <div id="good-verify" className="mt-4 rounded-lg border border-[#E4E4E7] bg-white p-4 print:hidden scroll-mt-40">
                                         <div className="flex items-center gap-2 mb-2">
                                             <p className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
                                                 Pemeriksaan Fisik Lapangan: {expandedGood.description} ({expandedGood.quantity_note})
@@ -1429,7 +1429,7 @@ export default function Show({
                     {/* Kolom Kanan: Alur Persetujuan Terpadu (1 Card) */}
                     <div className="space-y-5 lg:sticky lg:top-20 order-first lg:order-none print:order-none">
                         {/* KARTU TERPADU ALUR PERSETUJUAN (WORKFLOW) */}
-                        <div className="rounded-xl surface-card p-5">
+                        <div className="rounded-lg surface-card p-5">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                     Alur Persetujuan
@@ -1507,7 +1507,7 @@ export default function Show({
 
                                                 {a.notes && (
                                                     <div className={`text-xs mt-1.5 p-2 rounded-lg border ${
-                                                        isRejectedHere ? 'text-rose-800 bg-rose-50 border-rose-200' : 'text-slate-700 bg-slate-50 border-slate-200'
+                                                        isRejectedHere ? 'text-rose-800 bg-rose-50 border-rose-200' : 'text-slate-700 bg-white border-[#E4E4E7]'
                                                     }`}>
                                                         {a.notes}
                                                     </div>
@@ -1527,7 +1527,7 @@ export default function Show({
 
                         {/* 4. RIWAYAT REVISI jika ada */}
                         {(permit.revisions ?? []).length > 0 && (
-                            <div className="rounded-xl surface-card p-5">
+                            <div className="rounded-lg surface-card p-5">
                                 <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-3">
                                     Riwayat Revisi ({permit.revisions.length})
                                 </h3>
@@ -1582,7 +1582,7 @@ export default function Show({
                 maxWidth="max-w-md"
             >
                 <form onSubmit={submitClosePermit} className="space-y-4">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5 text-xs">
                         <div className="font-mono font-bold text-slate-900">{permit.permit_number}</div>
                         <div className="mt-0.5 text-slate-600 truncate">{locationTitle}</div>
                     </div>
@@ -1664,14 +1664,14 @@ export default function Show({
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4">
-                        <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs">
+                        <div className="bg-white border border-[#E4E4E7] rounded-lg p-3 text-xs">
                             <div className="font-mono font-bold text-slate-900">{permit.permit_number}</div>
                             <div className="text-slate-600 mt-0.5 truncate">{locationTitle} • {location}</div>
                         </div>
 
                         {share ? (
                             <>
-                                <div className="flex flex-col items-center justify-center p-4 bg-slate-50 border border-slate-200 rounded-lg">
+                                <div className="flex flex-col items-center justify-center p-4 bg-white border border-[#E4E4E7] rounded-lg">
                                     <img
                                         src={share.qr}
                                         alt="QR Akses Digital"
@@ -1688,7 +1688,7 @@ export default function Show({
                                 </div>
 
                                 <div className="space-y-2">
-                                    <div className="flex items-center gap-1.5 p-2 bg-slate-100 rounded-lg text-xs font-mono text-slate-600 truncate border border-slate-200">
+                                    <div className="flex items-center gap-1.5 p-2 bg-white rounded-lg text-xs font-mono text-slate-600 truncate border border-[#E4E4E7]">
                                         <span className="truncate flex-1 text-[11px] px-1">{share.url}</span>
                                         <button
                                             type="button"
@@ -1714,7 +1714,7 @@ export default function Show({
                                                     url: `/permit-requests/${permit.id}/qr-label`,
                                                 });
                                             }}
-                                            className="py-2.5 px-3 text-center text-xs font-semibold text-white bg-[#1B365D] hover:bg-[#1a2f52] rounded-lg transition flex items-center justify-center gap-1.5"
+                                            className="py-2.5 px-3 text-center text-xs font-semibold text-white bg-[#1B365D] hover:bg-[#142A4A] rounded-lg transition flex items-center justify-center gap-1.5"
                                         >
                                             <IconPrinter className="w-4 h-4" aria-hidden="true" />
                                             <span>Pratinjau Label PDF</span>
@@ -1723,7 +1723,7 @@ export default function Show({
                                             href={share.url}
                                             target="_blank"
                                             rel="noreferrer"
-                                            className="py-2.5 px-3 text-center text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center justify-center gap-1.5"
+                                            className="py-2.5 px-3 text-center text-xs font-semibold text-slate-700 border border-[#D4D4D8] bg-white hover:bg-zinc-50 rounded-lg transition flex items-center justify-center gap-1.5"
                                         >
                                             <IconQr className="w-4 h-4 text-slate-500" aria-hidden="true" />
                                             <span>Buka Halaman</span>
@@ -1732,7 +1732,7 @@ export default function Show({
                                 </div>
                             </>
                         ) : (
-                            <div className="py-6 px-4 bg-slate-50 border border-slate-200 rounded-lg text-center text-xs text-slate-500 leading-relaxed">
+                            <div className="py-6 px-4 bg-white border border-[#E4E4E7] rounded-lg text-center text-xs text-slate-500 leading-relaxed">
                                 {permit.status === 'expired' || permit.status === 'closed' || is_expired
                                     ? 'Kode QR sudah tidak aktif karena jadwal surat izin telah berakhir atau surat telah ditutup.'
                                     : 'Kode QR verifikasi digital akan otomatis aktif dan dapat dipindai setelah permohonan disetujui secara lengkap.'}

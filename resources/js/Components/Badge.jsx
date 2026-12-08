@@ -1,6 +1,6 @@
 const colorMap = {
-    gray: { solid: 'bg-slate-100 text-slate-700 ring-slate-500/20', outline: 'border border-slate-300 text-slate-700 ring-0', soft: 'bg-slate-50 text-slate-700 ring-slate-500/15' },
-    slate: { solid: 'bg-slate-100 text-slate-700 ring-slate-500/20', outline: 'border border-slate-300 text-slate-700 ring-0', soft: 'bg-slate-50 text-slate-700 ring-slate-500/15' },
+    gray: { solid: 'bg-white text-slate-700 ring-[#D4D4D8]', outline: 'border border-[#D4D4D8] text-slate-700 ring-0', soft: 'bg-white text-slate-600 ring-[#E4E4E7]' },
+    slate: { solid: 'bg-white text-slate-700 ring-[#D4D4D8]', outline: 'border border-[#D4D4D8] text-slate-700 ring-0', soft: 'bg-white text-slate-600 ring-[#E4E4E7]' },
     green: { solid: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20', outline: 'border border-emerald-400 text-emerald-800 ring-0', soft: 'bg-emerald-50/70 text-emerald-800 ring-emerald-600/15' },
     yellow: { solid: 'bg-amber-50 text-amber-900 ring-amber-600/25', outline: 'border border-amber-400 text-amber-900 ring-0', soft: 'bg-amber-50/70 text-amber-900 ring-amber-600/20' },
     red: { solid: 'bg-rose-50 text-rose-800 ring-rose-600/20', outline: 'border border-rose-400 text-rose-800 ring-0', soft: 'bg-rose-50/70 text-rose-800 ring-rose-600/15' },

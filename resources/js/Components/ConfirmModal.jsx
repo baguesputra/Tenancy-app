@@ -33,7 +33,7 @@ export default function ConfirmModal({
             }
         >
             {children && (
-                <dl className="bg-slate-50 border border-[#E2E5EA] rounded-lg px-4 py-3 space-y-2 text-sm mb-4">
+                <dl className="bg-white border border-[#E4E4E7] rounded-lg px-4 py-1 divide-y divide-[#ECECEF] text-sm mb-4">
                     {children}
                 </dl>
             )}
@@ -52,7 +52,7 @@ export default function ConfirmModal({
 
 export function ConfirmRow({ label, value }) {
     return (
-        <div className="flex justify-between gap-3">
+        <div className="flex justify-between gap-3 py-2">
             <dt className="text-slate-500 shrink-0">{label}</dt>
             <dd className="text-slate-900 font-medium text-right min-w-0 truncate">{value || '—'}</dd>
         </div>

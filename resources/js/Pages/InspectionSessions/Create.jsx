@@ -28,8 +28,8 @@ export default function Create({ creatorName, staffByDepartment }) {
             <Head title="Mulai Sesi Sidak" />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-2xl mx-auto">
                 <div className="mb-5">
-                    <h1 className="text-lg sm:text-xl font-semibold text-gray-900">Mulai Sesi Sidak Baru</h1>
-                    <p className="text-sm text-gray-500 mt-0.5">
+                    <h1 className="text-lg sm:text-xl font-semibold text-slate-900">Mulai Sesi Sidak Baru</h1>
+                    <p className="text-sm text-slate-500 mt-0.5">
                         Sesi dibuka oleh <strong className="font-semibold text-slate-700">{creatorName}</strong> · staf Tenancy lain pada cabang yang sama bisa ikut menambahkan &amp; menyidak tenant.
                     </p>
                 </div>
@@ -49,7 +49,7 @@ export default function Create({ creatorName, staffByDepartment }) {
                                             placeholder={`Pilih dari ${dept}...`}
                                         />
                                     ) : (
-                                        <p className="text-xs text-gray-400">Tidak ada staff aktif {dept} di cabang ini.</p>
+                                        <p className="text-xs text-slate-400">Tidak ada staff aktif {dept} di cabang ini.</p>
                                     )}
                                 </FormField>
                             );

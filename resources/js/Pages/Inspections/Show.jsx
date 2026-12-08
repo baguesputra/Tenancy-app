@@ -214,7 +214,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
         <>
             <Head title={inspection.tenant?.name ? `Checklist Sidak — ${inspection.tenant.name}` : 'Checklist Sidak'} />
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 w-full max-w-6xl mx-auto pb-32 lg:pb-10">
-                <div className="rounded-xl surface-card p-4 sm:p-5 mb-4">
+                <div className="rounded-lg surface-card p-4 sm:p-5 mb-4">
                     <div className="flex items-center gap-3">
                         <Link
                             href={`/inspection-sessions/${inspection.session_id}`}
@@ -226,7 +226,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                             </svg>
                         </Link>
                         {inspection.tenant?.logo_url ? (
-                            <img src={inspection.tenant.logo_url} alt={`Logo ${inspection.tenant?.name}`} className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-slate-50 border border-[#DCE4F0] p-0.5 shrink-0" loading="lazy" />
+                            <img src={inspection.tenant.logo_url} alt={`Logo ${inspection.tenant?.name}`} className="w-10 h-10 sm:w-11 sm:h-11 rounded-full object-contain bg-white border border-[#E4E4E7] p-0.5 shrink-0" loading="lazy" />
                         ) : (
                             <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1B365D] text-white text-xs font-semibold flex items-center justify-center shrink-0" aria-hidden="true">
                                 {initials(inspection.tenant?.name)}
@@ -271,13 +271,13 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                 </div>
 
                 {isLocked && (
-                    <div className="bg-slate-100 text-slate-600 text-sm p-3.5 rounded-xl mb-4">
+                    <div className="border border-[#E4E4E7] bg-white text-slate-600 text-sm p-3.5 rounded-lg mb-4">
                         Sesi ini sudah selesai, checklist tidak bisa diubah lagi.
                     </div>
                 )}
 
                 {share && (
-                    <div className="rounded-xl surface-card p-4 sm:p-5 mb-4 print:hidden">
+                    <div className="rounded-lg surface-card p-4 sm:p-5 mb-4 print:hidden">
                         <div className="flex flex-wrap items-center gap-4">
                             <img src={share.qr} alt="QR hasil sidak untuk tenant" className="w-24 h-24 rounded-lg border border-slate-200 shrink-0" />
                             <div className="min-w-0 flex-1">
@@ -308,9 +308,9 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5 lg:items-start">
                     <div className="min-w-0">
                         {snapshot.sections.map((section, sectionIdx) => (
-                            <section key={section.id} id={`section-${section.id}`} className="rounded-xl surface-card p-4 sm:p-6 mb-3.5 scroll-mt-24">
+                            <section key={section.id} id={`section-${section.id}`} className="rounded-lg surface-card p-4 sm:p-6 mb-3.5 scroll-mt-24">
                                 <div className="flex items-center justify-between gap-2 mb-4 pb-2.5 border-b border-slate-100">
-                                    <h2 className="text-sm sm:text-[15px] font-semibold text-[#1B365D]">{section.name}</h2>
+                                    <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">{section.name}</h2>
                                     <span className="text-[11px] font-medium text-slate-400 shrink-0 tabular-nums">
                                         {stats.perSection[section.id]?.answered ?? 0}/{stats.perSection[section.id]?.total ?? 0}
                                     </span>
@@ -338,10 +338,10 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                                         disabled={isLocked}
                                                         onClick={() => handleChoice(sectionIdx, itemIdx, item, item.option_positive)}
                                                         aria-pressed={item.answer?.value === item.option_positive}
-                                                        className={`flex-1 py-3 sm:py-2.5 min-h-[52px] sm:min-h-[46px] rounded-xl text-sm font-semibold transition-colors disabled:opacity-60 ${
+                                                        className={`flex-1 py-3 sm:py-2.5 min-h-[52px] sm:min-h-[46px] rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 ${
                                                             item.answer?.value === item.option_positive
                                                                 ? 'bg-[#1FA24C] text-white shadow-sm'
-                                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-200'
+                                                                : 'border border-[#E4E4E7] bg-white text-slate-600 hover:bg-zinc-50 active:bg-slate-100'
                                                         }`}
                                                     >
                                                         {item.option_positive}
@@ -351,10 +351,10 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                                         disabled={isLocked}
                                                         onClick={() => handleChoice(sectionIdx, itemIdx, item, item.option_negative)}
                                                         aria-pressed={item.answer?.value === item.option_negative}
-                                                        className={`flex-1 py-3 sm:py-2.5 min-h-[52px] sm:min-h-[46px] rounded-xl text-sm font-semibold transition-colors disabled:opacity-60 ${
+                                                        className={`flex-1 py-3 sm:py-2.5 min-h-[52px] sm:min-h-[46px] rounded-lg text-sm font-semibold transition-colors disabled:opacity-60 ${
                                                             item.answer?.value === item.option_negative
                                                                 ? 'bg-red-600 text-white shadow-sm'
-                                                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 active:bg-slate-200'
+                                                                : 'border border-[#E4E4E7] bg-white text-slate-600 hover:bg-zinc-50 active:bg-slate-100'
                                                         }`}
                                                     >
                                                         {item.option_negative}
@@ -374,7 +374,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                                         updateLocalAnswer(sectionIdx, itemIdx, { value: nextValue });
                                                         saveAnswer(sectionIdx, itemIdx, item, { value: nextValue });
                                                     }}
-                                                    className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[48px]"
+                                                    className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[48px]"
                                                     placeholder="Catatan bebas…"
                                                     rows={2}
                                                 />
@@ -422,7 +422,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                                 disabled={isLocked}
                                                 defaultValue={item.answer?.note ?? ''}
                                                 onBlur={(e) => handleNoteBlur(sectionIdx, itemIdx, item, e.target.value)}
-                                                className="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[40px] mt-2"
+                                                className="w-full border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[40px] mt-2"
                                                 placeholder="Keterangan tambahan (opsional)…"
                                                 rows={1}
                                             />
@@ -431,9 +431,9 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                 </div>
                             </section>
                         ))}
-                        <section className="rounded-xl surface-card p-4 sm:p-6 mb-3.5">
+                        <section className="rounded-lg surface-card p-4 sm:p-6 mb-3.5">
                             <div className="flex items-center justify-between gap-2 mb-4 pb-2.5 border-b border-slate-100">
-                                <h2 className="text-sm sm:text-[15px] font-semibold text-[#1B365D]">Lain-lain & Keluhan / Saran</h2>
+                                <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">Lain-lain & Keluhan / Saran</h2>
                                 {savingNotes ? (
                                     <span className="text-xs text-slate-400 shrink-0">Menyimpan…</span>
                                 ) : notesError ? (
@@ -451,7 +451,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                         value={otherNotes}
                                         onChange={(e) => handleNotesChange('other_notes', e.target.value, setOtherNotes)}
                                         onBlur={(e) => handleNotesBlur('other_notes', e.target.value, inspection.other_notes ?? '')}
-                                        className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[88px] disabled:opacity-60"
+                                        className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[88px] disabled:opacity-60"
                                         placeholder="Catatan lain di luar checklist…"
                                         rows={3}
                                     />
@@ -464,16 +464,16 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                         value={feedbackNotes}
                                         onChange={(e) => handleNotesChange('notes', e.target.value, setFeedbackNotes)}
                                         onBlur={(e) => handleNotesBlur('notes', e.target.value, inspection.notes ?? '')}
-                                        className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[88px] disabled:opacity-60"
+                                        className="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-100 min-h-[88px] disabled:opacity-60"
                                         placeholder="Keluhan atau saran dari tenant…"
                                         rows={3}
                                     />
                                 </div>
                             </div>
                         </section>
-                        <section className="rounded-xl surface-card p-4 sm:p-6 mb-3.5">
+                        <section className="rounded-lg surface-card p-4 sm:p-6 mb-3.5">
                             <div className="mb-4 pb-2.5 border-b border-slate-100">
-                                <h2 className="text-sm sm:text-[15px] font-semibold text-[#1B365D]">Mengetahui & Petugas Sidak</h2>
+                                <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">Mengetahui & Petugas Sidak</h2>
                             </div>
                             <div className="grid sm:grid-cols-2 gap-5">
                                 <div>
@@ -494,7 +494,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                         ) : null}
                                         <span className="font-semibold text-slate-900">{formHeader.inspector ?? '—'}</span>
                                         {formHeader.added_via && (
-                                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${formHeader.added_via === 'qr' ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200' : 'bg-slate-100 text-slate-600'}`}>
+                                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${formHeader.added_via === 'qr' ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200' : 'border border-[#E4E4E7] bg-white text-slate-600'}`}>
                                                 {formHeader.added_via === 'qr' ? 'QR' : 'Manual'}
                                             </span>
                                         )}
@@ -540,10 +540,10 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                         />
 
                         {(findings.length > 0 || inspection.status === 'completed' || isLocked) && (
-                            <section id="capa-findings" className="bg-white rounded-2xl border border-[#DCE4F0] mb-3.5 shadow-sm overflow-hidden print:hidden">
+                            <section id="capa-findings" className="bg-white rounded-2xl border border-[#E4E4E7] mb-3.5 shadow-sm overflow-hidden print:hidden">
                                 <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-100">
                                     <div>
-                                        <h2 className="text-sm sm:text-[15px] font-semibold text-[#1B365D]">
+                                        <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">
                                             Temuan &amp; Tindak Lanjut (CAPA)
                                         </h2>
                                         <p className="text-xs text-slate-500 mt-0.5">
@@ -584,7 +584,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                 </Button>
                             )}
                         </div>
-                        <nav className="rounded-xl surface-card p-3" aria-label="Navigasi bagian">
+                        <nav className="rounded-lg surface-card p-3" aria-label="Navigasi bagian">
                             <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold px-2 pt-1 pb-2">Bagian ({snapshot.sections.length})</p>
                             <div className="space-y-0.5">
                                 {snapshot.sections.map((section) => {
@@ -596,7 +596,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                             href={`#section-${section.id}`}
                                             className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] text-slate-700 hover:bg-slate-50 transition-colors"
                                         >
-                                            <span className={`shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`} aria-hidden="true">
+                                            <span className={`shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-emerald-100 text-emerald-700' : 'border border-[#E4E4E7] bg-white text-slate-500'}`} aria-hidden="true">
                                                 {done ? '✓' : s.answered}
                                             </span>
                                             <span className="flex-1 truncate">{section.name}</span>
@@ -609,7 +609,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                 </div>
 
                 {!isLocked && (
-                    <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#DCE4F0] p-4 z-10 print:hidden" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
+                    <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-[#E4E4E7] p-4 z-10 print:hidden" style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}>
                         <Button variant="primary" onClick={() => setConfirmComplete(true)} className="w-full max-w-3xl mx-auto justify-center block !py-3.5 min-h-[52px] text-[15px]">
                             Selesai — Simpan Checklist Ini
                         </Button>
@@ -725,9 +725,9 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
     };
 
     return (
-        <section className="rounded-xl surface-card p-4 sm:p-6 mb-3.5">
+        <section className="rounded-lg surface-card p-4 sm:p-6 mb-3.5">
             <div className="flex items-center justify-between gap-2 mb-1 pb-2.5 border-b border-slate-100">
-                <h2 className="text-sm sm:text-[15px] font-semibold text-[#1B365D]">Foto Lain-lain ({photos.length})</h2>
+                <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">Foto Lain-lain ({photos.length})</h2>
             </div>
             <p className="text-xs text-slate-500 mb-3">Temuan di luar checklist — foto realtime tanpa batas, tiap foto wajib ada keterangan.</p>
             {error && (
@@ -737,7 +737,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
             {photos.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-3">
                     {photos.map((photo, photoIdx) => (
-                        <figure key={photo.id} className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+                        <figure key={photo.id} className="relative rounded-lg overflow-hidden border border-[#E4E4E7] bg-white">
                             <button
                                 type="button"
                                 onClick={() => setPreviewIndex(photoIdx)}
@@ -786,7 +786,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
 
             {!locked && pending && (
                 <div className="space-y-2 print:hidden">
-                    <img src={pending.url} alt="Pratinjau foto lain-lain" className="w-full aspect-[4/3] object-cover rounded-xl border border-slate-200" />
+                    <img src={pending.url} alt="Pratinjau foto lain-lain" className="w-full aspect-[4/3] object-cover rounded-lg border border-slate-200" />
                     <input
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
@@ -799,7 +799,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                             type="button"
                             onClick={() => { URL.revokeObjectURL(pending.url); setPending(null); setDescription(''); }}
                             disabled={saving}
-                            className="px-3 py-2 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50"
+                            className="px-3 py-2 text-xs font-medium text-slate-700 border border-[#D4D4D8] bg-white hover:bg-zinc-50 rounded-lg transition-colors disabled:opacity-50"
                         >
                             Buang
                         </button>
@@ -807,7 +807,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                             type="button"
                             onClick={savePending}
                             disabled={saving}
-                            className="px-3 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#1a2f52] rounded-lg transition-colors disabled:opacity-50"
+                            className="px-3 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142A4A] rounded-lg transition-colors disabled:opacity-50"
                         >
                             {saving ? 'Menyimpan…' : 'Simpan Foto'}
                         </button>

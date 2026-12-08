@@ -241,7 +241,7 @@ export default function SidebarNav({
                 onClick={onToggleCollapse}
                 aria-expanded={!collapsed}
                 aria-label={collapsed ? 'Perluas panel navigasi' : 'Ciutkan panel navigasi'}
-                className="group hidden lg:flex items-center justify-center absolute top-16 -right-[10px] -translate-y-1/2 z-50 h-5 w-5 rounded-full bg-white text-[#11284B] border border-[#CBD7E6] shadow-[0_1px_4px_rgba(15,23,42,0.14)] hover:bg-[#11284B] hover:text-white hover:border-[#11284B] hover:shadow-[0_2px_8px_rgba(17,40,75,0.26)] transition-all duration-150 after:absolute after:-inset-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11284B]"
+                className="group hidden lg:flex items-center justify-center absolute top-16 -right-[10px] -translate-y-1/2 z-50 h-5 w-5 rounded-full bg-white text-[#11284B] border border-[#D4D4D8] shadow-[0_1px_4px_rgba(15,23,42,0.14)] hover:bg-[#11284B] hover:text-white hover:border-[#11284B] hover:shadow-[0_2px_8px_rgba(17,40,75,0.26)] transition-all duration-150 after:absolute after:-inset-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#11284B]"
             >
                 <IconChevronLeft
                     className={`h-3 w-3 transition-transform duration-200 ${collapsed ? 'rotate-180' : ''}`}
@@ -250,7 +250,7 @@ export default function SidebarNav({
                 />
                 <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-md border border-[#CBD7E6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-110 ease-out"
+                    className="pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 transition-[opacity,transform] duration-110 ease-out"
                 >
                     {collapsed ? 'Perluas' : 'Ciutkan'}{' '}
                     <span className="ml-1 font-mono text-[10px] text-slate-400">Ctrl B</span>
@@ -261,7 +261,7 @@ export default function SidebarNav({
                 <span
                     aria-hidden="true"
                     style={{ top: railTip.top }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#CBD7E6] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] animate-[railTipIn_110ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] animate-[railTipIn_110ms_ease-out]"
                 >
                     {railTip.text}
                 </span>

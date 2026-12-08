@@ -11,7 +11,7 @@ export function FilterReset({ onClick, label = 'Reset' }) {
         <button
             type="button"
             onClick={onClick}
-            className="px-3 py-2 min-h-[40px] text-xs font-semibold text-slate-600 hover:text-[#1B365D] rounded-lg hover:bg-[#F2F6FC] transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] shrink-0"
+            className="px-3 py-2 min-h-[40px] text-xs font-semibold text-slate-600 hover:text-[#1B365D] rounded-lg hover:bg-zinc-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] shrink-0"
         >
             {label}
         </button>

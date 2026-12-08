@@ -147,8 +147,8 @@ export default function PublicForms({
                 />
 
                 {/* Pola B — QR Meja Konter + Kode Harian Berotasi */}
-                <section className="rounded-lg border border-[#D8E1EC] bg-white overflow-hidden">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4EAF2] bg-[#F7F9FC] px-5 py-4">
+                <section className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECECEF] bg-[#FFFFFF] px-5 py-4">
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <h2 className="text-sm font-semibold text-slate-900">
@@ -178,7 +178,7 @@ export default function PublicForms({
 
                     <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-12">
                         {/* Kartu Kode Konter Harian */}
-                        <div className="lg:col-span-4 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-4 flex flex-col justify-between gap-4">
+                        <div className="lg:col-span-4 rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-4 flex flex-col justify-between gap-4">
                             <div>
                                 <div className="flex items-center justify-between gap-2">
                                     <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -186,14 +186,14 @@ export default function PublicForms({
                                     </span>
                                     <span className="text-[11px] font-mono text-slate-500">{counter.code_date}</span>
                                 </div>
-                                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#CBD7E6] bg-white px-4 py-3">
-                                    <span className="font-mono text-2xl font-bold tracking-[0.22em] text-[#1B365D]">
+                                <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-[#D4D4D8] bg-white px-4 py-3">
+                                    <span className="font-mono text-2xl font-bold tracking-[0.22em] text-slate-900">
                                         {counter.counter_code}
                                     </span>
                                     <button
                                         type="button"
                                         onClick={() => copyText('counter-code', counter.counter_code)}
-                                        className="rounded-md border border-[#D8E1EC] bg-[#F7F9FC] px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D]"
+                                        className="rounded-md border border-[#E4E4E7] bg-[#FFFFFF] px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                     >
                                         {copiedKey === 'counter-code' ? 'Tersalin' : 'Salin'}
                                     </button>
@@ -237,9 +237,9 @@ export default function PublicForms({
                                     qr: counter.customer_qr,
                                 },
                             ].map((card) => (
-                                <div key={card.key} className="rounded-lg border border-[#D8E1EC] bg-white p-4 flex flex-col justify-between gap-3">
+                                <div key={card.key} className="rounded-lg border border-[#E4E4E7] bg-white p-4 flex flex-col justify-between gap-3">
                                     <div className="flex items-start gap-3.5">
-                                        <div className="shrink-0 rounded-lg border border-[#E4EAF2] bg-white p-2">
+                                        <div className="shrink-0 rounded-lg border border-[#ECECEF] bg-white p-2">
                                             <img src={card.qr} alt={card.title} className="h-24 w-24 object-contain" />
                                         </div>
                                         <div className="min-w-0">
@@ -259,7 +259,7 @@ export default function PublicForms({
                                         <button
                                             type="button"
                                             onClick={() => copyText(`url-${card.key}`, card.url)}
-                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#D8E1EC] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D]"
+                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                         >
                                             {copiedKey === `url-${card.key}` ? 'Tersalin' : 'Salin Link'}
                                         </button>
@@ -267,7 +267,7 @@ export default function PublicForms({
                                             href={card.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#D8E1EC] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D]"
+                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                             title="Buka halaman form di tab baru"
                                         >
                                             <IconExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -281,7 +281,7 @@ export default function PublicForms({
 
                 {/* Pola A — Buat & Kelola QR Undangan Terikat */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    <section className="lg:col-span-4 rounded-lg border border-[#D8E1EC] bg-white p-5 self-start">
+                    <section className="lg:col-span-4 rounded-lg border border-[#E4E4E7] bg-white p-5 self-start">
                         <h2 className="text-sm font-semibold text-slate-900">Buat QR / Link Undangan</h2>
                         <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                             Paling aman untuk dikirim lewat WhatsApp: link otomatis terkunci ke tenant terkait dan langsung hangus setelah kuota habis.
@@ -303,7 +303,7 @@ export default function PublicForms({
                                             className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                                                 data.form_type === opt.value
                                                     ? 'border-[#1B365D] bg-[#1B365D] text-white'
-                                                    : 'border-[#D8E1EC] bg-white text-slate-700 hover:bg-slate-50'
+                                                    : 'border-[#E4E4E7] bg-white text-slate-700 hover:bg-slate-50'
                                             }`}
                                         >
                                             {opt.label}
@@ -361,8 +361,8 @@ export default function PublicForms({
                         </form>
                     </section>
 
-                    <section className="lg:col-span-8 rounded-lg border border-[#D8E1EC] bg-white overflow-hidden">
-                        <div className="border-b border-[#E4EAF2] bg-[#F7F9FC] px-5 py-3.5 flex items-center justify-between gap-2">
+                    <section className="lg:col-span-8 rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                        <div className="border-b border-[#ECECEF] bg-[#FFFFFF] px-5 py-3.5 flex items-center justify-between gap-2">
                             <div>
                                 <h2 className="text-sm font-semibold text-slate-900">Riwayat Link Undangan Terbaru</h2>
                                 <p className="text-xs text-slate-500">Semua link publik tetap membutuhkan verifikasi Tenancy sebelum terbit approval.</p>
@@ -375,7 +375,7 @@ export default function PublicForms({
                                 Belum ada tautan undangan untuk cabang ini. Buat undangan di sebelah kiri atau gunakan QR Meja Konter di atas.
                             </div>
                         ) : (
-                            <div className="divide-y divide-[#E4EAF2]">
+                            <div className="divide-y divide-[#ECECEF]">
                                 {invites.map((invite) => {
                                     const badge = STATUS_BADGE[invite.status] ?? { label: invite.status, color: 'gray' };
                                     return (
@@ -384,7 +384,7 @@ export default function PublicForms({
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-sm font-semibold text-slate-900">{invite.form_label}</span>
                                                     <Badge color={badge.color} size="sm">{badge.label}</Badge>
-                                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                                                    <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
                                                         {invite.used_count}/{invite.max_uses} terpakai
                                                     </span>
                                                 </div>
@@ -400,7 +400,7 @@ export default function PublicForms({
                                                 <button
                                                     type="button"
                                                     onClick={() => setInviteModal(invite)}
-                                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D]"
+                                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                                 >
                                                     <IconQr className="h-3.5 w-3.5" aria-hidden="true" />
                                                     <span>QR & Link</span>
@@ -430,12 +430,12 @@ export default function PublicForms({
                 open={Boolean(inviteModal)}
                 onClose={() => setInviteModal(null)}
                 title={inviteModal ? `QR Undangan — ${inviteModal.form_label}` : 'QR Undangan'}
-                icon={<IconQr className="h-4 w-4 text-[#1B365D]" aria-hidden="true" />}
+                icon={<IconQr className="h-4 w-4 text-slate-600" aria-hidden="true" />}
                 maxWidth="max-w-md"
             >
                 {inviteModal && (
                     <div className="space-y-4">
-                        <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2.5 text-xs">
+                        <div className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3.5 py-2.5 text-xs">
                             <div className="font-semibold text-slate-900">{inviteModal.tenant_name || 'Customer Umum'}</div>
                             {inviteModal.label && <div className="text-slate-600 mt-0.5">{inviteModal.label}</div>}
                             <div className="text-slate-500 mt-0.5">
@@ -443,14 +443,14 @@ export default function PublicForms({
                             </div>
                         </div>
 
-                        <div className="flex flex-col items-center justify-center rounded-lg border border-[#E4EAF2] bg-white p-4">
+                        <div className="flex flex-col items-center justify-center rounded-lg border border-[#ECECEF] bg-white p-4">
                             <img src={inviteModal.qr_svg} alt="QR Undangan Form Publik" className="h-52 w-52 object-contain" />
                             <span className="mt-2 text-[11px] text-slate-500 text-center">
                                 Pindai QR ini untuk mengisi formulir tanpa login.
                             </span>
                         </div>
 
-                        <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-2 text-[11px] font-mono text-slate-600 break-all">
+                        <div className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-2 text-[11px] font-mono text-slate-600 break-all">
                             {inviteModal.url}
                         </div>
 

@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 const dotColor = {
     approved: 'bg-[#1FA24C]',
     rejected: 'bg-red-500',
-    pending: 'bg-gray-200',
+    pending: 'bg-slate-200',
 };
 
 const textColor = {
     approved: 'text-emerald-700',
     rejected: 'text-red-700',
-    pending: 'text-gray-500',
+    pending: 'text-slate-500',
 };
 
 const statusLabel = { approved: 'Disetujui', rejected: 'Ditolak', pending: 'Menunggu' };
@@ -41,7 +41,7 @@ export default function StepProgressMini({ steps, align = 'left' }) {
                 aria-expanded={open}
                 aria-label={`Progress ${done} dari ${steps.length} tahap disetujui. Klik untuk detail.`}
                 title={steps.map((s) => `${s.label}: ${statusLabel[s.status] ?? s.status}`).join('\n')}
-                className="flex items-center gap-1 rounded-md px-1 py-1 focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                className="flex items-center gap-1 rounded-md px-1 py-1 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
             >
                 {steps.map((step, idx) => (
                     <span
@@ -52,11 +52,11 @@ export default function StepProgressMini({ steps, align = 'left' }) {
                         }`}
                     />
                 ))}
-                <span className="ml-1 text-[11px] font-medium text-gray-500 tabular-nums">{done}/{steps.length}</span>
+                <span className="ml-1 text-[11px] font-medium text-slate-500 tabular-nums">{done}/{steps.length}</span>
             </button>
             {open && (
                 <div
-                    className={`absolute top-full z-20 mt-1.5 w-56 rounded-xl border border-[#E2E5EA] bg-white p-2.5 text-left shadow-lg ${
+                    className={`absolute top-full z-20 mt-1.5 w-56 rounded-lg border border-[#E4E4E7] bg-white p-2.5 text-left shadow-lg ${
                         align === 'right' ? 'right-0' : 'left-0'
                     }`}
                     onClick={(e) => e.stopPropagation()}
@@ -65,7 +65,7 @@ export default function StepProgressMini({ steps, align = 'left' }) {
                         {steps.map((s, idx) => (
                             <li key={idx} className="flex items-center gap-2 text-xs">
                                 <span className={`h-2 w-2 rounded-full shrink-0 ${dotColor[s.status]}`} aria-hidden="true" />
-                                <span className="min-w-0 flex-1 truncate text-gray-700">{s.label}</span>
+                                <span className="min-w-0 flex-1 truncate text-slate-700">{s.label}</span>
                                 <span className={`shrink-0 font-medium ${textColor[s.status]}`}>{statusLabel[s.status] ?? s.status}</span>
                             </li>
                         ))}

@@ -60,14 +60,14 @@ export default function MonthGrid({
                 ))}
             </div>
 
-            <div className="overflow-hidden rounded-lg border border-[#DCE4F0]">
+            <div className="overflow-hidden rounded-lg border border-[#E4E4E7]">
                 {weeks.map((week, weekIndex) => {
                     const { segments, overflow } = weekSegments[weekIndex] ?? { segments: [], overflow: [] };
 
                     return (
                         <div
                             key={weekIndex}
-                            className="relative grid grid-cols-7 min-h-[64px] sm:min-h-[88px] border-b border-[#E6ECF5] last:border-b-0"
+                            className="relative grid grid-cols-7 min-h-[64px] sm:min-h-[88px] border-b border-[#ECECEF] last:border-b-0"
                         >
                             {week.map((d, dayIndex) => {
                                 const k = dayKey(d);
@@ -85,16 +85,16 @@ export default function MonthGrid({
                                         key={k}
                                         onClick={() => onCellClick(k, d)}
                                         title={holidayTitle || undefined}
-                                        className={`relative min-w-0 border-r border-[#E6ECF5] last:border-r-0 p-1 sm:px-1.5 sm:pt-1 cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-inset focus-within:outline-[#1B365D] ${
+                                        className={`relative min-w-0 border-r border-[#ECECEF] last:border-r-0 p-1 sm:px-1.5 sm:pt-1 cursor-pointer transition-colors focus-within:outline-2 focus-within:outline-inset focus-within:outline-[#1B365D] ${
                                             isSelected
                                                 ? "bg-[#EEF4FC] ring-2 ring-inset ring-[#1B365D]/35"
                                                 : dayHolidays.length > 0 && inMonth
-                                                  ? "bg-[repeating-linear-gradient(135deg,#ffffff,#ffffff_6px,#f5f8fd_6px,#f5f8fd_12px)] hover:bg-[#F2F6FC]"
+                                                  ? "bg-[repeating-linear-gradient(135deg,#ffffff,#ffffff_6px,#f4f4f5_6px,#f4f4f5_12px)] hover:bg-zinc-50"
                                                   : !inMonth
                                                     ? "bg-[#F9FBFE] text-slate-300"
                                                     : weekend
-                                                      ? "bg-[#FAFCFF] hover:bg-[#F2F6FC]"
-                                                      : "bg-white hover:bg-[#F5F8FD]"
+                                                      ? "bg-[#FFFFFF] hover:bg-zinc-50"
+                                                      : "bg-white hover:bg-zinc-50"
                                         }`}
                                     >
                                         <div className="flex items-center justify-between gap-1">
@@ -142,7 +142,7 @@ export default function MonthGrid({
                                             {dayHolidays.length > 0 && inMonth && (
                                                 <span
                                                     aria-hidden="true"
-                                                    className="hidden sm:inline-block min-w-0 truncate rounded bg-slate-200/75 px-1 py-[1px] text-[9px] font-medium leading-none text-slate-600"
+                                                    className="hidden sm:inline-block min-w-0 truncate rounded border border-[#E4E4E7] bg-white px-1 py-[1px] text-[9px] font-medium leading-none text-slate-600"
                                                 >
                                                     {dayHolidays[0].title}
                                                 </span>
@@ -172,7 +172,7 @@ export default function MonthGrid({
                                     if (e.urgent) {
                                         tone = "border-rose-300 border-l-rose-600 bg-rose-50 font-semibold text-rose-900";
                                     } else if (e.is_cancelled) {
-                                        tone = "border-slate-200 border-dashed bg-slate-50 text-slate-400 line-through";
+                                        tone = "border-slate-300 border-dashed bg-white text-slate-400 line-through";
                                     } else if (pending) {
                                         tone = `${past ? meta.chipPast : meta.chip} border-dashed`;
                                     } else {

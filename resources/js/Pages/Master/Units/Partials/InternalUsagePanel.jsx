@@ -105,7 +105,7 @@ export default function InternalUsagePanel({ unit, departments = [], canEdit = t
                     <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Riwayat</p>
                     <ul className="space-y-1.5">
                         {history.map((row) => (
-                            <li key={row.id} className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-2.5 py-2 text-xs">
+                            <li key={row.id} className="flex items-center justify-between gap-2 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-2 text-xs">
                                 <span className="min-w-0 truncate text-slate-700">
                                     {row.department ?? 'Tanpa divisi'}
                                     {row.pic_name ? ` · ${row.pic_name}` : ''}

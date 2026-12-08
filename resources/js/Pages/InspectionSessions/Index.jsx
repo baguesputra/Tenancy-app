@@ -168,7 +168,7 @@ export default function Index({
 
                 {!isCapa && sessions && (
                     <div className="overflow-hidden rounded-lg surface-card">
-                        <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-wrap items-center gap-2">
+                        <div className="border-b border-[#ECECEF] bg-white px-4 py-3 flex flex-wrap items-center gap-2">
                             <SelectInput
                                 value={filters.status ?? ''}
                                 onChange={(e) => updateSessionFilter('status', e.target.value)}
@@ -230,7 +230,7 @@ export default function Index({
                                                 </span>
                                                 <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
                                                     <span>{session.ended_at ? `s/d ${formatDateTimeShortID(session.ended_at)}` : 'Sedang berjalan'}</span>
-                                                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                                                    <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
                                                         {durationText}
                                                     </span>
                                                 </span>
@@ -306,7 +306,7 @@ export default function Index({
                                     <Link
                                         key={session.id}
                                         href={`/inspection-sessions/${session.id}`}
-                                        className="block rounded-xl surface-card card-interactive p-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                                        className="block rounded-lg surface-card card-interactive p-3.5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                                     >
                                         <div className="flex items-start justify-between gap-3">
                                             <div className="min-w-0">
@@ -350,7 +350,7 @@ export default function Index({
                                 </div>
                             )}
                             {sessions.last_page > 1 && (
-                                <div className="border-t border-[#E4EAF2] bg-white">
+                                <div className="border-t border-[#ECECEF] bg-white">
                                     <Pagination meta={sessions} links={sessions.links} />
                                 </div>
                             )}
@@ -360,7 +360,7 @@ export default function Index({
 
                 {isCapa && findings && (
                     <div className="overflow-hidden rounded-lg surface-card">
-                        <div role="group" aria-label="Filter status temuan CAPA" className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3">
+                        <div role="group" aria-label="Filter status temuan CAPA" className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3">
                             {capaKpis.map((k) => {
                                 const active = (filters.status ?? '') === k.key;
                                 return (
@@ -386,7 +386,7 @@ export default function Index({
                             })}
                         </div>
 
-                        <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                        <div className="border-b border-[#ECECEF] bg-white px-4 py-3">
                             <div className="flex flex-col gap-2 sm:flex-row">
                                 <div className="min-w-0 flex-1">
                                     <TextInput
@@ -437,7 +437,7 @@ export default function Index({
                             emptyTitle={hasCapaFilter ? 'Tidak ada temuan cocok' : 'Belum ada temuan CAPA'}
                             emptyDescription={hasCapaFilter ? 'Coba ubah kata kunci atau reset filter.' : 'Temuan akan tercatat otomatis saat inspeksi sidak diselesaikan.'}
                         />
-                        <div className="border-t border-[#E4EAF2] bg-white">
+                        <div className="border-t border-[#ECECEF] bg-white">
                             <Pagination meta={findings} links={findings.links} />
                         </div>
                     </div>

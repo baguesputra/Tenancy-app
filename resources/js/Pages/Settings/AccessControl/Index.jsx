@@ -168,7 +168,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                 <StatTiles items={stats} />
 
                 <div className="overflow-hidden rounded-lg surface-card">
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3">
                         <TextInput
                             leadingIcon={<IconSearch className="w-4 h-4" />}
                             clearable
@@ -199,7 +199,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                     <span className="block min-w-0">
                                         <span className="flex items-center gap-2 font-semibold text-[13px] text-slate-900">
                                             <span className="truncate">{getRoleLabel(role.name)}</span>
-                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">Role Anda</span>}
+                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">Role Anda</span>}
                                         </span>
                                         {getRoleDescription(role.name) && (
                                             <span className="block text-[11px] text-slate-500 mt-0.5">{getRoleDescription(role.name)}</span>
@@ -240,7 +240,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                 </DataTable>
                 </div>
 
-                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                    <div className="sm:hidden divide-y divide-[#ECECEF]">
                         {filteredRoles.map((role) => (
                             <div
                                 key={role.id}
@@ -255,7 +255,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                     <div className="flex-1 min-w-0">
                                         <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
                                             <span className="truncate">{getRoleLabel(role.name)}</span>
-                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Role Anda</span>}
+                                            {authRoles.includes(role.name) && <span className="shrink-0 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-xs text-slate-600">Role Anda</span>}
                                         </p>
                                         {getRoleDescription(role.name) && (
                                             <p className="text-xs text-slate-500 mt-0.5">{getRoleDescription(role.name)}</p>
@@ -297,7 +297,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                 >
                     {panelRole && (
                         <>
-                            <div className="rounded-xl border border-[#DCE4F0] bg-white p-4 mb-3 shadow-sm">
+                            <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 mb-3 shadow-sm">
                                 <p className="text-xs text-slate-500">Role</p>
                                 <div className="mt-1 flex flex-wrap items-center gap-2">
                                     <p className="text-base font-semibold text-slate-900 truncate">{getRoleLabel(panelRole.name)}</p>
@@ -309,18 +309,18 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                             </div>
 
                             {errors.permissions && (
-                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5 mb-3" role="alert">
+                                <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2.5 mb-3" role="alert">
                                     {errors.permissions}
                                 </p>
                             )}
 
                             {isSelfRole && (
-                                <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 mb-3">
+                                <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5 mb-3">
                                     Ini role Anda sendiri. Permission kunci tidak bisa dicabut demi keamanan.
                                 </p>
                             )}
 
-                            <div className="flex gap-1 segmented-sapphire rounded-xl p-1 mb-3">
+                            <div className="flex gap-1 segmented-sapphire rounded-lg p-1 mb-3">
                                 {[['permissions', 'Permission'], ['scopes', 'Batasan Master']].map(([key, label]) => (
                                     <button
                                         key={key}
@@ -339,7 +339,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                         Kosong = tanpa batas (lihat semua). Tenancy: 1 baris “Semua kecuali Open Counter”. Marketing: 1 baris “Hanya Open Counter”. Tanpa baris Lihat = data disembunyikan walau permission ada.
                                     </p>
                                     {scopeRows.map((row, idx) => (
-                                        <div key={idx} className="rounded-xl border border-[#DCE4F0] bg-white p-3 mb-2.5">
+                                        <div key={idx} className="rounded-lg border border-[#E4E4E7] bg-white p-3 mb-2.5">
                                             <div className="flex items-center justify-between mb-2">
                                                 <span className="text-xs font-semibold text-slate-700">Kategori {idx + 1}</span>
                                                 {scopeRows.length > 1 && (
@@ -361,14 +361,14 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                             <select
                                                 value={row.tenant_category_id}
                                                 onChange={(e) => updateScopeRow(idx, 'tenant_category_id', e.target.value ? Number(e.target.value) : '')}
-                                                className="w-full text-sm border border-[#DCE4F0] rounded-lg px-2.5 py-2 mb-2"
+                                                className="w-full text-sm border border-[#E4E4E7] rounded-lg px-2.5 py-2 mb-2"
                                             >
                                                 {(row.mode || 'include') === 'include' && <option value="">Semua Kategori</option>}
                                                 {(row.mode || 'include') === 'exclude' && <option value="">Pilih kategori...</option>}
                                                 {tenantCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                                             </select>
                                             <div className="space-y-1.5">
-                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                <div className="flex items-center justify-between rounded-lg bg-[#FFFFFF] border border-[#ECECEF] px-3 py-2">
                                                     <span className="text-xs font-medium text-slate-700">Lihat</span>
                                                     <Checkbox label="" checked={row.can_view} onChange={() => updateScopeRow(idx, 'can_view', !row.can_view)} aria-label="Boleh lihat" />
                                                 </div>
@@ -378,11 +378,11 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                                         <Checkbox label="" checked={row.view_own_only} onChange={() => updateScopeRow(idx, 'view_own_only', !row.view_own_only)} aria-label="Lihat hanya buatan sendiri" />
                                                     </div>
                                                 )}
-                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                <div className="flex items-center justify-between rounded-lg bg-[#FFFFFF] border border-[#ECECEF] px-3 py-2">
                                                     <span className="text-xs font-medium text-slate-700">Tambah</span>
                                                     <Checkbox label="" checked={row.can_create} onChange={() => updateScopeRow(idx, 'can_create', !row.can_create)} aria-label="Boleh tambah" />
                                                 </div>
-                                                <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2">
+                                                <div className="flex items-center justify-between rounded-lg bg-[#FFFFFF] border border-[#ECECEF] px-3 py-2">
                                                     <span className="text-xs font-medium text-slate-700">Ubah</span>
                                                     <Checkbox label="" checked={row.can_edit} onChange={() => updateScopeRow(idx, 'can_edit', !row.can_edit)} aria-label="Boleh ubah" />
                                                 </div>
@@ -428,7 +428,7 @@ export default function Index({ roles = [], permissions = [], groups = [], authR
                                         expanded={expanded}
                                         onToggle={() => setCollapsed((prev) => ({ ...prev, [group.key]: expanded }))}
                                     >
-                                        <div className="flex items-center justify-between rounded-lg bg-[#F5F8FD] border border-[#E6ECF5] px-3 py-2 mb-2">
+                                        <div className="flex items-center justify-between rounded-lg bg-[#FFFFFF] border border-[#ECECEF] px-3 py-2 mb-2">
                                             <span className="text-xs font-medium text-slate-700">Pilih semua {group.label}</span>
                                             <Checkbox
                                                 label=""

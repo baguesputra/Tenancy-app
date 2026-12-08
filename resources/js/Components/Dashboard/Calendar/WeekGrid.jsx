@@ -36,7 +36,7 @@ export default function WeekGrid({
                             key={k}
                             className={`flex w-64 shrink-0 snap-start flex-col rounded-lg border bg-white xl:w-auto xl:min-w-0 ${
                                 isSelected
-                                    ? "border-[#0F1E36] ring-1 ring-[#0F1E36]/20"
+                                    ? "border-[#1B365D] ring-1 ring-[#1B365D]/20"
                                     : "border-slate-200"
                             }`}
                         >
@@ -46,15 +46,15 @@ export default function WeekGrid({
                                 onClick={() => onSelectDay(k)}
                                 className={`flex items-center justify-between gap-2 border-b px-3 py-2.5 text-left transition-colors ${
                                     isSelected
-                                        ? "border-[#0F1E36]/15 bg-[#0F1E36]/[0.04]"
-                                        : "border-slate-100 bg-slate-50/70 hover:bg-slate-100/70"
+                                        ? "border-[#1B365D]/15 bg-[#1B365D]/[0.04]"
+                                        : "border-[#E4E4E7] bg-white hover:bg-zinc-50"
                                 }`}
                             >
                                 <div className="flex items-center gap-2 min-w-0">
                                     <span
                                         className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
                                             isToday
-                                                ? "bg-[#0F1E36] text-white"
+                                                ? "bg-[#1B365D] text-white"
                                                 : dayHolidays.length > 0
                                                   ? "bg-rose-50 text-rose-700"
                                                   : "bg-white text-slate-800 ring-1 ring-slate-200"
@@ -100,11 +100,11 @@ export default function WeekGrid({
                                             <EventWrap
                                                 key={`${k}-${e.id}`}
                                                 href={e.url}
-                                                className={`block rounded-md border border-l-2 p-2 transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`block rounded-md border border-l-2 p-2 transition-shadow hover:shadow-sm focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     e.urgent
                                                         ? "border-rose-200 border-l-rose-600 bg-rose-50/50"
                                                         : e.is_cancelled
-                                                          ? "border-slate-200 border-dashed border-l-slate-300 bg-slate-50 opacity-70"
+                                                          ? "border-slate-300 border-dashed border-l-slate-300 bg-white opacity-70"
                                                           : pending
                                                             ? `border-slate-200 border-dashed ${meta.accent} bg-white`
                                                             : `border-slate-200 ${meta.accent} bg-white`
@@ -145,7 +145,7 @@ export default function WeekGrid({
                                                             <span className="truncate">{e.unit_label}</span>
                                                         )}
                                                         {span && (
-                                                            <span className="rounded bg-slate-100 px-1 py-0.5 font-medium text-slate-600">
+                                                            <span className="rounded border border-[#E4E4E7] bg-white px-1 py-0.5 font-medium text-slate-600">
                                                                 {span}
                                                             </span>
                                                         )}

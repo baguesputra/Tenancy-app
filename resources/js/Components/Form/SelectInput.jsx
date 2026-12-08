@@ -10,7 +10,7 @@ export default function SelectInput({ error, className = '', loading = false, ..
                     bg-no-repeat bg-[right_0.75rem_center] bg-[length:1rem]
                     ${error
                         ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
-                        : 'border-slate-300 focus:border-[#0F1E36] focus:ring-[#0F1E36]/10'
+                        : 'border-[#D4D4D8] focus:border-[#1B365D] focus:ring-[#1B365D]/10'
                     }
                     ${loading ? 'opacity-70' : ''}
                     ${className}`}

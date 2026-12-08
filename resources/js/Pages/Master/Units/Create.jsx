@@ -14,14 +14,14 @@ export default function Create(props) {
                 actions={
                     <Link
                         href="/units"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-[#DCE4F0] rounded-lg hover:bg-[#F2F6FC] hover:text-[#1B365D] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-[#E4E4E7] rounded-lg hover:bg-zinc-50 hover:text-[#1B365D] transition-colors"
                     >
                         Kembali ke Daftar Unit
                     </Link>
                 }
             />
 
-            <div className="surface-card rounded-xl p-5 sm:p-6">
+            <div className="surface-card rounded-lg p-5 sm:p-6">
                 <UnitForm {...props} />
             </div>
         </div>

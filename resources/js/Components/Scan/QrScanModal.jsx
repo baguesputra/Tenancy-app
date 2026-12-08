@@ -138,16 +138,16 @@ export default function QrScanModal({ open, onClose, sessionId = null, title = '
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Scan QR tenant">
             <div className="absolute inset-0 bg-black/60" onClick={() => { stopAll(); onClose?.(); }} aria-hidden="true" />
             <div className="relative w-full sm:max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl overflow-hidden shadow-xl">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                     <div>
-                        <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-                        <p className="text-xs text-gray-500 mt-0.5">{description}</p>
+                        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">{description}</p>
                     </div>
                     <button
                         type="button"
                         onClick={() => { stopAll(); onClose?.(); }}
                         aria-label="Tutup pemindai"
-                        className="h-10 w-10 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 min-h-[44px] min-w-[44px]"
+                        className="h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 min-h-[44px] min-w-[44px]"
                     >
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -156,10 +156,10 @@ export default function QrScanModal({ open, onClose, sessionId = null, title = '
                 </div>
 
                 <div className="p-5 space-y-4">
-                    <div className="relative rounded-xl overflow-hidden bg-black aspect-square">
+                    <div className="relative rounded-lg overflow-hidden bg-black aspect-square">
                         <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                            <div className="w-52 h-52 border-2 border-white/80 rounded-xl" />
+                            <div className="w-52 h-52 border-2 border-white/80 rounded-lg" />
                         </div>
                         {scanning && (
                             <p className="absolute bottom-2 left-0 right-0 text-center text-[11px] text-white/90">Mencari QR…</p>

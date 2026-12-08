@@ -26,22 +26,22 @@ export function RevisionTimeline({ revisions = [] }) {
     return (
         <div className="space-y-3">
             {revisions.map((r) => (
-                <div key={r.id} className="rounded-xl border border-[#E2E5EA] bg-white p-3.5">
+                <div key={r.id} className="rounded-lg border border-[#E4E4E7] bg-white p-3.5">
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-bold text-gray-900">Revisi #{r.revision_no}</p>
-                        <p className="text-[11px] text-gray-400">{r.revised_by_name ? `${r.revised_by_name} · ` : ''}{new Date(r.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+                        <p className="text-xs font-bold text-slate-900">Revisi #{r.revision_no}</p>
+                        <p className="text-[11px] text-slate-400">{r.revised_by_name ? `${r.revised_by_name} · ` : ''}{new Date(r.created_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
                     </div>
-                    <ul className="mt-2 space-y-1 text-xs text-gray-700">
+                    <ul className="mt-2 space-y-1 text-xs text-slate-700">
                         {Object.entries(r.changes ?? {}).map(([f, c]) => (
                             <li key={f}>
                                 <span className="font-medium">{FIELD_LABEL[f] ?? f}:</span>{' '}
-                                <span className="line-through text-gray-400">{c.old ?? '—'}</span>
+                                <span className="line-through text-slate-400">{c.old ?? '—'}</span>
                                 {' → '}
-                                <span className="font-semibold text-gray-900">{c.new ?? '—'}</span>
+                                <span className="font-semibold text-slate-900">{c.new ?? '—'}</span>
                             </li>
                         ))}
                     </ul>
-                    <p className="mt-2 text-xs text-gray-600 bg-gray-50 rounded-lg px-2.5 py-2">“{r.reason}”</p>
+                    <p className="mt-2 text-xs text-slate-600 border border-[#E4E4E7] bg-white rounded-lg px-2.5 py-2">“{r.reason}”</p>
                 </div>
             ))}
         </div>
@@ -110,12 +110,12 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Ajukan revisi">
             <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden="true" />
             <form onSubmit={submit} className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-xl">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                     <div>
-                        <p className="text-sm font-semibold text-gray-900">Ajukan Revisi</p>
-                        <p className="text-xs text-gray-500 font-mono">{permit.permit_number}</p>
+                        <p className="text-sm font-semibold text-slate-900">Ajukan Revisi</p>
+                        <p className="text-xs text-slate-500 font-mono">{permit.permit_number}</p>
                     </div>
-                    <button type="button" onClick={onClose} aria-label="Tutup" className="h-10 w-10 flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 min-h-[44px] min-w-[44px]">
+                    <button type="button" onClick={onClose} aria-label="Tutup" className="h-10 w-10 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 min-h-[44px] min-w-[44px]">
                         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>

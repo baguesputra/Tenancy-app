@@ -45,7 +45,7 @@ const DOMAIN_STYLE = {
         mono: false,
     },
     nav: {
-        iconBox: 'bg-slate-100/90 text-slate-600 border-slate-200/80',
+        iconBox: 'bg-white text-slate-600 border-[#E4E4E7]',
         activeIconBox: 'bg-[#1B365D] text-white border-[#1B365D] shadow-xs',
         mono: false,
     },
@@ -53,11 +53,11 @@ const DOMAIN_STYLE = {
 
 const STATUS_META_MAP = {
     aktif: { label: 'Aktif', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-    nonaktif: { label: 'Nonaktif', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+    nonaktif: { label: 'Nonaktif', cls: 'bg-white text-slate-600 ring-[#E4E4E7]' },
     approved: { label: 'Disetujui', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     pending: { label: 'Antre', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
-    draft: { label: 'Draft', cls: 'bg-slate-100 text-slate-700 ring-slate-200' },
+    draft: { label: 'Draft', cls: 'bg-white text-slate-700 ring-[#E4E4E7]' },
     in_progress: { label: 'Berjalan', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
     'pengisian divisi': { label: 'Pengisian Divisi', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
     'pengukuran ulang': { label: 'Ukur Ulang', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
@@ -65,7 +65,7 @@ const STATUS_META_MAP = {
     'sebelum fitout': { label: 'Pra-Fitout', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
     'setelah fitout': { label: 'Pasca-Fitout', cls: 'bg-teal-50 text-teal-700 ring-teal-200' },
     rejected: { label: 'Ditolak', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
-    cancelled: { label: 'Dibatalkan', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
+    cancelled: { label: 'Dibatalkan', cls: 'bg-white text-slate-600 ring-[#E4E4E7]' },
     sewa: { label: 'Sewa', cls: 'bg-teal-50 text-teal-700 ring-teal-200' },
     internal: { label: 'Internal', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
     umum: { label: 'Fasilitas', cls: 'bg-violet-50 text-violet-700 ring-violet-200' },
@@ -85,7 +85,7 @@ function resolveMetaBadge(meta, tone = null) {
     const key = String(meta).trim().toLowerCase();
     const mapped = STATUS_META_MAP[key];
     if (mapped) return { ...mapped, dot: null };
-    return { label: meta, cls: 'bg-slate-100 text-slate-600 ring-slate-200', dot: null };
+    return { label: meta, cls: 'bg-white text-slate-600 ring-[#E4E4E7]', dot: null };
 }
 
 function escapeRegExp(str) {
@@ -535,7 +535,7 @@ export default function CommandPalette({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.05)] hover:border-slate-300 hover:text-slate-800 transition-colors"
+                        className="rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[10px] font-mono font-semibold text-slate-500 shadow-[0_1px_0_rgba(9,9,11,0.04)] hover:border-[#A1A1AA] hover:text-slate-800 transition-colors"
                     >
                         ESC
                     </button>
@@ -549,7 +549,7 @@ export default function CommandPalette({
                 </div>
 
                 {/* Scope Filter Chips */}
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-[#F8FAFC] px-3.5 py-2">
+                <div className="flex items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-3.5 py-2">
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Filter kategori pencarian">
                         {scopeTabs.map((tab) => {
                             const selected = scope === tab.key;
@@ -576,7 +576,7 @@ export default function CommandPalette({
                                             className={`rounded-full px-1.5 py-px font-mono text-[10px] font-semibold tabular-nums leading-tight ${
                                                 selected
                                                     ? 'bg-white/20 text-white'
-                                                    : 'bg-slate-100 text-slate-600'
+                                                    : 'border border-[#E4E4E7] bg-white text-slate-600'
                                             }`}
                                         >
                                             {count}
@@ -603,7 +603,7 @@ export default function CommandPalette({
                     {showSkeleton ? (
                         <div className="space-y-2 px-4 py-3" aria-live="polite" aria-busy="true">
                             {[0, 1, 2].map((n) => (
-                                <div key={n} className="flex items-center gap-3 rounded-xl px-2 py-2 animate-pulse">
+                                <div key={n} className="flex items-center gap-3 rounded-lg px-2 py-2 animate-pulse">
                                     <span className="h-8 w-8 rounded-lg bg-slate-200/80 shrink-0" />
                                     <div className="flex-1 space-y-1.5">
                                         <span className="block h-3.5 w-44 rounded bg-slate-200/80" />
@@ -615,7 +615,7 @@ export default function CommandPalette({
                         </div>
                     ) : flatItems.length === 0 ? (
                         <div className="px-6 py-11 text-center">
-                            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-slate-400">
                                 <IconSearch className="h-5 w-5" aria-hidden="true" />
                             </span>
                             <p className="mt-3 text-sm font-semibold text-slate-800">
@@ -673,7 +673,7 @@ export default function CommandPalette({
                                                     data-idx={idx}
                                                     onMouseEnter={() => setActiveIndex(idx)}
                                                     onClick={() => selectItem(item)}
-                                                    className={`group flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all ${
+                                                    className={`group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all ${
                                                         isSelected
                                                             ? 'border-[#1B365D]/25 bg-[#1B365D]/[0.065] text-[#11284B] shadow-2xs'
                                                             : 'border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70'
@@ -727,10 +727,10 @@ export default function CommandPalette({
                                                     data-idx={idx}
                                                     onMouseEnter={() => setActiveIndex(idx)}
                                                     onClick={() => selectItem(item)}
-                                                    className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-all ${
+                                                    className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-all ${
                                                         isSelected
-                                                            ? 'bg-[#1B365D]/[0.07] text-[#11284B] shadow-[inset_3px_0_0_0_#1B365D]'
-                                                            : 'text-slate-700 hover:bg-slate-50'
+                                                            ? 'bg-zinc-100/90 text-slate-900'
+                                                            : 'text-slate-700 hover:bg-zinc-50'
                                                     }`}
                                                 >
                                                     <span

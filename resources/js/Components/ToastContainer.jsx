@@ -43,7 +43,7 @@ export default function ToastContainer() {
                     <div
                         key={toast.id}
                         role={isError ? 'alert' : 'status'}
-                        className={`pointer-events-auto relative overflow-hidden rounded-xl border bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.06)] animate-[slideUp_180ms_ease-out] ${
+                        className={`pointer-events-auto relative overflow-hidden rounded-lg border bg-white shadow-[0_12px_32px_-8px_rgba(15,23,42,0.18),0_2px_8px_-2px_rgba(15,23,42,0.06)] animate-[slideUp_180ms_ease-out] ${
                             isError ? 'border-rose-200/90' : 'border-slate-200/90'
                         }`}
                     >

@@ -46,25 +46,25 @@ export default function TenantDrawer({ units = [] }) {
 
                 {/* Penanda Area Gabungan jika unit tergabung dalam UnitGroup */}
                 {unit.group_name && (
-                    <div className="flex items-center justify-between rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2.5 text-xs">
+                    <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5 text-xs">
                         <span className="text-slate-500 font-medium">Area Gabungan</span>
-                        <span className="font-mono font-semibold text-[#1B365D]">{unit.group_name}</span>
+                        <span className="font-mono font-semibold text-slate-900">{unit.group_name}</span>
                     </div>
                 )}
 
                 {/* Konten sesuai status sebenarnya (Tenant / Internal / Fasilitas / Pipeline / Kosong) */}
                 {tenant ? (
                     <div className="space-y-4">
-                        <div className="rounded-lg border border-[#D8E1EC] bg-white p-4">
+                        <div className="rounded-lg border border-[#E4E4E7] bg-white p-4">
                             <div className="flex items-center gap-3.5">
                                 {tenant.logo_url ? (
                                     <img
                                         src={tenant.logo_url}
                                         alt={tenant.name}
-                                        className="w-13 h-13 object-contain rounded-lg border border-[#D8E1EC] bg-white p-1.5 shrink-0"
+                                        className="w-13 h-13 object-contain rounded-lg border border-[#E4E4E7] bg-white p-1.5 shrink-0"
                                     />
                                 ) : (
-                                    <div className="w-13 h-13 rounded-lg bg-[#EEF3FA] border border-[#D8E1EC] text-[#1B365D] flex items-center justify-center font-bold text-base shrink-0">
+                                    <div className="w-13 h-13 rounded-lg bg-white border border-[#E4E4E7] text-slate-700 flex items-center justify-center font-bold text-base shrink-0">
                                         {tenant.name.slice(0, 2).toUpperCase()}
                                     </div>
                                 )}
@@ -78,11 +78,11 @@ export default function TenantDrawer({ units = [] }) {
                                         </p>
                                     )}
                                     <div className="mt-1.5 flex items-center gap-1.5 flex-wrap">
-                                        <span className="inline-flex items-center rounded-md bg-[#EEF3FA] px-2 py-0.5 text-[11px] font-medium text-[#1B365D]">
+                                        <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
                                             {tenant.category}
                                         </span>
                                         {tenant.contract_number && (
-                                            <span className="inline-flex items-center rounded-md border border-[#D8E1EC] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
+                                            <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700">
                                                 {tenant.contract_number}
                                             </span>
                                         )}
@@ -91,7 +91,7 @@ export default function TenantDrawer({ units = [] }) {
                             </div>
 
                             {/* Kontak & PIC */}
-                            <dl className="mt-4 pt-3.5 border-t border-[#EBF0F6] grid grid-cols-1 gap-3">
+                            <dl className="mt-4 pt-3.5 border-t border-[#ECECEF] grid grid-cols-1 gap-3">
                                 <div>
                                     <dt className="text-[11px] font-medium text-slate-500">Penanggung Jawab (PIC)</dt>
                                     <dd className="mt-0.5 text-[13px] font-semibold text-slate-900">
@@ -134,14 +134,14 @@ export default function TenantDrawer({ units = [] }) {
                             </Link>
                             <Link
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
-                                className="px-3.5 py-2.5 bg-white hover:bg-[#F7F9FC] text-slate-700 text-xs font-semibold rounded-lg border border-[#D8E1EC] hover:border-[#9FB3CC] transition-colors"
+                                className="px-3.5 py-2.5 bg-white hover:bg-zinc-50 text-slate-700 text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
                                 Kelola Unit
                             </Link>
                         </div>
                     </div>
                 ) : isInternal ? (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-5">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-5">
                         <div className="flex items-start gap-3">
                             <span className="h-9 w-9 shrink-0 rounded-lg bg-indigo-50 border border-indigo-200/70 text-indigo-700 flex items-center justify-center">
                                 <IconBuilding className="w-4 h-4" aria-hidden="true" />
@@ -152,7 +152,7 @@ export default function TenantDrawer({ units = [] }) {
                                     Unit ini dialokasikan untuk operasional internal gedung dan tidak masuk hitungan okupansi sewa tenant.
                                 </p>
                                 {unit.internal_department && (
-                                    <div className="mt-3 rounded-md border border-[#E4EAF2] bg-[#F7F9FC] px-3 py-2">
+                                    <div className="mt-3 rounded-md border border-[#ECECEF] bg-[#FFFFFF] px-3 py-2">
                                         <span className="block text-[10.5px] font-medium text-slate-500">Departemen Pengguna</span>
                                         <span className="mt-0.5 block text-xs font-semibold text-slate-900">
                                             {unit.internal_department}
@@ -161,17 +161,17 @@ export default function TenantDrawer({ units = [] }) {
                                 )}
                             </div>
                         </div>
-                        <div className="mt-4 pt-3.5 border-t border-[#EBF0F6] flex justify-end">
+                        <div className="mt-4 pt-3.5 border-t border-[#ECECEF] flex justify-end">
                             <Link
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F9FC] text-[#1B365D] text-xs font-semibold rounded-lg border border-[#D8E1EC] hover:border-[#9FB3CC] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-50 text-[#1B365D] text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
                                 Buka Detail di Master Unit
                             </Link>
                         </div>
                     </div>
                 ) : isCommon ? (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-5">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-5">
                         <div className="flex items-start gap-3">
                             <span className="h-9 w-9 shrink-0 rounded-lg bg-violet-50 border border-violet-200/70 text-violet-700 flex items-center justify-center">
                                 <IconBuilding className="w-4 h-4" aria-hidden="true" />
@@ -183,17 +183,17 @@ export default function TenantDrawer({ units = [] }) {
                                 </p>
                             </div>
                         </div>
-                        <div className="mt-4 pt-3.5 border-t border-[#EBF0F6] flex justify-end">
+                        <div className="mt-4 pt-3.5 border-t border-[#ECECEF] flex justify-end">
                             <Link
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F9FC] text-[#1B365D] text-xs font-semibold rounded-lg border border-[#D8E1EC] hover:border-[#9FB3CC] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-50 text-[#1B365D] text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
                                 Buka Detail di Master Unit
                             </Link>
                         </div>
                     </div>
                 ) : isPipeline ? (
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-5">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white p-5">
                         <div className="flex items-start gap-3">
                             <span className="h-9 w-9 shrink-0 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-700 flex items-center justify-center">
                                 <IconDoor className="w-4 h-4" aria-hidden="true" />
@@ -207,7 +207,7 @@ export default function TenantDrawer({ units = [] }) {
                                 </p>
                             </div>
                         </div>
-                        <div className="mt-4 pt-3.5 border-t border-[#EBF0F6] flex items-center justify-end gap-2">
+                        <div className="mt-4 pt-3.5 border-t border-[#ECECEF] flex items-center justify-end gap-2">
                             {can('loos.view') && (
                                 <Link
                                     href="/loos"
@@ -218,15 +218,15 @@ export default function TenantDrawer({ units = [] }) {
                             )}
                             <Link
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F7F9FC] text-slate-700 text-xs font-semibold rounded-lg border border-[#D8E1EC] hover:border-[#9FB3CC] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-50 text-slate-700 text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
                                 Kelola Unit
                             </Link>
                         </div>
                     </div>
                 ) : (
-                    <div className="rounded-lg border border-dashed border-[#CBD7E6] bg-[#F7F9FC] p-6 text-center">
-                        <div className="w-10 h-10 mx-auto rounded-lg bg-white border border-[#D8E1EC] flex items-center justify-center text-slate-400 mb-2.5">
+                    <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-[#FFFFFF] p-6 text-center">
+                        <div className="w-10 h-10 mx-auto rounded-lg bg-white border border-[#E4E4E7] flex items-center justify-center text-slate-400 mb-2.5">
                             <IconDoor className="w-5 h-5" aria-hidden="true" />
                         </div>
                         <h4 className="font-semibold text-slate-800 text-sm">Unit Kosong · Siap Sewa</h4>
@@ -244,7 +244,7 @@ export default function TenantDrawer({ units = [] }) {
                             )}
                             <Link
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-[#D8E1EC] hover:border-[#9FB3CC] transition-colors"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
                                 Detail Master Unit
                             </Link>

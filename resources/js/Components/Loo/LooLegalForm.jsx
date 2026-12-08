@@ -175,7 +175,7 @@ function LegalDocRow({
                         />
                         <span className="text-xs font-semibold text-slate-800">{doc.label}</span>
                         {doc.optionalNote && (
-                            <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                            <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
                                 {doc.optionalNote}
                             </span>
                         )}
@@ -221,7 +221,7 @@ function LegalDocRow({
                                 <button
                                     type="button"
                                     onClick={() => onPreviewFile(doc.label, selected, stored)}
-                                    className="inline-flex items-center gap-1 rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                    className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
                                     <span>Preview</span>
@@ -230,7 +230,7 @@ function LegalDocRow({
                             <button
                                 type="button"
                                 onClick={triggerPick}
-                                className="inline-flex items-center rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 Ganti
                             </button>
@@ -248,7 +248,7 @@ function LegalDocRow({
                         <button
                             type="button"
                             onClick={triggerPick}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-[#1B365D]/30 bg-[#F7F9FC] px-3 py-1.5 text-xs font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-md border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
                         >
                             <IconUpload className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Unggah</span>
@@ -423,9 +423,9 @@ export default function LooLegalForm({
         return (
             <div className="space-y-4">
                 {(showEntityCard || showPicCard) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x sm:divide-[#ECECEF] pb-4 border-b border-[#ECECEF]">
                         {showEntityCard && (
-                            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                            <div className={showPicCard ? 'sm:pr-5 space-y-2.5' : 'space-y-2.5'}>
                                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                     Identitas Badan Hukum
                                 </p>
@@ -455,7 +455,7 @@ export default function LooLegalForm({
                         )}
 
                         {showPicCard && (
-                            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                            <div className={showEntityCard ? 'sm:pl-5 space-y-2.5' : 'space-y-2.5'}>
                                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                     PIC Legal
                                 </p>
@@ -491,9 +491,9 @@ export default function LooLegalForm({
                 )}
 
                 {allowedDocs.length > 0 && (
-                    <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
-                        <div className="border-b border-[#E4EAF2] bg-[#F7F9FC] px-4 py-2 flex items-center justify-between gap-2">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                    <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                        <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Dokumen Legalitas
                             </p>
                             <span className="text-[11px] text-slate-500">Akses baca</span>
@@ -519,7 +519,7 @@ export default function LooLegalForm({
                                             <button
                                                 type="button"
                                                 onClick={() => openPreview(doc.label, null, path)}
-                                                className="inline-flex items-center gap-1 shrink-0 rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                                className="inline-flex items-center gap-1 shrink-0 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                                             >
                                                 <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
                                                 <span>Preview</span>
@@ -552,10 +552,10 @@ export default function LooLegalForm({
     if (readOnly) {
         return (
             <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-0 sm:divide-x sm:divide-[#ECECEF] pb-4 border-b border-[#ECECEF]">
+                    <div className="sm:pr-5 space-y-2.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            <IconBuilding className="w-3.5 h-3.5 text-[#1B365D]" aria-hidden="true" />
+                            <IconBuilding className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                             <span>Badan Hukum</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -567,16 +567,16 @@ export default function LooLegalForm({
                             )}
                         </div>
                         {initial.legal_notes && (
-                            <div className="pt-2 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
+                            <div className="pt-2 border-t border-[#ECECEF] text-xs text-slate-600 leading-relaxed">
                                 <span className="font-semibold text-slate-700">Catatan Legal: </span>
                                 <span className="whitespace-pre-line">{initial.legal_notes}</span>
                             </div>
                         )}
                     </div>
 
-                    <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                    <div className="sm:pl-5 space-y-2.5">
                         <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            <IconUsers className="w-3.5 h-3.5 text-[#1B365D]" aria-hidden="true" />
+                            <IconUsers className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                             <span>PIC Legal</span>
                         </div>
                         <dl className="divide-y divide-slate-100 text-xs">
@@ -600,9 +600,9 @@ export default function LooLegalForm({
                     </div>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
-                    <div className="border-b border-[#E4EAF2] bg-[#F7F9FC] px-4 py-2 flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                    <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex items-center justify-between gap-2">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             Berkas Legalitas
                         </p>
                         <Badge color={uploadedDocCount === ALL_DOCS.length ? 'green' : uploadedDocCount > 0 ? 'blue' : 'gray'} size="sm">
@@ -612,7 +612,7 @@ export default function LooLegalForm({
                     <div className="divide-y divide-slate-100">
                         {DOC_GROUPS.map((group) => (
                             <div key={group.key}>
-                                <div className="bg-slate-50/70 px-4 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500 border-b border-slate-100">
+                                <div className="bg-white px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 border-b border-[#ECECEF]">
                                     {group.title}
                                 </div>
                                 <div className="divide-y divide-slate-100">
@@ -630,7 +630,7 @@ export default function LooLegalForm({
                                                     />
                                                     <span className="font-semibold text-slate-800">{doc.label}</span>
                                                     {doc.dateField && (
-                                                        <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                                                        <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
                                                             {doc.shortDateLabel}: {dateVal ? formatDateID(dateVal) : '—'}
                                                         </span>
                                                     )}
@@ -647,7 +647,7 @@ export default function LooLegalForm({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openPreview(doc.label, null, path)}
-                                                                className="inline-flex items-center gap-1 rounded-md border border-[#D8E1EC] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                                                             >
                                                                 <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
                                                                 <span>Preview</span>
@@ -707,8 +707,8 @@ export default function LooLegalForm({
             )}
 
             {/* KPI Strip Ringkas */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-3.5">
-                <div className="min-w-0">
+            <div className="grid grid-cols-1 sm:grid-cols-3 rounded-lg border border-[#E4E4E7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF]">
+                <div className="min-w-0 p-3.5">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Badan Hukum</p>
                     <div className="mt-0.5 flex items-center gap-1.5 min-w-0">
                         <p className={`text-sm font-semibold truncate ${data.entity_name ? 'text-slate-900' : 'text-slate-400'}`}>
@@ -718,10 +718,10 @@ export default function LooLegalForm({
                     </div>
                 </div>
 
-                <div className="min-w-0 sm:border-l sm:border-[#D8E1EC] sm:pl-3">
+                <div className="min-w-0 p-3.5">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Kelengkapan Berkas</p>
                     <div className="mt-0.5 flex items-baseline gap-2">
-                        <span className="text-sm font-mono font-semibold text-[#1B365D] tabular-nums">
+                        <span className="text-sm font-mono font-semibold text-slate-900 tabular-nums">
                             {uploadedDocCount} / {ALL_DOCS.length}
                         </span>
                         <span className={`text-[11px] font-medium ${uploadedDocCount === ALL_DOCS.length ? 'text-emerald-700' : 'text-slate-500'}`}>
@@ -732,7 +732,7 @@ export default function LooLegalForm({
                     </div>
                 </div>
 
-                <div className="min-w-0 sm:border-l sm:border-[#D8E1EC] sm:pl-3">
+                <div className="min-w-0 p-3.5">
                     <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">PIC Legal</p>
                     <p className={`mt-0.5 text-sm font-semibold truncate ${data.pic_legal_name ? 'text-slate-900' : 'text-slate-400'}`}>
                         {data.pic_legal_name || 'Belum diisi'}
@@ -746,8 +746,8 @@ export default function LooLegalForm({
             </div>
 
             {/* Blok 1: Identitas Badan Hukum */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+            <div className="space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     Identitas Badan Hukum
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -791,10 +791,10 @@ export default function LooLegalForm({
             </div>
 
             {/* Blok 2: Checklist & Unggah Berkas Legalitas (Opsi 1A + Opsi 3A) */}
-            <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
-                <div className="border-b border-[#CBD7E6] bg-[#F7F9FC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                             Berkas Legalitas
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
@@ -809,7 +809,7 @@ export default function LooLegalForm({
                 <div>
                     {DOC_GROUPS.map((group) => (
                         <div key={group.key}>
-                            <div className="bg-slate-50/80 px-4 py-1.5 text-[11px] font-semibold text-slate-500 border-y border-slate-100 first:border-t-0">
+                            <div className="bg-white px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 border-y border-[#ECECEF] first:border-t-0">
                                 {group.title}
                             </div>
                             <div className="divide-y divide-slate-100">
@@ -836,8 +836,8 @@ export default function LooLegalForm({
             </div>
 
             {/* Blok 3: PIC Legal & Catatan */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+            <div className="border-t border-[#ECECEF] pt-5 space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                     PIC Legal &amp; Catatan
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -909,7 +909,7 @@ export default function LooLegalForm({
             </div>
 
             {/* Footer Aksi */}
-            <div className="border-t border-[#D8E1EC] pt-4 flex flex-wrap gap-2">
+            <div className="border-t border-[#E4E4E7] pt-4 flex flex-wrap gap-2">
                 <Button type="button" onClick={() => onSubmit?.({ data, files }, false)} loading={submitting}>
                     Simpan Draft
                 </Button>

@@ -126,11 +126,11 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
             open={open}
             onClose={() => !sending && onClose?.()}
             title={`Perpanjang Surat Izin (#${nextExtNumber})`}
-            icon={<IconRefresh className="h-4 w-4 text-[#1B365D]" aria-hidden="true" />}
+            icon={<IconRefresh className="h-4 w-4 text-slate-600" aria-hidden="true" />}
             maxWidth="max-w-lg"
         >
             <form onSubmit={submit} className="space-y-4">
-                <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 text-xs space-y-1.5">
+                <div className="rounded-lg border border-[#E4E4E7] bg-white p-3 text-xs space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono font-bold text-slate-900">{permit.permit_number}</span>
                         <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">
@@ -226,7 +226,7 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                                         className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
                                             active
                                                 ? 'bg-[#1B365D] text-white'
-                                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                                : 'border border-[#E4E4E7] bg-white text-slate-700 hover:bg-zinc-50 hover:border-[#A1A1AA]'
                                         }`}
                                     >
                                         {preset.label}
@@ -235,7 +235,7 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                             })}
                         </div>
                         {durationDays !== null && durationDays >= 1 && (
-                            <span className="font-mono text-[11px] font-semibold text-[#1B365D]">
+                            <span className="font-mono text-[11px] font-semibold text-slate-700">
                                 {durationDays} hari ({formatDateID(form.work_start_date)} – {formatDateID(form.work_end_date)})
                             </span>
                         )}

@@ -90,7 +90,7 @@ export default function TenancyForm({ tenancy, units, tenants }) {
                 <FormField label="Dokumen Kontrak (PDF/Gambar)" error={errors.contract_document}>
                     <FileInput accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => setData('contract_document', e.target.files[0])} />
                     {tenancy?.contract_document_path && (
-                        <a href={`/storage/${tenancy.contract_document_path}`} target="_blank" className="text-xs text-[#0F1E36] underline mt-1.5 inline-block">
+                        <a href={`/storage/${tenancy.contract_document_path}`} target="_blank" className="text-xs text-[#1B365D] underline mt-1.5 inline-block">
                             Lihat dokumen saat ini
                         </a>
                     )}

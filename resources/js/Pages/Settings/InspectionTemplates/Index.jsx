@@ -79,7 +79,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                 />
 
                 {templates.length === 0 && (
-                    <div className="rounded-xl border border-red-200 bg-red-50 px-5 py-8 text-center">
+                    <div className="rounded-lg border border-red-200 bg-red-50 px-5 py-8 text-center">
                         <p className="text-sm font-semibold text-red-800">Tidak ada template aktif — sidak tidak bisa dibuat.</p>
                         <p className="text-xs text-red-600 mt-1">Aktifkan kembali template lewat seeder atau database.</p>
                     </div>
@@ -88,7 +88,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                 <div className="space-y-4">
                 {templates.map((t) => (
                     <section key={t.id} className="overflow-hidden rounded-lg surface-card">
-                        <div className="flex items-start gap-3 bg-white border-b border-[#E4EAF2] p-4 sm:p-5">
+                        <div className="flex items-start gap-3 bg-white border-b border-[#ECECEF] p-4 sm:p-5">
                             <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                     <h3 className="text-base font-semibold text-slate-900">{t.name}</h3>
@@ -103,13 +103,13 @@ export default function Index({ templates = [], productCategories = [] }) {
                                 type="button"
                                 onClick={() => openTplEdit(t)}
                                 aria-label="Edit template"
-                                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-[#F2F6FC] hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg p-2 text-slate-400 hover:bg-zinc-50 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <IconEdit className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="divide-y divide-[#EBF0F6]">
+                        <div className="divide-y divide-[#ECECEF]">
                             {(t.sections ?? []).map((s) => {
                                 const open = !!openSections[s.id];
                                 const count = (s.items ?? []).length;
@@ -185,7 +185,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                         <FormField compact label="Nama Template" error={errors.name} required>
                             <TextInput value={tplForm.data.name} onChange={(e) => tplForm.setData('name', e.target.value)} />
                         </FormField>
-                        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5">
                             <span className="text-xs font-medium text-slate-700">Status template</span>
                             <Checkbox label={tplForm.data.is_active ? 'Aktif' : 'Nonaktif'} checked={tplForm.data.is_active} onChange={(e) => tplForm.setData('is_active', e.target.checked)} />
                         </div>
@@ -233,7 +233,7 @@ export default function Index({ templates = [], productCategories = [] }) {
                                 </FormField>
                             </div>
                         ) : (
-                            <p className="text-xs text-gray-500">Item teks bebas — jawaban berupa catatan.</p>
+                            <p className="text-xs text-slate-500">Item teks bebas — jawaban berupa catatan.</p>
                         )}
                     </FormSection>
                 </form>

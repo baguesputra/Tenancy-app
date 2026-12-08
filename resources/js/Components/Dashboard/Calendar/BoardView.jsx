@@ -86,7 +86,7 @@ export default function BoardView({
                             <button
                                 type="button"
                                 onClick={onGoToday}
-                                className="inline-flex items-center rounded-lg bg-[#0F1E36] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1a2f52]"
+                                className="inline-flex items-center rounded-lg bg-[#1B365D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#142A4A]"
                             >
                                 Kembali ke bulan ini
                             </button>
@@ -104,7 +104,7 @@ export default function BoardView({
                             onClick={() => scrollBoard(-1)}
                             disabled={!boardEdges.left}
                             aria-label="Geser kolom ke kiri"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -113,7 +113,7 @@ export default function BoardView({
                             onClick={() => scrollBoard(1)}
                             disabled={!boardEdges.right}
                             aria-label="Geser kolom ke kanan"
-                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-500 transition-colors hover:bg-slate-50 disabled:cursor-default disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -125,14 +125,14 @@ export default function BoardView({
                             role="region"
                             aria-label="Agenda per kategori"
                             tabIndex={0}
-                            className="flex snap-x snap-proximity items-start gap-3 overflow-x-auto overscroll-x-contain pt-1 pb-2 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="flex snap-x snap-proximity items-start gap-3 overflow-x-auto overscroll-x-contain pt-1 pb-2 [scrollbar-width:thin] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             {boardColumns.map((col) => (
                                 <div
                                     key={col.label}
                                     className="flex w-72 shrink-0 snap-start flex-col rounded-lg border border-slate-200 bg-white"
                                 >
-                                    <h3 className="flex items-center gap-1.5 border-b border-slate-100 bg-slate-50/70 px-3 py-2.5">
+                                    <h3 className="flex items-center gap-1.5 border-b border-[#ECECEF] bg-white px-3 py-2.5">
                                         <col.icon
                                             className={`h-3.5 w-3.5 shrink-0 ${(TYPE_META[col.types[0]] ?? TYPE_META.permit).iconColor}`}
                                             aria-hidden="true"
@@ -184,7 +184,7 @@ function BoardRow({ event: e }) {
         <li>
             <EventWrap
                 href={e.url}
-                className={`block border-l-2 px-3 py-2.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0F1E36] ${
+                className={`block border-l-2 px-3 py-2.5 row-interactive focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
                     e.urgent
                         ? "border-l-rose-500 bg-rose-50/40 hover:bg-rose-50/70"
                         : pending

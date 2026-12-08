@@ -29,7 +29,7 @@ export default function CodeBlock({
             : 'bg-white/10 text-slate-300 border-white/10';
 
     return (
-        <div className="flex flex-col overflow-hidden rounded-lg border border-[#1E3354] bg-[#0F1E36] text-slate-100">
+        <div className="flex flex-col overflow-hidden rounded-lg border border-[#1E3354] bg-[#1B365D] text-slate-100">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-3.5 py-2">
                 <div className="flex items-center gap-2">
                     {title && (
@@ -52,7 +52,7 @@ export default function CodeBlock({
                                     onClick={() => setTabIndex(idx)}
                                     className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-white ${
                                         tabIndex === idx
-                                            ? 'bg-white text-[#0F1E36]'
+                                            ? 'bg-white text-[#1B365D]'
                                             : 'text-slate-300 hover:text-white'
                                     }`}
                                 >

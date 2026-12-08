@@ -244,9 +244,9 @@ export default function PsmFormModal({
                     </div>
                 )}
                 {showSourcePicker && (
-                    <section className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] p-4 space-y-3">
+                    <section className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <span className="text-xs font-semibold uppercase tracking-wide text-[#1B365D]">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                                 Sumber Kontrak PSM
                             </span>
                             <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">

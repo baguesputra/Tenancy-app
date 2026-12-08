@@ -16,7 +16,7 @@ import useCan from '@/hooks/useCan';
 
 function UnitChip({ code }) {
     return (
-        <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
+        <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">
             {code}
         </span>
     );
@@ -287,7 +287,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                 </div>
 
                 {groups.length === 0 ? (
-                    <div className="rounded-xl surface-card px-4 py-14 text-center">
+                    <div className="rounded-lg surface-card px-4 py-14 text-center">
                         <p className="text-sm font-medium text-slate-900">Belum ada area gabungan</p>
                         <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
                             Buat area gabungan saat satu tenant menyewa beberapa unit sekaligus dan memakai satu nama.
@@ -296,7 +296,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                 ) : (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {groups.map((group) => (
-                            <div key={group.id} className="rounded-xl surface-card p-4">
+                            <div key={group.id} className="rounded-lg surface-card p-4">
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
                                         <div className="flex items-center gap-2">
@@ -410,10 +410,10 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                                 readOnly={data.name_auto}
                                 onChange={(e) => setData((prev) => ({ ...prev, name: e.target.value, name_auto: false }))}
                                 placeholder={data.name_auto ? 'Otomatis dari unit anggota' : 'mis. Kopi Senja 3-in-1'}
-                                className={data.name_auto ? 'bg-slate-50 text-slate-500' : ''}
+                                className={data.name_auto ? 'bg-white text-slate-500' : ''}
                             />
                         </FormField>
-                        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5">
                             <span className="text-xs font-medium text-slate-700">Nama otomatis dari unit</span>
                             <Checkbox
                                 label={data.name_auto ? 'Otomatis' : 'Manual'}
@@ -429,7 +429,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                                 <NumberInput step="0.01" value={data.size} onChange={(e) => setData('size', e.target.value)} placeholder={totalSize ? String(totalSize) : ''} />
                             </FormField>
                         </div>
-                        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5">
                             <span className="text-xs font-medium text-slate-700">Area aktif</span>
                             <Checkbox label={data.is_active ? 'Aktif' : 'Nonaktif'} checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />
                         </div>
@@ -461,7 +461,7 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                             />
                         </FormField>
                         {selectedUnits.length > 0 && (
-                            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                            <div className="rounded-lg border border-[#E4E4E7] bg-white p-3">
                                 <p className="text-xs font-medium text-slate-600">
                                     {selectedUnits.length} unit · total {totalSize ? `${totalSize} m²` : '—'}
                                 </p>

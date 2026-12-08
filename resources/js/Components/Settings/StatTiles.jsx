@@ -1,7 +1,7 @@
 /** Strip metrik ringkas satu baris — padat, presisi, tanpa kotak kosong berlebih. */
 export default function StatTiles({ items = [], className = '' }) {
     return (
-        <dl className={`mb-4 grid grid-cols-2 sm:grid-cols-3 overflow-hidden rounded-lg surface-card divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2] ${className}`}>
+        <dl className={`mb-4 grid grid-cols-2 sm:grid-cols-3 overflow-hidden rounded-lg surface-card divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF] ${className}`}>
             {items.map((item) => (
                 <div key={item.label} className="flex items-baseline justify-between gap-3 bg-white px-4 py-3">
                     <div className="min-w-0">

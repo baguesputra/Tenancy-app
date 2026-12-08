@@ -34,7 +34,7 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
                     meta={<Badge color={form.data.enabled ? 'green' : 'gray'}>{form.data.enabled ? 'Pembatasan aktif' : 'Tanpa pembatasan'}</Badge>}
                 />
 
-                <form onSubmit={submit} className="overflow-hidden rounded-xl surface-card">
+                <form onSubmit={submit} className="overflow-hidden rounded-lg surface-card">
                     <div className="border-b border-slate-200 px-4 py-4 sm:px-5">
                         <Toggle
                             label="Batasi akses QR sesuai jam di bawah"
@@ -43,13 +43,13 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
                             onChange={(next) => form.setData('enabled', next)}
                         />
                         {summary && (
-                            <p className="mt-3 inline-flex rounded-lg bg-[#F2F6FC] px-2.5 py-1.5 text-[11px] font-medium text-[#1B365D]/85 ring-1 ring-inset ring-[#DCE4F0]">
+                            <p className="mt-3 inline-flex rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 ring-1 ring-inset ring-[#E4E4E7]">
                                 {summary}
                             </p>
                         )}
                     </div>
 
-                    <div className="hidden grid-cols-[8rem_4rem_1fr_1fr] items-center gap-4 border-b-[1.5px] border-[#CBD7E6] bg-white px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80 sm:grid sm:px-5">
+                    <div className="hidden grid-cols-[8rem_4rem_1fr_1fr] items-center gap-4 border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600 sm:grid sm:px-5">
                         <span>Hari</span>
                         <span>Aktif</span>
                         <span>Buka</span>

@@ -22,7 +22,7 @@ export default function FilePreviewModal({
         >
             <div className="space-y-3">
                 {isPdf && url && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2">
                         <span className="text-xs text-slate-600 truncate">
                             {subtitle || 'Pratinjau dokumen PDF — gunakan tombol di samping untuk mengunduh atau membuka di tab baru.'}
                         </span>
@@ -31,7 +31,7 @@ export default function FilePreviewModal({
                                 href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 <IconExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Tab Baru</span>
@@ -48,7 +48,7 @@ export default function FilePreviewModal({
                     </div>
                 )}
 
-                <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] flex items-center justify-center overflow-hidden">
+                <div className="rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] flex items-center justify-center overflow-hidden">
                     {isPdf ? (
                         <iframe src={url} title={label} className="w-full h-[72vh] border-0 bg-white" />
                     ) : (

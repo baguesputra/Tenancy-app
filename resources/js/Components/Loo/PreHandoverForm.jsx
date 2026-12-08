@@ -200,7 +200,7 @@ export default function PreHandoverForm({
                 <button
                     type="button"
                     onClick={() => onOpenDivisionTab(tabKey)}
-                    className="inline-flex items-center font-semibold text-[#0F1E36] underline underline-offset-2 hover:text-[#1a2f52]"
+                    className="inline-flex items-center font-semibold text-[#1B365D] underline underline-offset-2 hover:text-[#142A4A]"
                 >
                     {label}
                 </button>
@@ -209,7 +209,7 @@ export default function PreHandoverForm({
         return (
             <Link
                 href={`/loos/${looId}?tab=${tabKey}`}
-                className="inline-flex items-center font-semibold text-[#0F1E36] underline underline-offset-2 hover:text-[#1a2f52]"
+                className="inline-flex items-center font-semibold text-[#1B365D] underline underline-offset-2 hover:text-[#142A4A]"
             >
                 {label}
             </Link>
@@ -263,12 +263,12 @@ export default function PreHandoverForm({
             )}
 
             {/* Header Dokumen: Nomor Berita Acara Otomatis + Preview & Unduhan PDF */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+            <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-3 flex flex-col justify-between gap-2.5">
                         <div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-[#1B365D]/80">
+                                <span className="text-[11px] font-semibold text-slate-600">
                                     BA Pengukuran Ruang
                                 </span>
                                 <Badge color={form.ba_measurement_number ? 'blue' : 'gray'} size="sm">
@@ -283,7 +283,7 @@ export default function PreHandoverForm({
                             )}
                         </div>
                         {isSubmitted && (
-                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#ECECEF]">
                                 <button
                                     type="button"
                                     onClick={() => setPdfPreview({
@@ -300,7 +300,7 @@ export default function PreHandoverForm({
                                 <a
                                     href={`${measurementPdfUrl}?download=1`}
                                     download
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                                     Download
@@ -309,10 +309,10 @@ export default function PreHandoverForm({
                         )}
                     </div>
 
-                    <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-3 flex flex-col justify-between gap-2.5">
+                    <div className="rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-3 flex flex-col justify-between gap-2.5">
                         <div>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-[#1B365D]/80">
+                                <span className="text-[11px] font-semibold text-slate-600">
                                     BA Serah Terima Ruang
                                 </span>
                                 <Badge color={form.ba_handover_number ? 'blue' : 'gray'} size="sm">
@@ -327,7 +327,7 @@ export default function PreHandoverForm({
                             )}
                         </div>
                         {isSubmitted && (
-                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E4EAF2]">
+                            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#ECECEF]">
                                 <button
                                     type="button"
                                     onClick={() => setPdfPreview({
@@ -344,7 +344,7 @@ export default function PreHandoverForm({
                                 <a
                                     href={`${handoverPdfUrl}?download=1`}
                                     download
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                                 >
                                     <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                                     Download
@@ -357,10 +357,10 @@ export default function PreHandoverForm({
 
             {/* Strip Referensi Lintas Divisi (Tenant, Legal, Accounting) */}
             {(tenantDiv || legalDiv || acctDiv) && (
-                <div className="rounded-xl border border-[#E2E5EA] bg-slate-50/70 p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#ECECEF] bg-white">
                         <div>
-                            <p className="text-xs font-semibold uppercase tracking-wide text-[#0F1E36]">
+                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-700">
                                 Referensi Sumber Data LOO
                             </p>
                             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -375,9 +375,9 @@ export default function PreHandoverForm({
                         )}
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#ECECEF]">
                         {/* Divisi Tenant: Unit */}
-                        <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                        <div className="p-3.5 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                                     Divisi Tenant · Unit
@@ -390,12 +390,12 @@ export default function PreHandoverForm({
                                 <div className="space-y-1.5 text-[11px]">
                                     <div className="flex flex-wrap gap-1">
                                         {tenantDiv.unit_group_name && (
-                                            <span className="rounded bg-[#0F1E36]/10 px-1.5 py-0.5 font-semibold text-[#0F1E36]">
+                                            <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-semibold text-slate-800">
                                                 {tenantDiv.unit_group_name}
                                             </span>
                                         )}
                                         {(tenantDiv.units ?? []).map((u) => (
-                                            <span key={u.id} className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-slate-800">
+                                            <span key={u.id} className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-slate-800">
                                                 {u.unit_code}
                                             </span>
                                         ))}
@@ -426,7 +426,7 @@ export default function PreHandoverForm({
                         </div>
 
                         {/* Divisi Legal: PIC Penanggung Jawab */}
-                        <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                        <div className="p-3.5 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                                     Divisi Legal · PIC
@@ -470,7 +470,7 @@ export default function PreHandoverForm({
                         </div>
 
                         {/* Divisi Accounting: Luas Awal LOO */}
-                        <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                        <div className="p-3.5 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                                     Divisi Accounting · Luas LOO
@@ -498,8 +498,8 @@ export default function PreHandoverForm({
             )}
 
             {/* Bagian 1: Hasil Pengukuran Lapangan & Pembanding Luas */}
-            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-4">
-                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-4">
+                <legend className="px-2 text-xs font-semibold text-slate-900">
                     1. Pengukuran Ulang &amp; Pembanding Luas
                 </legend>
 
@@ -525,8 +525,8 @@ export default function PreHandoverForm({
                                 className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
                                     errors.measured_area_sqm
                                         ? 'border-red-300 focus-within:border-red-500 focus-within:ring-red-100'
-                                        : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
-                                } ${isLocked ? 'bg-slate-50 opacity-75' : ''}`}
+                                        : 'border-[#D4D4D8] focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
+                                } ${isLocked ? 'bg-white opacity-75' : ''}`}
                             >
                                 <input
                                     type="number"
@@ -538,7 +538,7 @@ export default function PreHandoverForm({
                                     onChange={(e) => setField('measured_area_sqm', e.target.value)}
                                     className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-mono text-base font-semibold text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
                                 />
-                                <span className="inline-flex items-center border-l border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 select-none">
+                                <span className="inline-flex items-center border-l border-[#ECECEF] bg-white px-3 text-xs font-semibold text-slate-500 select-none">
                                     m²
                                 </span>
                             </div>
@@ -546,8 +546,8 @@ export default function PreHandoverForm({
                     </div>
 
                     <div className="lg:col-span-7 space-y-3">
-                        <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-[#E2E5EA] bg-[#E2E5EA]">
-                            <div className="bg-slate-50 px-3.5 py-3">
+                        <dl className="grid grid-cols-3 divide-x divide-[#ECECEF] overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                            <div className="bg-white px-3.5 py-3">
                                 <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">Luas Awal LOO</dt>
                                 <dd className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums">
                                     {hasBaseline ? `${baselineNum} m²` : '—'}
@@ -585,7 +585,7 @@ export default function PreHandoverForm({
                                 <button
                                     type="button"
                                     onClick={() => setField('measured_area_sqm', String(baselineNum))}
-                                    className="text-xs font-medium text-[#0F1E36] underline underline-offset-2 hover:text-[#1a2f52]"
+                                    className="text-xs font-medium text-[#1B365D] underline underline-offset-2 hover:text-[#142A4A]"
                                 >
                                     Samakan hasil ukur dengan Luas Awal LOO ({baselineNum} m²)
                                 </button>
@@ -623,8 +623,8 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 2: Para Pihak & Lokasi Unit */}
-            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-5">
-                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-5">
+                <legend className="px-2 text-xs font-semibold text-slate-900">
                     2. Para Pihak &amp; Lokasi Unit
                 </legend>
 
@@ -671,14 +671,14 @@ export default function PreHandoverForm({
                 {/* Pihak Pertama (Pengelola): Ringkas by default, buka jika perlu diubah atau belum lengkap */}
                 <details
                     open={hasMissingFirstParty}
-                    className="rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
+                    className="rounded-lg border border-[#E4E4E7] bg-white px-3.5 py-2.5"
                 >
                     <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-700">
                         <span>
-                            <span className="font-semibold text-[#0F1E36]">Pihak Pertama (Pengelola):</span>{' '}
+                            <span className="font-semibold text-slate-900">Pihak Pertama (Pengelola):</span>{' '}
                             {form.first_party_name ? `${form.first_party_name} · ${form.first_party_position}` : 'Belum lengkap — klik untuk mengisi'}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#0F1E36] underline underline-offset-2">
+                        <span className="text-[11px] font-semibold text-[#1B365D] underline underline-offset-2">
                             Ubah Data Pengelola
                         </span>
                     </summary>
@@ -700,8 +700,8 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 3: Berita Acara Serah Terima & Kondisi Ruang */}
-            <fieldset disabled={isLocked} className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-5">
-                <legend className="px-2 text-xs font-semibold text-[#1B365D]">
+            <fieldset disabled={isLocked} className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-5">
+                <legend className="px-2 text-xs font-semibold text-slate-900">
                     3. Serah Terima &amp; Kondisi Ruang (Fisik, Listrik, Mekanikal)
                 </legend>
 
@@ -797,10 +797,10 @@ export default function PreHandoverForm({
             </fieldset>
 
             {/* Bagian 4: Upload / Ambil Foto Dokumentasi Ruang */}
-            <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 sm:p-5 space-y-3">
+            <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <p className="text-xs font-semibold text-[#1B365D]">
+                        <p className="text-xs font-semibold text-slate-900">
                             4. Foto Dokumentasi Ruang
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -823,7 +823,7 @@ export default function PreHandoverForm({
 
             {/* Tombol aksi hanya tampil sebelum form disubmit (final) */}
             {!isLocked && (
-                <div className="sticky bottom-3 z-20 rounded-lg border border-[#D8E1EC] bg-white/95 backdrop-blur px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
+                <div className="sticky bottom-3 z-20 rounded-lg border border-[#E4E4E7] bg-white/95 backdrop-blur px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs text-slate-600">
                         {isDirty
                             ? 'Ada perubahan yang belum disimpan — simpan draft atau submit (bersifat final setelah disubmit).'

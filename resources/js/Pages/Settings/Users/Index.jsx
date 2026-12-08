@@ -186,7 +186,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                 <StatTiles items={stats} />
 
                 <div className="overflow-hidden rounded-lg surface-card">
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 space-y-2">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3 space-y-2">
                         <div className="flex flex-col lg:flex-row gap-2">
                             <div className="min-w-0 flex-1">
                                 <TextInput
@@ -291,7 +291,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                 </DataTable>
                 </div>
 
-                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                    <div className="sm:hidden divide-y divide-[#ECECEF]">
                         {users.data.map((user) => (
                             <div
                                 key={user.id}
@@ -339,7 +339,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                 />
                             </div>
                         )}
-                        <div className="border-t border-[#E4EAF2] bg-white">
+                        <div className="border-t border-[#ECECEF] bg-white">
                             <Pagination meta={users} links={users.links} />
                         </div>
                     </div>
@@ -367,11 +367,11 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                 >
                     <form id="user-form" onSubmit={submit}>
                         {panel?.type === 'edit' && panel.user?.gate_id && (
-                            <p className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 mb-3">
+                            <p className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3.5 py-2.5 mb-3">
                                 User dari Gate — identitas & organisasi ikut sync, hanya role yang bisa diubah.
                             </p>
                         )}
-                        <div className="bg-white rounded-xl border border-slate-200 p-4 mb-3 shadow-sm">
+                        <div className="bg-white rounded-lg border border-slate-200 p-4 mb-3 shadow-sm">
                             <div className="flex items-center gap-4">
                                 {(panel?.user?.photo_url) ? (
                                     <img src={panel.user.photo_url} alt={panel?.user?.name ?? 'Foto user'} className="w-20 h-20 rounded-2xl object-cover shrink-0" />
@@ -492,7 +492,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400 hover:text-gray-700"
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hover:text-slate-700"
                                             aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                                         >
                                             {showPassword ? 'Hide' : 'Show'}
@@ -507,7 +507,7 @@ export default function Index({ users, filters = {}, summary = { total: 0 }, rol
                         )}
 
                         {panel?.type === 'edit' && isSelf(panel.user) && (
-                            <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+                            <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5">
                                 Ini akun Anda sendiri — hapus diri dinonaktifkan demi keamanan.
                             </p>
                         )}

@@ -268,17 +268,17 @@ export default function RoomPhotoUploader({
             )}
 
             {gallery.length === 0 ? (
-                <p className="text-xs text-slate-500 rounded-lg border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
+                <p className="text-xs text-slate-500 rounded-lg border border-dashed border-[#D4D4D8] bg-white px-4 py-6 text-center">
                     {emptyText}
                 </p>
             ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {gallery.map((item, idx) => (
-                        <div key={item.key} className="group relative rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+                        <div key={item.key} className="group relative rounded-lg border border-[#E4E4E7] bg-white overflow-hidden">
                             <button
                                 type="button"
                                 onClick={() => setPreviewIndex(idx)}
-                                className="block w-full aspect-[4/3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F1E36]"
+                                className="block w-full aspect-[4/3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B365D]"
                                 title="Klik untuk perbesar"
                             >
                                 <img
@@ -337,14 +337,14 @@ export default function RoomPhotoUploader({
                             <button
                                 type="button"
                                 onClick={closeCamera}
-                                className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors"
+                                className="px-3 py-2.5 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
                             >
                                 Batal
                             </button>
                             <button
                                 type="button"
                                 onClick={capturePhoto}
-                                className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-gray-200 rounded-xl transition-colors"
+                                className="px-3 py-2.5 text-sm font-medium text-black bg-white hover:bg-slate-200 rounded-lg transition-colors"
                             >
                                 Jepret
                             </button>

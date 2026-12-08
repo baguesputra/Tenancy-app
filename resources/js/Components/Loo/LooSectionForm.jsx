@@ -154,7 +154,7 @@ function Field({
                                 key={o.id}
                                 type="button"
                                 onClick={() => onChange(on ? list.filter((v) => v !== o.id) : [...list, o.id])}
-                                className={`px-2.5 py-1.5 rounded-full text-xs font-medium border ${on ? 'bg-[#0F1E36] text-white border-[#0F1E36]' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'}`}
+                                className={`px-2.5 py-1.5 rounded-full text-xs font-medium border ${on ? 'bg-[#1B365D] text-white border-[#1B365D]' : 'bg-white text-slate-600 border-[#E4E4E7] hover:border-[#A1A1AA]'}`}
                             >
                                 {o.name}
                             </button>
@@ -313,7 +313,7 @@ function FileMultipleField({ field, value, onChange, looId, sectionKey, readOnly
                 <ul className="space-y-1">
                     {storedPreviews.map((p) => (
                         <li key={p} className="flex items-center justify-between gap-2 text-xs">
-                            <button type="button" onClick={() => setPreview(p)} className="min-w-0 truncate text-left text-[#0F1E36] underline">{p.split('/').pop()}</button>
+                            <button type="button" onClick={() => setPreview(p)} className="min-w-0 truncate text-left text-[#1B365D] underline">{p.split('/').pop()}</button>
                             {!readOnly && (
                                 <button type="button" className="text-red-500 shrink-0" onClick={() => onChange(previews.filter((item) => item !== p))}>Hapus</button>
                             )}
@@ -321,7 +321,7 @@ function FileMultipleField({ field, value, onChange, looId, sectionKey, readOnly
                     ))}
                 </ul>
             ) : readOnly ? (
-                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-400">
+                <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white px-3.5 py-2.5 text-xs text-slate-400">
                     Tidak ada dokumen yang diunggah.
                 </div>
             ) : null}
@@ -349,10 +349,10 @@ function Repeater({ field, rows, onChange }) {
     return (
         <div className="space-y-3">
             {rows.map((row, idx) => (
-                <div key={idx} className="border border-gray-100 rounded-lg p-3 bg-gray-50/50 space-y-2">
+                <div key={idx} className="border border-[#E4E4E7] rounded-lg p-3 bg-white space-y-2">
                     {field.fields.map((sub) => (
                         <div key={sub.name} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
-                            <span className="text-xs text-gray-600">{sub.label}</span>
+                            <span className="text-xs text-slate-600">{sub.label}</span>
                             <div className="sm:col-span-2">
                                 {sub.type === 'select' ? (
                                     <SelectInput value={row[sub.name] ?? ''} onChange={(e) => update(idx, sub.name, e.target.value)}>
@@ -605,9 +605,9 @@ function ChecklistTable({
                     <div
                         key={dept.key}
                         id={blockId ?? undefined}
-                        className={`border border-[#D8E1EC] rounded-lg overflow-hidden bg-white scroll-mt-24 ${deptEditable ? '' : 'opacity-85'}`}
+                        className={`border border-[#E4E4E7] rounded-lg overflow-hidden bg-white scroll-mt-24 ${deptEditable ? '' : 'opacity-85'}`}
                     >
-                        <div className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide flex items-center justify-between gap-2 border-b ${deptEditable ? 'bg-[#F7F9FC] text-[#1B365D] border-[#D8E1EC]' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+                        <div className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-wide flex items-center justify-between gap-2 border-b ${deptEditable ? 'bg-white text-slate-900 border-[#E4E4E7]' : 'bg-white text-slate-600 border-[#ECECEF]'}`}>
                             <div className="flex items-center gap-2 min-w-0">
                                 <span className="truncate">{dept.label}</span>
                                 {isSigned && (
@@ -698,7 +698,7 @@ function ChecklistTable({
                             </div>
 
                             {/* Kolom Kanan: 1-Click Digital Sign-Off Stamp */}
-                            <div className="border-t lg:border-t-0 lg:border-l border-[#E4EAF2] p-3 bg-[#FAFBFD] flex flex-col justify-between gap-2.5">
+                            <div className="border-t lg:border-t-0 lg:border-l border-[#ECECEF] p-3 bg-white flex flex-col justify-between gap-2.5">
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between gap-2">
                                         <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
@@ -722,7 +722,7 @@ function ChecklistTable({
                                             disabled={submitting}
                                         />
                                     ) : (
-                                        <div className={`rounded-lg border border-dashed bg-white p-3 space-y-2.5 ${deptValidationErrors[dept.key] ? 'border-amber-400' : 'border-[#CBD7E6]'}`}>
+                                        <div className={`rounded-lg border border-dashed bg-white p-3 space-y-2.5 ${deptValidationErrors[dept.key] ? 'border-amber-400' : 'border-[#D4D4D8]'}`}>
                                             <p className="text-xs font-medium text-slate-700">Belum disahkan</p>
 
                                             {deptEditable && onSignoff ? (
@@ -782,9 +782,9 @@ function ChecklistTable({
 
             {/* Blok Mengetahui & Pengesahan Akhir (khusus Setelah Fitout) */}
             {field.show_footer !== false && (
-                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#1B365D] uppercase tracking-wide">
+                        <p className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
                             Mengetahui &amp; Pengesahan Akhir
                         </p>
                         {footer.date && (
@@ -813,7 +813,7 @@ function ChecklistTable({
                                     disabled={submitting}
                                 />
                             ) : (
-                                <div className="rounded-lg border border-dashed border-[#CBD7E6] bg-[#F7F9FC] p-3 space-y-2.5">
+                                <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-white p-3 space-y-2.5">
                                     {canEditTenant && onSignoff ? (
                                         <>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -872,7 +872,7 @@ function ChecklistTable({
                                     verificationCode={footer.gm_verification_code || null}
                                 />
                             ) : (
-                                <div className={`rounded-lg border p-3 space-y-2.5 ${gmBlockedByPriceAdjustment ? 'border-amber-200 bg-amber-50/70' : 'border-dashed border-[#CBD7E6] bg-[#F7F9FC]'}`}>
+                                <div className={`rounded-lg border p-3 space-y-2.5 ${gmBlockedByPriceAdjustment ? 'border-amber-200 bg-amber-50/70' : 'border-dashed border-[#D4D4D8] bg-white'}`}>
                                     <p className={`text-xs font-medium ${gmBlockedByPriceAdjustment ? 'text-amber-900' : 'text-slate-700'}`}>
                                         {gmBlockedByPriceAdjustment
                                             ? 'Tertahan penyesuaian harga Accounting'
@@ -991,7 +991,7 @@ function PreviewField({ field, value, looId, sectionKey }) {
                                     <button
                                         type="button"
                                         onClick={() => setPreview(p)}
-                                        className="text-sm text-[#0F1E36] underline text-left focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                        className="text-sm text-[#1B365D] underline text-left focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                     >
                                         {list.length > 1 ? `Lihat dokumen ${i + 1}` : 'Lihat dokumen'}
                                     </button>
@@ -999,7 +999,7 @@ function PreviewField({ field, value, looId, sectionKey }) {
                             ))}
                         </ul>
                     )
-                    : <span className="text-sm text-gray-400">—</span>}
+                    : <span className="text-sm text-slate-400">—</span>}
                 {preview && (
                     <FilePreviewModal
                         open
@@ -1014,16 +1014,16 @@ function PreviewField({ field, value, looId, sectionKey }) {
     }
 
     if (field.type === 'checkbox') {
-        return <FormField label={field.label}><span className="text-sm text-gray-900">{value ? 'Ya' : 'Tidak'}</span></FormField>;
+        return <FormField label={field.label}><span className="text-sm text-slate-900">{value ? 'Ya' : 'Tidak'}</span></FormField>;
     }
 
     if (field.type === 'select') {
         const label = value == null || value === '' ? '—' : String(value).replaceAll('_', ' ');
-        return <FormField label={field.label}><span className="text-sm text-gray-900">{label}</span></FormField>;
+        return <FormField label={field.label}><span className="text-sm text-slate-900">{label}</span></FormField>;
     }
 
     const text = value == null || value === '' ? '—' : String(value);
-    return <FormField label={field.label}><span className="text-sm text-gray-900 whitespace-pre-line">{text}</span></FormField>;
+    return <FormField label={field.label}><span className="text-sm text-slate-900 whitespace-pre-line">{text}</span></FormField>;
 }
 
 export default function LooSectionForm({
@@ -1255,10 +1255,10 @@ export default function LooSectionForm({
 
                         return (
                             <div key={field.name} className={spanClass(field)}>
-                                <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-3">
+                                <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 space-y-3">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <div>
-                                            <p className="text-xs font-semibold uppercase tracking-wide text-[#1B365D]">
+                                            <p className="text-xs font-semibold uppercase tracking-wide text-slate-900">
                                                 {field.label}
                                             </p>
                                             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -1356,7 +1356,7 @@ export default function LooSectionForm({
             </div>
 
             {!readOnly && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#ECECEF]">
                     <Button type="button" onClick={() => onSubmit({ data, files }, false)} loading={submitting}>
                         Simpan Draft
                     </Button>

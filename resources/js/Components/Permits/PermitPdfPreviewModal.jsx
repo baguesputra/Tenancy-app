@@ -55,7 +55,7 @@ export default function PermitPdfPreviewModal({
         >
             <div className="space-y-3">
                 {url && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3.5 py-2">
                         <span className="text-xs text-slate-600 truncate min-w-0">
                             {subtitle || 'Pratinjau dokumen PDF — cetak langsung atau unduh bila diperlukan.'}
                         </span>
@@ -72,7 +72,7 @@ export default function PermitPdfPreviewModal({
                             <a
                                 href={downloadUrl}
                                 download
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 <IconDownload className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Download PDF</span>
@@ -81,7 +81,7 @@ export default function PermitPdfPreviewModal({
                                 href={previewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 <IconExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>Tab Baru</span>
@@ -90,9 +90,9 @@ export default function PermitPdfPreviewModal({
                     </div>
                 )}
 
-                <div className="relative rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] overflow-hidden h-[calc(75vh-116px)] min-h-[380px]">
+                <div className="relative rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] overflow-hidden h-[calc(75vh-116px)] min-h-[380px]">
                     {!loaded && previewUrl && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#F7F9FC] text-xs text-slate-500 z-10 pointer-events-none">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[#FFFFFF] text-xs text-slate-500 z-10 pointer-events-none">
                             <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#1B365D] border-t-transparent" aria-hidden="true" />
                             <span>Menyiapkan pratinjau PDF...</span>
                         </div>

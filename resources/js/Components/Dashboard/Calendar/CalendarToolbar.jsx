@@ -288,7 +288,7 @@ export default function CalendarToolbar({
                             Hari ini
                         </button>
 
-                        <span className="hidden sm:inline-flex items-center rounded-md bg-[#EEF3FA] px-2 py-1 text-[11px] font-mono font-semibold tabular-nums text-[#1B365D]">
+                        <span className="hidden sm:inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-1 text-[11px] font-mono font-semibold tabular-nums text-slate-700">
                             {totalVisibleCount} agenda
                         </span>
 
@@ -440,7 +440,7 @@ export default function CalendarToolbar({
                             title="Tampilkan surat izin yang ditolak atau dibatalkan"
                             className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                 showCancelled
-                                    ? "border-slate-400 bg-slate-200/70 text-slate-900"
+                                    ? "border-[#D4D4D8] bg-white text-slate-900 font-semibold"
                                     : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"
                             }`}
                         >

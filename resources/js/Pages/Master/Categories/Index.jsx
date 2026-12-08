@@ -135,7 +135,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                 </nav>
 
                 <div className="overflow-hidden rounded-lg surface-card">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF2] bg-white px-4 py-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECECEF] bg-white px-4 py-3">
                         <div className="min-w-0 flex-1 max-w-md">
                             <TextInput
                                 id="search-category"
@@ -185,11 +185,11 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                 </td>
                                 <td className="px-3.5 py-2.5">
                                     <span className="inline-flex items-center gap-1.5">
-                                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
+                                        <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">
                                             {used} tenant
                                         </span>
                                         {tab === 'product' && templates > 0 && (
-                                            <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
+                                            <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
                                         )}
                                     </span>
                                 </td>
@@ -233,7 +233,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                     </DataTable>
                     </div>
 
-                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                    <div className="sm:hidden divide-y divide-[#ECECEF]">
                         {filtered.map((cat) => {
                             const used = cat.tenants_count ?? 0;
                             const templates = cat.checklist_templates_count ?? 0;
@@ -260,9 +260,9 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                                     )}
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-2">
-                                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{used} tenant</span>
+                                    <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{used} tenant</span>
                                     {tab === 'product' && templates > 0 && (
-                                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
+                                        <span className="inline-flex items-center rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 tabular-nums">{templates} template</span>
                                     )}
                                 </div>
                             </div>
@@ -315,7 +315,7 @@ export default function Index({ tenantCategories = [], productCategories = [] })
                             <Textarea value={data.description} onChange={(e) => setData('description', e.target.value)} rows={3} placeholder="Jelaskan maksud kategori ini…" />
                         </FormField>
                         {editing && (
-                            <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2">
+                            <p className="text-xs text-slate-500 border border-[#E4E4E7] bg-white rounded-lg px-3 py-2">
                                 Dipakai {editing.tenants_count ?? 0} tenant
                                 {tab === 'product' ? ` · ${editing.checklist_templates_count ?? 0} template checklist` : ''}.
                                 Hapus diblokir server selama masih dipakai.

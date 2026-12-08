@@ -3,9 +3,9 @@ import { IconCheck } from '@/Components/Icons';
 
 export default function Submitted({ receipt = null }) {
     return (
-        <div className="min-h-screen bg-[#F7F9FC] px-4 py-10 sm:py-16">
+        <div className="min-h-screen bg-[#FAFAFA] px-4 py-10 sm:py-16">
             <Head title="Formulir Diterima" />
-            <div className="mx-auto w-full max-w-md rounded-2xl border border-[#D8E1EC] bg-white p-6 sm:p-8 text-center shadow-xs">
+            <div className="mx-auto w-full max-w-md rounded-2xl border border-[#E4E4E7] bg-white p-6 sm:p-8 text-center shadow-xs">
                 <img src="/images/logo.png" alt="Duta Mall" className="mx-auto h-9 w-auto object-contain" />
 
                 <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
@@ -20,7 +20,7 @@ export default function Submitted({ receipt = null }) {
                 </p>
 
                 {receipt && (
-                    <dl className="mt-5 space-y-2 rounded-xl border border-[#E4EAF2] bg-[#F7F9FC] p-4 text-left text-xs">
+                    <dl className="mt-5 space-y-2 rounded-lg border border-[#E4E4E7] bg-white p-4 text-left text-xs">
                         <div className="flex justify-between gap-3">
                             <dt className="text-slate-500">Jenis</dt>
                             <dd className="font-semibold text-slate-900 text-right">{receipt.formLabel}</dd>

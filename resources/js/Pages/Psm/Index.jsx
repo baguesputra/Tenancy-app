@@ -259,7 +259,7 @@ export default function Index({
                                     <p className="text-xs text-slate-500 mt-0.5">{row.tenant_name} · {row.branch_name}</p>
                                 </td>
                                 <td className="px-4 py-3 align-top">
-                                    <span className="inline-block text-[11px] font-semibold text-[#1B365D] bg-slate-100 px-1.5 py-0.5 rounded">
+                                    <span className="inline-block text-[11px] font-semibold text-slate-700 border border-[#E4E4E7] bg-white px-1.5 py-0.5 rounded">
                                         {row.change_type_label}
                                     </span>
                                     <p className="text-xs font-medium text-slate-800 mt-1">{row.title}</p>

@@ -45,7 +45,7 @@ const CONVENTIONS = [
 const ERROR_TONE = {
     amber: 'bg-amber-50 text-amber-800 border-amber-200',
     rose: 'bg-rose-50 text-rose-700 border-rose-200',
-    slate: 'bg-slate-100 text-slate-700 border-slate-200',
+    slate: 'bg-white text-slate-700 border-[#E4E4E7]',
 };
 
 function matchesEndpoint(group, endpoint, search, methodFilter) {
@@ -209,22 +209,22 @@ export default function Index() {
     ];
 
     return (
-        <div className="min-h-screen bg-slate-50 text-[#182334]">
+        <div className="min-h-screen bg-[#FAFAFA] text-[#182334]">
             <Head title="Dokumentasi API" />
 
             {/* Sticky Top Bar */}
-            <header className="sticky top-0 z-30 border-b border-[#E2E5EA] bg-white/95 backdrop-blur-sm">
+            <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/95 backdrop-blur-sm">
                 <div className="mx-auto flex h-14 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                     <div className="flex min-w-0 items-center gap-3">
                         <Link
                             href="/dashboard"
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E5EA] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36]"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                         >
                             <IconChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Dashboard</span>
                         </Link>
 
-                        <span className="hidden h-4 w-px bg-[#E2E5EA] sm:block" aria-hidden="true" />
+                        <span className="hidden h-4 w-px bg-[#E4E4E7] sm:block" aria-hidden="true" />
 
                         <div className="flex min-w-0 items-center gap-2">
                             <img
@@ -235,19 +235,19 @@ export default function Index() {
                                     event.currentTarget.style.display = 'none';
                                 }}
                             />
-                            <span className="truncate text-sm font-semibold tracking-tight text-[#0F1E36]">
+                            <span className="truncate text-sm font-semibold tracking-tight text-slate-900">
                                 Dokumentasi API
                             </span>
-                            <span className="rounded-md bg-[#0F1E36]/8 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F1E36]">
+                            <span className="rounded-md bg-[#1B365D]/8 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#1B365D]">
                                 v1
                             </span>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-2.5">
-                        <div className="hidden items-center gap-1.5 rounded-lg border border-[#E2E5EA] bg-slate-50 px-2.5 py-1 sm:flex">
+                        <div className="hidden items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1 sm:flex">
                             <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Base</span>
-                            <code className="font-mono text-xs font-medium text-[#0F1E36]">{API_BASE_PATH}</code>
+                            <code className="font-mono text-xs font-medium text-[#1B365D]">{API_BASE_PATH}</code>
                             <CopyButton
                                 text={fullBaseUrl}
                                 label="Salin"
@@ -260,7 +260,7 @@ export default function Index() {
                         <button
                             type="button"
                             onClick={focusSearchInput}
-                            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E5EA] bg-white px-3 py-1.5 text-xs text-slate-500 transition-colors hover:border-slate-300 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F1E36] md:hidden"
+                            className="inline-flex items-center gap-2 rounded-lg border border-[#E4E4E7] bg-white px-3 py-1.5 text-xs text-slate-500 transition-colors hover:border-slate-300 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D] md:hidden"
                         >
                             <IconSearch className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Cari</span>
@@ -280,8 +280,8 @@ export default function Index() {
                                     aria-current={isActive ? 'location' : undefined}
                                     className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                                         isActive
-                                            ? 'bg-[#0F1E36] text-white'
-                                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-[#0F1E36]'
+                                            ? 'bg-[#1B365D] text-white'
+                                            : 'border border-[#E4E4E7] bg-white text-slate-600 hover:bg-zinc-50 hover:text-[#1B365D]'
                                     }`}
                                 >
                                     {section.label}
@@ -303,7 +303,7 @@ export default function Index() {
                 <main className="min-w-0 space-y-12 pb-16">
                     {/* Hero & Conventions */}
                     <section id="mulai" className="scroll-mt-24 space-y-4">
-                        <div className="relative overflow-hidden rounded-xl bg-[#0F1E36] px-6 py-7 text-white sm:px-8 sm:py-9">
+                        <div className="relative overflow-hidden rounded-lg bg-[#1B365D] px-6 py-7 text-white sm:px-8 sm:py-9">
                             <div
                                 aria-hidden="true"
                                 className="absolute inset-0 opacity-[0.1]"
@@ -350,13 +350,13 @@ export default function Index() {
                         </div>
 
                         {/* Hairline Ledger Conventions Strip */}
-                        <dl className="grid gap-px overflow-hidden rounded-xl border border-[#E2E5EA] bg-[#E2E5EA] shadow-2xs sm:grid-cols-3">
+                        <dl className="grid gap-px overflow-hidden rounded-lg border border-[#E4E4E7] bg-[#E4E4E7] shadow-2xs sm:grid-cols-3">
                             {CONVENTIONS.map((item) => (
                                 <div key={item.label} className="bg-white p-4 sm:p-5">
                                     <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                                         {item.label}
                                     </dt>
-                                    <dd className="mt-1.5 break-words font-mono text-xs font-semibold text-[#0F1E36]">
+                                    <dd className="mt-1.5 break-words font-mono text-xs font-semibold text-[#1B365D]">
                                         {item.value}
                                     </dd>
                                     <p className="mt-1.5 text-xs leading-5 text-slate-500">{item.hint}</p>
@@ -368,7 +368,7 @@ export default function Index() {
                     {/* Integration Workflows */}
                     <section id="alur" className="scroll-mt-24 space-y-4">
                         <div>
-                            <h2 className="text-lg font-semibold tracking-tight text-[#0F1E36]">
+                            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
                                 Alur Integrasi Utama
                             </h2>
                             <p className="mt-1 text-sm text-slate-600">
@@ -387,14 +387,14 @@ export default function Index() {
                                 return (
                                     <div
                                         key={flow.id}
-                                        className="rounded-xl border border-[#E2E5EA] bg-white p-5 shadow-2xs"
+                                        className="rounded-lg border border-[#E4E4E7] bg-white p-5 shadow-2xs"
                                     >
                                         <div className="flex items-start gap-3">
                                             <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${accentClass}`}>
                                                 <Icon className="h-4.5 w-4.5" aria-hidden="true" />
                                             </span>
                                             <div>
-                                                <h3 className="text-sm font-semibold text-[#0F1E36]">{flow.title}</h3>
+                                                <h3 className="text-sm font-semibold text-slate-900">{flow.title}</h3>
                                                 <p className="mt-0.5 text-xs text-slate-500">{flow.subtitle}</p>
                                             </div>
                                         </div>
@@ -405,14 +405,14 @@ export default function Index() {
                                                     <button
                                                         type="button"
                                                         onClick={() => jumpToEndpoint(step.endpointId)}
-                                                        className="group flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:border-[#E2E5EA] hover:bg-slate-50 hover:text-[#0F1E36] focus-visible:outline-2 focus-visible:outline-[#0F1E36]"
+                                                        className="group flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:border-[#E4E4E7] hover:bg-slate-50 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                     >
-                                                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-[11px] font-semibold text-slate-600 group-hover:bg-[#0F1E36] group-hover:text-white">
+                                                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[#E4E4E7] bg-white font-mono text-[11px] font-semibold text-slate-600 group-hover:border-[#1B365D] group-hover:bg-[#1B365D] group-hover:text-white">
                                                             {index + 1}
                                                         </span>
                                                         <span className="flex-1">{step.label}</span>
                                                         <IconArrowRight
-                                                            className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#0F1E36]"
+                                                            className="h-3.5 w-3.5 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-[#1B365D]"
                                                             aria-hidden="true"
                                                         />
                                                     </button>
@@ -427,7 +427,7 @@ export default function Index() {
 
                     {/* Search & Filter Toolbar */}
                     <section aria-label="Pencarian dan filter endpoint" className="space-y-4">
-                        <div className="rounded-xl border border-[#E2E5EA] bg-white p-4 shadow-2xs space-y-3.5">
+                        <div className="rounded-lg border border-[#E4E4E7] bg-white p-4 shadow-2xs space-y-3.5">
                             <div className="flex flex-col gap-3 md:flex-row md:items-center">
                                 <div className="relative flex-1">
                                     <IconSearch
@@ -451,7 +451,7 @@ export default function Index() {
                                         }}
                                         placeholder="Cari path, deskripsi, izin (mis. sidak.manage), atau nama field..."
                                         aria-label="Cari endpoint"
-                                        className="w-full rounded-lg border border-[#E2E5EA] bg-slate-50/70 py-2 pl-9 pr-16 text-sm text-[#0F1E36] placeholder:text-slate-400 focus:border-[#0F1E36] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F1E36]/10"
+                                        className="w-full rounded-lg border border-[#D4D4D8] bg-white py-2 pl-9 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1B365D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
                                     />
                                     {query ? (
                                         <button
@@ -463,7 +463,7 @@ export default function Index() {
                                             <IconX className="h-3.5 w-3.5" aria-hidden="true" />
                                         </button>
                                     ) : (
-                                        <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-[#E2E5EA] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-400 sm:inline-block">
+                                        <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-400 sm:inline-block">
                                             /
                                         </kbd>
                                     )}
@@ -478,10 +478,10 @@ export default function Index() {
                                                 type="button"
                                                 aria-pressed={isActive}
                                                 onClick={() => setMethodFilter(method)}
-                                                className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0F1E36] ${
+                                                className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D] ${
                                                     isActive
-                                                        ? 'bg-[#0F1E36] text-white'
-                                                        : 'border border-[#E2E5EA] bg-white text-slate-600 hover:bg-slate-50 hover:text-[#0F1E36]'
+                                                        ? 'bg-[#1B365D] text-white'
+                                                        : 'border border-[#E4E4E7] bg-white text-slate-600 hover:bg-slate-50 hover:text-[#1B365D]'
                                                 }`}
                                             >
                                                 {method === 'ALL' ? 'Semua' : method}
@@ -495,11 +495,11 @@ export default function Index() {
                                 <p role="status" className="text-slate-500">
                                     {hasActiveFilter ? (
                                         <>
-                                            Menampilkan <span className="font-semibold text-[#0F1E36]">{visibleCount}</span> dari {totalCount} endpoint
+                                            Menampilkan <span className="font-semibold text-slate-900">{visibleCount}</span> dari {totalCount} endpoint
                                         </>
                                     ) : (
                                         <>
-                                            <span className="font-semibold text-[#0F1E36]">{totalCount}</span> endpoint tersedia · klik baris untuk membuka skema &amp; contoh
+                                            <span className="font-semibold text-slate-900">{totalCount}</span> endpoint tersedia · klik baris untuk membuka skema &amp; contoh
                                         </>
                                     )}
                                 </p>
@@ -509,7 +509,7 @@ export default function Index() {
                                         <button
                                             type="button"
                                             onClick={resetFilters}
-                                            className="rounded-md px-2 py-1 font-medium text-slate-600 hover:bg-slate-100 hover:text-[#0F1E36]"
+                                            className="rounded-md px-2 py-1 font-medium text-slate-600 hover:bg-slate-100 hover:text-[#1B365D]"
                                         >
                                             Reset filter
                                         </button>
@@ -518,7 +518,7 @@ export default function Index() {
                                         <button
                                             type="button"
                                             onClick={toggleAllVisible}
-                                            className="rounded-md border border-[#E2E5EA] bg-slate-50 px-2.5 py-1 font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-white hover:text-[#0F1E36]"
+                                            className="rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-slate-700 transition-colors hover:border-[#A1A1AA] hover:bg-zinc-50 hover:text-[#1B365D]"
                                         >
                                             {allVisibleOpen ? 'Tutup semua' : 'Buka semua'}
                                         </button>
@@ -528,9 +528,9 @@ export default function Index() {
                         </div>
 
                         {visibleGroups.length === 0 && (
-                            <div className="rounded-xl border border-[#E2E5EA] bg-white px-6 py-10 text-center">
+                            <div className="rounded-lg border border-[#E4E4E7] bg-white px-6 py-10 text-center">
                                 <IconSearch className="mx-auto h-7 w-7 text-slate-300" aria-hidden="true" />
-                                <p className="mt-3 text-sm font-semibold text-[#0F1E36]">
+                                <p className="mt-3 text-sm font-semibold text-slate-900">
                                     Tidak ada endpoint yang cocok
                                 </p>
                                 <p className="mt-1 text-xs text-slate-500">
@@ -539,7 +539,7 @@ export default function Index() {
                                 <button
                                     type="button"
                                     onClick={resetFilters}
-                                    className="mt-4 rounded-lg bg-[#0F1E36] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1a2f52]"
+                                    className="mt-4 rounded-lg bg-[#1B365D] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A]"
                                 >
                                     Reset pencarian &amp; filter
                                 </button>
@@ -552,10 +552,10 @@ export default function Index() {
                         <section id={group.id} key={group.id} className="scroll-mt-24 space-y-3">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
                                 <div className="flex items-center gap-2.5">
-                                    <h2 className="text-lg font-semibold tracking-tight text-[#0F1E36]">
+                                    <h2 className="text-lg font-semibold tracking-tight text-slate-900">
                                         {group.title}
                                     </h2>
-                                    <span className="rounded-full bg-slate-200/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
+                                    <span className="rounded-full border border-[#E4E4E7] bg-white px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-slate-700">
                                         {group.endpoints.length}
                                     </span>
                                 </div>
@@ -567,7 +567,7 @@ export default function Index() {
                             </div>
                             <p className="text-sm leading-6 text-slate-600">{group.note}</p>
 
-                            <div className="divide-y divide-[#E2E5EA] overflow-hidden rounded-xl border border-[#E2E5EA] bg-white shadow-2xs">
+                            <div className="divide-y divide-[#E4E4E7] overflow-hidden rounded-lg border border-[#E4E4E7] bg-white shadow-2xs">
                                 {group.endpoints.map((ep) => (
                                     <EndpointCard
                                         key={ep.id}
@@ -584,22 +584,22 @@ export default function Index() {
                     {/* Error Reference */}
                     <section id="kesalahan" className="scroll-mt-24 space-y-4">
                         <div>
-                            <h2 className="text-lg font-semibold tracking-tight text-[#0F1E36]">
+                            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
                                 Kode Status &amp; Penanganan Kesalahan
                             </h2>
                             <p className="mt-1 text-sm text-slate-600">
-                                Seluruh respons kesalahan mengembalikan JSON dengan properti <code className="font-mono text-xs font-semibold text-[#0F1E36]">message</code>; kesalahan validasi turut menyertakan objek <code className="font-mono text-xs font-semibold text-[#0F1E36]">errors</code>.
+                                Seluruh respons kesalahan mengembalikan JSON dengan properti <code className="font-mono text-xs font-semibold text-[#1B365D]">message</code>; kesalahan validasi turut menyertakan objek <code className="font-mono text-xs font-semibold text-[#1B365D]">errors</code>.
                             </p>
                         </div>
 
-                        <dl className="divide-y divide-[#E2E5EA] overflow-hidden rounded-xl border border-[#E2E5EA] bg-white shadow-2xs">
+                        <dl className="divide-y divide-[#E4E4E7] overflow-hidden rounded-lg border border-[#E4E4E7] bg-white shadow-2xs">
                             {ERROR_CODES.map((err) => (
                                 <div key={err.code} className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-baseline sm:gap-4 sm:px-5">
                                     <dt className="flex shrink-0 items-center gap-2 sm:w-48">
                                         <span className={`rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${ERROR_TONE[err.tone]}`}>
                                             {err.code}
                                         </span>
-                                        <span className="text-xs font-semibold text-[#0F1E36]">{err.label}</span>
+                                        <span className="text-xs font-semibold text-slate-900">{err.label}</span>
                                     </dt>
                                     <dd className="text-sm leading-6 text-slate-600">{err.desc}</dd>
                                 </div>

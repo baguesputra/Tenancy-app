@@ -25,7 +25,7 @@ class ErrorBoundary extends Component {
                         <a href="/" className="inline-flex items-center gap-3 mb-4 hover:opacity-85 transition-opacity">
                             <img src="/images/logo.png" alt="Duta Mall" className="h-9 w-auto object-contain" onError={(e) => { e.target.style.display = 'none'; }} />
                             <div className="h-5 w-px bg-slate-300" />
-                            <span className="text-sm font-extrabold text-[#0F1E36] uppercase tracking-wider">Tenant Management System</span>
+                            <span className="text-sm font-extrabold text-[#1B365D] uppercase tracking-wider">Tenant Management System</span>
                         </a>
 
                         <div
@@ -62,7 +62,7 @@ router.on('httpException', (event) => {
 createInertiaApp({
     title: (title) => (title ? `${title} · Tenant Management` : 'Tenant Management'),
     progress: {
-        color: '#0F1E36',
+        color: '#1B365D',
         showSpinner: false,
     },
     resolve: (name) =>

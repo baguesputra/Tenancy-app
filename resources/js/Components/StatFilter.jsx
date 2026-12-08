@@ -1,6 +1,6 @@
 export default function StatFilter({ stats = [], activeKey = '', onSelect, columns = 'grid-cols-2 sm:grid-cols-4' }) {
     return (
-        <div className={`grid ${columns} overflow-hidden rounded-lg surface-card divide-y sm:divide-y-0 sm:divide-x divide-[#E4EAF2] mb-4`}>
+        <div className={`grid ${columns} overflow-hidden rounded-lg surface-card divide-y sm:divide-y-0 sm:divide-x divide-[#ECECEF] mb-4`}>
             {stats.map((s) => {
                 const active = activeKey === s.key;
                 return (
@@ -10,7 +10,7 @@ export default function StatFilter({ stats = [], activeKey = '', onSelect, colum
                         onClick={() => onSelect(s.key)}
                         aria-pressed={active}
                         className={`relative flex items-baseline justify-between gap-2 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
-                            active ? 'bg-[#F7FAFE]' : 'bg-white hover:bg-[#FAFBFD]'
+                            active ? 'bg-[#FAFAFA]' : 'bg-white hover:bg-zinc-50'
                         }`}
                     >
                         {active && (

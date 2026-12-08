@@ -168,7 +168,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     <div
                         role="group"
                         aria-label="Ringkasan LOO"
-                        className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+                        className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3"
                     >
                         {kpis.map((k) => {
                             if (k.filterValue === null) {
@@ -204,7 +204,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     </div>
 
                     {/* Baris 2: Search & Filter Toolbar menyatu */}
-                    <div className="border-b border-[#E4EAF2] bg-white px-4 py-3 flex flex-col lg:flex-row gap-2">
+                    <div className="border-b border-[#ECECEF] bg-white px-4 py-3 flex flex-col lg:flex-row gap-2">
                         <div className="min-w-0 flex-1">
                             <TextInput
                                 leadingIcon={<IconSearch className="w-4 h-4" />}
@@ -319,7 +319,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                     </DataTable>
                 </div>
 
-                    <div className="sm:hidden divide-y divide-[#EBF0F6]">
+                    <div className="sm:hidden divide-y divide-[#ECECEF]">
                         {loos.data.map((loo) => {
                             const unitText = unitLabelFor(loo);
                             const tenantName = loo.tenant?.name ?? loo.prospective_tenant_name ?? '—';
@@ -351,7 +351,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
                             </div>
                         )}
                         {loos.last_page > 1 && (
-                            <div className="border-t border-[#E4EAF2] bg-white">
+                            <div className="border-t border-[#ECECEF] bg-white">
                                 <Pagination meta={loos} links={loos.links} />
                             </div>
                         )}

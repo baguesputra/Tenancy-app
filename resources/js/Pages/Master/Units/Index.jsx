@@ -60,7 +60,7 @@ function SummaryStrip({ summary, activeStatus, onSelect }) {
         <div
             role="group"
             aria-label="Filter status unit"
-            className="flex flex-wrap items-center gap-x-1 border-b border-[#E4EAF2] bg-white px-3"
+            className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3"
         >
             {cells.map((cell) => {
                 const active = activeStatus === cell.key;
@@ -368,7 +368,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                 <div className="overflow-hidden rounded-lg surface-card">
                     <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
 
-                    <div className="flex flex-col gap-2 bg-white border-b border-[#E4EAF2] px-4 py-3 lg:flex-row">
+                    <div className="flex flex-col gap-2 bg-white border-b border-[#ECECEF] px-4 py-3 lg:flex-row">
                         <div className="relative flex-1">
                             <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                             <TextInput
@@ -430,24 +430,24 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                                 <col style={{ width: '13%' }} />
                                 <col style={{ width: '9%' }} />
                             </colgroup>
-                            <thead className="bg-white border-b-[1.5px] border-[#CBD7E6]">
+                            <thead className="bg-white border-b-[1.5px] border-[#D4D4D8]">
                                 <tr>
-                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Kode Unit</th>
-                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Lokasi</th>
-                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Luas</th>
-                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Tenant Saat Ini</th>
-                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-[#1B365D]/80">Status</th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Kode Unit</th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Lokasi</th>
+                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Luas</th>
+                                    <th scope="col" className="px-4 py-2.5 text-left text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Tenant Saat Ini</th>
+                                    <th scope="col" className="px-4 py-2.5 text-right text-[11.5px] font-semibold tracking-[0.01em] text-slate-600">Status</th>
                                     <th scope="col" className="w-20 px-4 py-2.5"><span className="sr-only">Aksi</span></th>
                                 </tr>
                             </thead>
                             {groups.map((group) => {
                                 const stats = statsFor(group);
                                 return (
-                                    <tbody key={group.floor} className="divide-y divide-[#EBF0F6] bg-white">
-                                        <tr className="bg-white border-y border-[#CBD7E6]">
-                                            <th scope="colgroup" colSpan={6} className="border-l-[3px] border-l-[#1B365D] px-3.5 py-2">
+                                    <tbody key={group.floor} className="divide-y divide-[#ECECEF] bg-white">
+                                        <tr className="bg-white border-y border-[#E4E4E7]">
+                                            <th scope="colgroup" colSpan={6} className="px-3.5 py-2">
                                                 <div className="flex items-center justify-between gap-3">
-                                                    <span className="text-[12px] font-semibold tracking-[0.005em] text-[#1B365D]">Lantai {group.floor}</span>
+                                                    <span className="text-[12px] font-semibold tracking-[0.005em] text-slate-900">Lantai {group.floor}</span>
                                                     <span className="flex items-center gap-2">
                                                         <span className="text-[11px] font-mono tabular-nums text-slate-500">{stats.total} unit</span>
                                                         <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
@@ -489,7 +489,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                     </div>
 
                     {units.last_page > 1 && (
-                        <div className="hidden bg-white border-t border-[#EBF0F7] sm:block">
+                        <div className="hidden bg-white border-t border-[#ECECEF] sm:block">
                             <Pagination meta={units} links={units.links} />
                         </div>
                     )}
@@ -499,8 +499,8 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                             const stats = statsFor(group);
                             return (
                                 <section key={group.floor}>
-                                    <div className="flex items-center justify-between gap-3 border-y border-[#CBD7E6] border-l-[3px] border-l-[#1B365D] bg-white px-4 py-2">
-                                        <span className="text-[12px] font-semibold text-[#1B365D]">Lantai {group.floor}</span>
+                                    <div className="flex items-center justify-between gap-3 border-y border-[#E4E4E7] bg-white px-4 py-2">
+                                        <span className="text-[12px] font-semibold text-slate-900">Lantai {group.floor}</span>
                                         <span className="flex items-center gap-2">
                                             <span className="text-[11px] font-mono tabular-nums text-slate-500">{stats.total} unit</span>
                                             <OccupancyMeter total={leasableTotal(stats)} occupied={stats.occupied} />
@@ -615,7 +615,7 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                         <FormField compact label="Luas Unit (m²)" error={errors.size}>
                             <NumberInput step="0.01" value={data.size} onChange={(e) => setData('size', e.target.value)} />
                         </FormField>
-                        <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2.5">
                             <span className="text-xs font-medium text-slate-700">Status unit</span>
                             <Checkbox label={data.is_active ? 'Aktif' : 'Nonaktif'} checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />
                         </div>

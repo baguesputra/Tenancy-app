@@ -137,12 +137,12 @@ export default function FloorMap2D({
         : `/floor-plans/editor${activeBranchId ? `?branch_id=${activeBranchId}` : ''}`;
 
     const zoomBtn =
-        'w-7 h-7 flex items-center justify-center rounded-md hover:bg-[#EEF3FA] text-slate-600 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]';
+        'w-7 h-7 flex items-center justify-center rounded-md hover:bg-[#FAFAFA] text-slate-600 hover:text-[#1B365D] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]';
 
     if (!currentPlan) {
         return (
-            <div className="relative w-full h-full bg-[#F7F9FC] flex items-center justify-center p-6">
-                <div className="max-w-sm text-center bg-white border border-[#D8E1EC] rounded-lg px-6 py-5 shadow-[0_1px_2px_rgba(15,23,42,0.045)]">
+            <div className="relative w-full h-full bg-[#FAFAFA] flex items-center justify-center p-6">
+                <div className="max-w-sm text-center bg-white border border-[#E4E4E7] rounded-lg px-6 py-5 shadow-[0_1px_2px_rgba(15,23,42,0.045)]">
                     <h3 className="text-sm font-semibold text-slate-900">Belum Ada Lantai Terdaftar</h3>
                     <p className="mt-1 text-xs text-slate-500">
                         Cabang ini belum memiliki konfigurasi lantai. Tambahkan lantai terlebih dahulu untuk mulai memetakan denah.
@@ -162,7 +162,7 @@ export default function FloorMap2D({
     }
 
     return (
-        <div className="relative w-full h-full bg-[#F7F9FC] overflow-hidden select-none">
+        <div className="relative w-full h-full bg-[#FAFAFA] overflow-hidden select-none">
             <TransformWrapper
                 ref={transformRef}
                 initialScale={1}
@@ -194,7 +194,7 @@ export default function FloorMap2D({
                 {({ zoomIn, zoomOut, resetTransform }) => (
                     <>
                         {/* Bilah Kontrol Zoom & Layar Penuh */}
-                        <div className="absolute top-3 right-3 z-10 inline-flex items-center gap-0.5 bg-white/95 backdrop-blur-xs border border-[#D8E1EC] rounded-lg p-1 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.10)]">
+                        <div className="absolute top-3 right-3 z-10 inline-flex items-center gap-0.5 bg-white/95 backdrop-blur-xs border border-[#E4E4E7] rounded-lg p-1 shadow-[0_2px_8px_-2px_rgba(15,23,42,0.10)]">
                             <button type="button" onClick={() => zoomOut(0.25)} aria-label="Perkecil" title="Perkecil" className={zoomBtn}>
                                 <IconMinus className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
@@ -207,7 +207,7 @@ export default function FloorMap2D({
                             <button type="button" onClick={() => zoomIn(0.25)} aria-label="Perbesar" title="Perbesar" className={zoomBtn}>
                                 <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
                             </button>
-                            <span className="mx-0.5 h-4 w-px bg-[#E4EAF2]" aria-hidden="true" />
+                            <span className="mx-0.5 h-4 w-px bg-[#ECECEF]" aria-hidden="true" />
                             <button
                                 type="button"
                                 onClick={() => {
@@ -216,7 +216,7 @@ export default function FloorMap2D({
                                 }}
                                 aria-label="Sesuaikan ke layar"
                                 title="Sesuaikan ke layar"
-                                className="h-7 px-2 flex items-center justify-center rounded-md hover:bg-[#EEF3FA] text-slate-600 hover:text-[#1B365D] text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
+                                className="h-7 px-2 flex items-center justify-center rounded-md hover:bg-[#FAFAFA] text-slate-600 hover:text-[#1B365D] text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                             >
                                 Fit
                             </button>
@@ -237,7 +237,7 @@ export default function FloorMap2D({
                         {hoveredUnit && (
                             <div
                                 aria-live="polite"
-                                className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-xs rounded-lg border border-[#D8E1EC] bg-white/95 backdrop-blur-xs px-3 py-2 shadow-[0_6px_18px_-4px_rgba(15,23,42,0.14)]"
+                                className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-xs rounded-lg border border-[#E4E4E7] bg-white/95 backdrop-blur-xs px-3 py-2 shadow-[0_6px_18px_-4px_rgba(15,23,42,0.14)]"
                             >
                                 <div className="flex items-center gap-2">
                                     <span className="font-mono text-xs font-bold text-[#1B365D]">
@@ -275,11 +275,11 @@ export default function FloorMap2D({
                             <svg
                                 viewBox={viewBox}
                                 className="w-full h-full"
-                                style={{ background: '#f7f9fc' }}
+                                style={{ background: '#fafafa' }}
                             >
                                 <defs>
                                     <pattern id="fp-blueprint-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e4eaf2" strokeWidth="0.8" />
+                                        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ECECEF" strokeWidth="0.8" />
                                     </pattern>
                                 </defs>
 
@@ -306,8 +306,8 @@ export default function FloorMap2D({
                                             width={Math.max(width - 80, 120)}
                                             height={80}
                                             rx={4}
-                                            fill="#eef3fa"
-                                            stroke="#cbd7e6"
+                                            fill="#FAFAFA"
+                                            stroke="#D4D4D8"
                                             strokeDasharray="6 4"
                                             strokeWidth="1.25"
                                         />
@@ -392,7 +392,7 @@ export default function FloorMap2D({
                                                         height="34"
                                                         rx="6"
                                                         fill="#ffffff"
-                                                        stroke={isSelected ? '#1B365D' : isHovered ? '#11284B' : '#cbd7e6'}
+                                                        stroke={isSelected ? '#1B365D' : isHovered ? '#11284B' : '#D4D4D8'}
                                                         strokeWidth={isSelected ? '2' : '1'}
                                                         style={{ filter: 'drop-shadow(0 1px 2px rgba(15,23,42,0.10))' }}
                                                     />
@@ -490,7 +490,7 @@ export default function FloorMap2D({
             {/* Empty states kontekstual */}
             {mappedUnits.length === 0 ? (
                 <div className="absolute inset-0 z-10 flex items-center justify-center p-6 pointer-events-none">
-                    <div className="pointer-events-auto max-w-sm text-center bg-white/95 backdrop-blur-xs border border-[#D8E1EC] rounded-lg px-6 py-5 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)]">
+                    <div className="pointer-events-auto max-w-sm text-center bg-white/95 backdrop-blur-xs border border-[#E4E4E7] rounded-lg px-6 py-5 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)]">
                         <h3 className="text-sm font-semibold text-slate-900">
                             Belum Ada Unit Terpetakan
                         </h3>
@@ -511,7 +511,7 @@ export default function FloorMap2D({
             ) : (
                 isFiltered && matchCount === 0 && (
                     <div className="absolute inset-0 z-10 flex items-center justify-center p-6 pointer-events-none">
-                        <div className="pointer-events-auto max-w-md text-center bg-white/95 backdrop-blur-xs border border-[#D8E1EC] rounded-lg px-6 py-5 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)]">
+                        <div className="pointer-events-auto max-w-md text-center bg-white/95 backdrop-blur-xs border border-[#E4E4E7] rounded-lg px-6 py-5 shadow-[0_8px_24px_-6px_rgba(15,23,42,0.12)]">
                             <h3 className="text-sm font-semibold text-slate-900">
                                 Tidak Ada Unit Cocok di Lantai {currentPlan.floor}
                             </h3>
@@ -528,7 +528,7 @@ export default function FloorMap2D({
                                             key={m.floor}
                                             type="button"
                                             onClick={() => setActiveFloor(m.floor)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D]/25 bg-[#EEF3FA] px-2.5 py-1.5 text-xs font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B365D]/25 bg-[#FAFAFA] px-2.5 py-1.5 text-xs font-semibold text-[#1B365D] hover:bg-[#1B365D] hover:text-white transition-colors"
                                         >
                                             <span>{m.name || `Lantai ${m.floor}`}</span>
                                             <span className="font-mono text-[11px] opacity-80">({m.count})</span>
@@ -540,7 +540,7 @@ export default function FloorMap2D({
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-700 border border-[#D8E1EC] hover:border-[#9FB3CC] hover:text-[#1B365D] transition-colors"
+                                className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-700 border border-[#E4E4E7] hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
                             >
                                 Bersihkan Filter
                             </button>

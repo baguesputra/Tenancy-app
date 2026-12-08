@@ -136,26 +136,26 @@ export default function MultiSelect({
                     transition-all duration-200 ease-out text-left
                     ${error
                         ? 'border-red-300 focus:border-red-500 focus:ring-red-100'
-                        : 'border-gray-300 focus:border-[#0F1E36] focus:ring-gray-100'
+                        : 'border-[#D4D4D8] focus:border-[#1B365D] focus:ring-[#1B365D]/10'
                     }
-                    ${disabled ? 'opacity-70 bg-gray-50' : ''}`}
+                    ${disabled ? 'opacity-65 bg-white' : ''}`}
             >
-                <span className={`truncate ${summary ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>
+                <span className={`truncate ${summary ? 'text-slate-900 font-medium' : 'text-slate-400'}`}>
                     {summary ?? placeholder}
                 </span>
                 {selected.length > 0 && (
-                    <span className="shrink-0 inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#0F1E36]/5 text-[#0F1E36]">
+                    <span className="shrink-0 inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-full border border-[#E4E4E7] bg-white text-slate-700">
                         {selected.length} dipilih
                     </span>
                 )}
-                <svg className={`h-4 w-4 text-gray-400 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <svg className={`h-4 w-4 text-slate-400 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9" />
                 </svg>
             </button>
 
             {open && !disabled && (
-                <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg">
-                    <div className="p-2 border-b border-gray-100">
+                <div className="absolute z-30 mt-1.5 w-full overflow-hidden rounded-lg border border-[#E4E4E7] bg-white shadow-lg">
+                    <div className="p-2 border-b border-[#ECECEF] bg-white">
                         <input
                             ref={searchRef}
                             type="text"
@@ -163,7 +163,7 @@ export default function MultiSelect({
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Ketik untuk mencari..."
                             autoComplete="off"
-                            className="w-full px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-[#0F1E36]"
+                            className="w-full px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 bg-white border border-[#D4D4D8] rounded-lg focus:outline-none focus:border-[#1B365D]"
                         />
                     </div>
                     <div className="max-h-60 overflow-y-auto py-1">
@@ -175,13 +175,13 @@ export default function MultiSelect({
                                     type="button"
                                     onClick={() => toggle(opt)}
                                     aria-pressed={on}
-                                    className={`w-full text-left px-3.5 py-2.5 text-sm transition-colors flex items-center gap-2.5 hover:bg-gray-50
-                                        ${on ? 'font-medium text-[#0F1E36]' : 'text-gray-700'}`}
+                                    className={`w-full text-left px-3.5 py-2.5 text-sm transition-colors flex items-center gap-2.5 hover:bg-slate-50
+                                        ${on ? 'font-medium text-[#1B365D]' : 'text-slate-700'}`}
                                 >
                                     <span
                                         aria-hidden="true"
                                         className={`w-4 h-4 shrink-0 rounded border flex items-center justify-center transition-colors
-                                            ${on ? 'bg-[#0F1E36] border-[#0F1E36] text-white' : 'bg-white border-gray-300'}`}
+                                            ${on ? 'bg-[#1B365D] border-[#1B365D] text-white' : 'bg-white border-slate-300'}`}
                                     >
                                         {on && (
                                             <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3.5}>
@@ -194,19 +194,19 @@ export default function MultiSelect({
                             );
                         })}
                         {filtered.length === 0 && (
-                            <p className="px-3.5 py-4 text-sm text-gray-400 text-center">
+                            <p className="px-3.5 py-4 text-sm text-slate-400 text-center">
                                 {loading ? 'Mencari...' : 'Tidak ditemukan.'}
                             </p>
                         )}
                     </div>
-                    <div className="border-t border-gray-100 bg-gray-50 px-3.5 py-2 flex items-center justify-between gap-2">
-                        <span className="text-xs text-gray-500 tabular-nums">{selected.length} dipilih</span>
+                    <div className="border-t border-[#ECECEF] bg-white px-3.5 py-2 flex items-center justify-between gap-2">
+                        <span className="text-xs text-slate-500 tabular-nums">{selected.length} dipilih</span>
                         <div className="flex items-center gap-3">
                             {hasUnselected && (
                                 <button
                                     type="button"
                                     onClick={() => onChange && onChange([...new Set([...value, ...filtered.map((o) => o.value)])])}
-                                    className="text-xs font-medium text-[#0F1E36] hover:underline"
+                                    className="text-xs font-medium text-[#1B365D] hover:underline"
                                 >
                                     Pilih semua
                                 </button>
@@ -215,7 +215,7 @@ export default function MultiSelect({
                                 <button
                                     type="button"
                                     onClick={clearAll}
-                                    className="text-xs font-medium text-gray-600 hover:text-gray-900"
+                                    className="text-xs font-medium text-slate-600 hover:text-slate-900"
                                 >
                                     Bersihkan
                                 </button>
