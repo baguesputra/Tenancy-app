@@ -164,17 +164,35 @@ class LooStateService
             $acctSection = $loo->sections()->where('section_key', 'biaya_termin')->first();
             $oldAcct = $acctSection?->data ?? [];
 
+            $oldIndoor = isset($oldAcct['area_sqm_loo']) && is_numeric($oldAcct['area_sqm_loo'])
+                ? (float) $oldAcct['area_sqm_loo']
+                : null;
+            $oldOutdoor = isset($oldAcct['outdoor_area_sqm_loo']) && is_numeric($oldAcct['outdoor_area_sqm_loo']) && (float) $oldAcct['outdoor_area_sqm_loo'] > 0
+                ? (float) $oldAcct['outdoor_area_sqm_loo']
+                : 0.0;
+
             $initialArea = $loo->price_adjustment_initial_area !== null
                 ? round((float) $loo->price_adjustment_initial_area, 2)
-                : (isset($oldAcct['area_sqm_loo']) && is_numeric($oldAcct['area_sqm_loo'])
-                    ? round((float) $oldAcct['area_sqm_loo'], 2)
-                    : null);
+                : ($oldIndoor !== null ? round($oldIndoor + $oldOutdoor, 2) : null);
 
             $measuredRaw = $loo->sections()->where('section_key', 'pre_handover')->first()?->data['measured_area_sqm'] ?? null;
             $measuredArea = is_numeric($measuredRaw) ? round((float) $measuredRaw, 2) : null;
 
             if ($measuredArea !== null) {
-                $accountingData['area_sqm_loo'] = $measuredArea;
+                $newOutdoor = isset($accountingData['outdoor_area_sqm_loo']) && is_numeric($accountingData['outdoor_area_sqm_loo']) && (float) $accountingData['outdoor_area_sqm_loo'] > 0
+                    ? round((float) $accountingData['outdoor_area_sqm_loo'], 2)
+                    : 0.0;
+
+                if ($newOutdoor <= 0) {
+                    $accountingData['area_sqm_loo'] = $measuredArea;
+                } else {
+                    $newIndoor = isset($accountingData['area_sqm_loo']) && is_numeric($accountingData['area_sqm_loo'])
+                        ? round((float) $accountingData['area_sqm_loo'], 2)
+                        : 0.0;
+                    if (abs(($newIndoor + $newOutdoor) - $measuredArea) >= 0.005) {
+                        $accountingData['area_sqm_loo'] = round(max(0, $measuredArea - $newOutdoor), 2);
+                    }
+                }
             }
 
             LooSection::updateOrCreate(

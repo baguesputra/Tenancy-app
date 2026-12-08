@@ -4,9 +4,12 @@ import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import { IconChevronDown, IconCheck, IconFileText, IconLock } from '@/Components/Icons';
 import LooAccountingForm from '@/Components/Loo/LooAccountingForm';
+import LooLegalForm from '@/Components/Loo/LooLegalForm';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
+import LooTenantForm from '@/Components/Loo/LooTenantForm';
 import LooStatusCard from '@/Components/Loo/LooStatusCard';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
+import LooPsmPanel from '@/Components/Loo/LooPsmPanel';
 import Modal from '@/Components/Modal';
 import useCan from '@/hooks/useCan';
 import { formatDateTimeShortID } from '@/utils/format';
@@ -77,6 +80,14 @@ const ACTION_LABELS = {
     fitout_completed: 'Fitout selesai', pre_handover_submitted: 'Pre-handover disubmit',
     price_adjusted: 'Penyesuaian harga dikonfirmasi',
     handover_completed: 'Handover selesai', cancelled: 'Dibatalkan',
+    psm_created: 'PSM dibuat',
+    psm_updated: 'PSM diperbarui',
+    psm_signed: 'PSM ditandatangani',
+    psm_deleted: 'PSM dihapus',
+    psm_addendum_created: 'Adendum PSM ditambahkan',
+    psm_addendum_updated: 'Adendum PSM diperbarui',
+    psm_addendum_signed: 'Adendum PSM ditandatangani',
+    psm_addendum_deleted: 'Adendum PSM dihapus',
 };
 
 function formatDate(value) {
@@ -166,6 +177,11 @@ export default function Show({
     options = {},
     unitCodes = [],
     unitGroupName = null,
+    tenantCategoryName = null,
+    psm = null,
+    psmPrefill = null,
+    psmPermissions = {},
+    psmMeta = null,
 }) {
     const { url } = usePage();
     const { can } = useCan();
@@ -518,6 +534,7 @@ export default function Show({
                                                         looId={loo.id}
                                                         section={current.row}
                                                         priceAdjustment={priceAdjustment}
+                                                        tenantCategoryName={tenantCategoryName}
                                                         submitting={submitting}
                                                         onSubmit={submitSection('biaya_termin')}
                                                         onConfirmPriceAdjustment={confirmPriceAdjustment}
@@ -533,15 +550,36 @@ export default function Show({
                                                                 <strong>Section Legalitas sudah disubmit dan dikunci (final).</strong> Seluruh data dan dokumen hanya dapat dilihat atau dipratinjau.
                                                             </span>
                                                         </div>
-                                                        <LooSectionForm
+                                                        <LooLegalForm
                                                             looId={loo.id}
-                                                            sectionKey={current.key}
-                                                            config={current.cfg}
                                                             section={current.row}
-                                                            options={options}
                                                             readOnly
                                                         />
                                                     </div>
+                                                );
+                                            }
+                                            if (current.key === 'legalitas') {
+                                                return (
+                                                    <LooLegalForm
+                                                        looId={loo.id}
+                                                        section={current.row}
+                                                        submitting={submitting}
+                                                        onSubmit={submitSection('legalitas')}
+                                                    />
+                                                );
+                                            }
+                                            if (current.key === 'manajemen_tenant') {
+                                                return (
+                                                    <LooTenantForm
+                                                        looId={loo.id}
+                                                        section={current.row}
+                                                        options={options}
+                                                        unitCodes={unitCodes}
+                                                        unitGroupName={unitGroupName}
+                                                        tenantCategoryName={tenantCategoryName}
+                                                        submitting={submitting}
+                                                        onSubmit={submitSection('manajemen_tenant')}
+                                                    />
                                                 );
                                             }
                                             return (
@@ -558,6 +596,15 @@ export default function Show({
                                         }
 
                                         if (readOnlySections[current.key]) {
+                                            if (current.key === 'legalitas') {
+                                                return (
+                                                    <LooLegalForm
+                                                        looId={loo.id}
+                                                        section={current.row}
+                                                        previewFields={readOnlySections[current.key]}
+                                                    />
+                                                );
+                                            }
                                             return (
                                                 <LooSectionForm
                                                     looId={loo.id}
@@ -579,12 +626,55 @@ export default function Show({
                                                             LOO sudah selesai atau dibatalkan. Data dan dokumen Legalitas hanya dapat dilihat atau dipratinjau.
                                                         </span>
                                                     </div>
-                                                    <LooSectionForm
+                                                    <LooLegalForm
                                                         looId={loo.id}
-                                                        sectionKey={current.key}
-                                                        config={current.cfg}
+                                                        section={current.row}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            );
+                                        }
+
+                                        if (current.key === 'biaya_termin' && current.row) {
+                                            return (
+                                                <div className="space-y-4">
+                                                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center gap-2.5">
+                                                        <IconLock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                                        <span>
+                                                            {terminal
+                                                                ? 'LOO sudah selesai atau dibatalkan. Data Accounting ditampilkan dalam mode baca.'
+                                                                : 'Mode lihat saja — hanya tim Accounting yang berwenang mengubah data ini.'}
+                                                        </span>
+                                                    </div>
+                                                    <LooAccountingForm
+                                                        looId={loo.id}
+                                                        section={current.row}
+                                                        priceAdjustment={priceAdjustment}
+                                                        tenantCategoryName={tenantCategoryName}
+                                                        readOnly
+                                                    />
+                                                </div>
+                                            );
+                                        }
+
+                                        if (current.key === 'manajemen_tenant') {
+                                            return (
+                                                <div className="space-y-4">
+                                                    <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-700 flex items-center gap-2.5">
+                                                        <IconLock className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                                                        <span>
+                                                            {terminal
+                                                                ? 'LOO sudah selesai atau dibatalkan. Data Manajemen Tenant ditampilkan dalam mode baca.'
+                                                                : 'Mode lihat saja — hanya tim Manajemen Tenant yang berwenang mengubah data ini.'}
+                                                        </span>
+                                                    </div>
+                                                    <LooTenantForm
+                                                        looId={loo.id}
                                                         section={current.row}
                                                         options={options}
+                                                        unitCodes={unitCodes}
+                                                        unitGroupName={unitGroupName}
+                                                        tenantCategoryName={tenantCategoryName}
                                                         readOnly
                                                     />
                                                 </div>
@@ -599,6 +689,16 @@ export default function Show({
                                             </p>
                                         );
                                     })()}
+
+                                    {current.key === 'legalitas' && (
+                                        <LooPsmPanel
+                                            psm={psm}
+                                            prefill={psmPrefill}
+                                            permissions={psmPermissions}
+                                            meta={psmMeta}
+                                            locked={loo.status === 'cancelled'}
+                                        />
+                                    )}
                                 </div>
                             )}
                         </div>

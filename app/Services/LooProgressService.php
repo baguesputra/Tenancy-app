@@ -73,9 +73,18 @@ class LooProgressService
 
     public function initialAreaSqm(Loo $loo): ?float
     {
-        $raw = $this->sections($loo)->get('biaya_termin')?->data['area_sqm_loo'] ?? null;
+        $acct = $this->sections($loo)->get('biaya_termin')?->data ?? [];
+        $raw = $acct['area_sqm_loo'] ?? null;
 
-        return is_numeric($raw) ? round((float) $raw, 2) : null;
+        if (! is_numeric($raw)) {
+            return null;
+        }
+
+        $indoor = (float) $raw;
+        $outdoorRaw = $acct['outdoor_area_sqm_loo'] ?? null;
+        $outdoor = is_numeric($outdoorRaw) && (float) $outdoorRaw > 0 ? (float) $outdoorRaw : 0.0;
+
+        return round($indoor + $outdoor, 2);
     }
 
     public function measuredAreaSqm(Loo $loo): ?float
@@ -440,9 +449,14 @@ class LooProgressService
                 continue;
             }
 
+            $filled = $this->isFilled($field['type'] ?? 'text', $data[$name] ?? null);
+            if (($field['optional'] ?? false) && ! $filled) {
+                continue;
+            }
+
             $items[] = [
                 'label' => $field['label'] ?? $name,
-                'filled' => $this->isFilled($field['type'] ?? 'text', $data[$name] ?? null),
+                'filled' => $filled,
             ];
         }
 

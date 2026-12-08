@@ -19,6 +19,7 @@ use App\Services\LooProgressService;
 use App\Services\LooSectionService;
 use App\Services\LooStateService;
 use App\Services\NotificationService;
+use App\Services\PsmService;
 use App\Services\UnitPackageService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -39,6 +40,7 @@ class LooController extends Controller
         private LooBaNumberService $baNumbers,
         private NotificationService $notifications,
         private UnitPackageService $packages,
+        private PsmService $psmService,
     ) {}
 
     private const STATUSES = [
@@ -223,7 +225,7 @@ class LooController extends Controller
     public function show(Loo $loo, Request $request)
     {
         $this->authorizeAccess($loo, $request);
-        $loo->load(['branch', 'tenant', 'tenantCategory', 'marketing', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer']);
+        $loo->load(['branch', 'tenant.tenantCategory', 'tenantCategory', 'marketing', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer', 'psmContract.addendums']);
 
         $tenantSection = $loo->sections->firstWhere('section_key', 'manajemen_tenant');
         $unitIds = $this->unitIdsFor($loo, $tenantSection);
@@ -251,6 +253,11 @@ class LooController extends Controller
 
         $unitGroupId = $tenantSection?->data['unit_group_id'] ?? null;
         $unitGroupName = $unitGroupId ? UnitGroup::find($unitGroupId)?->name : null;
+
+        $selectedCatId = $tenantSection?->data['tenant_category_id'] ?? null;
+        $tenantCategoryName = $selectedCatId
+            ? TenantCategory::whereKey($selectedCatId)->value('name')
+            : ($loo->tenantCategory?->name ?? $loo->tenant?->tenantCategory?->name);
 
         $unitGroups = UnitGroup::where('branch_id', $loo->branch_id)
             ->where('is_active', true)
@@ -281,6 +288,7 @@ class LooController extends Controller
             'priceAdjustment' => $this->progress->priceAdjustmentSummary($loo, $request->user()),
             'unitCodes' => $units->pluck('unit_code')->all(),
             'unitGroupName' => $unitGroupName,
+            'tenantCategoryName' => $tenantCategoryName,
             'options' => [
                 'productCategories' => ProductCategory::orderBy('name')->get(['id', 'name']),
                 'tenantCategories' => TenantCategory::orderBy('name')->get(['id', 'name']),
@@ -299,6 +307,22 @@ class LooController extends Controller
                 })->values(),
                 'unitGroups' => $unitGroups,
             ],
+            'psm' => $this->psmService->serializeForUser($loo->psmContract, $request->user()),
+            'psmPrefill' => (! $loo->psmContract && $request->user()->can('psm.manage') && $loo->status !== 'cancelled')
+                ? $this->psmService->buildPrefillFromLoo($loo)
+                : null,
+            'psmPermissions' => [
+                'canView' => $request->user()->can('psm.view'),
+                'canViewDocuments' => $request->user()->can('psm.view_documents') || $request->user()->can('psm.manage'),
+                'canManage' => $request->user()->can('psm.manage'),
+            ],
+            'psmMeta' => $request->user()->can('psm.manage')
+                ? [
+                    'statuses' => config('psm.statuses'),
+                    'addendum_statuses' => config('psm.addendum_statuses'),
+                    'change_types' => config('psm.change_types'),
+                ]
+                : null,
         ]);
     }
 
@@ -551,6 +575,17 @@ class LooController extends Controller
         $this->sections->validateUploads($request, $config, $current?->data ?? []);
         $this->sections->assertDependencies($config, $request->all(), $current?->data ?? []);
 
+        if ($key === 'biaya_termin') {
+            $request->validate([
+                'outdoor_area_sqm_loo' => 'nullable|numeric|min:0',
+                'outdoor_rent_per_sqm' => 'nullable|numeric|min:0',
+                'outdoor_monthly_rent' => 'nullable|numeric|min:0',
+                'outdoor_service_charge' => 'nullable|numeric|min:0',
+                'outdoor_promotion_fund' => 'nullable|numeric|min:0',
+                'revenue_sharing_pct' => 'nullable|numeric|min:0|max:100',
+            ]);
+        }
+
         if ($key === 'manajemen_tenant') {
             $request->validate([
                 'tenant_category_id' => 'nullable|exists:tenant_categories,id',
@@ -629,10 +664,16 @@ class LooController extends Controller
             'monthly_rent' => 'nullable|numeric|min:0',
             'service_charge' => 'nullable|numeric|min:0',
             'promotion_fund' => 'nullable|numeric|min:0',
+            'outdoor_area_sqm_loo' => 'nullable|numeric|min:0',
+            'outdoor_rent_per_sqm' => 'nullable|numeric|min:0',
+            'outdoor_monthly_rent' => 'nullable|numeric|min:0',
+            'outdoor_service_charge' => 'nullable|numeric|min:0',
+            'outdoor_promotion_fund' => 'nullable|numeric|min:0',
             'security_deposit' => 'nullable|numeric|min:0',
             'fitout_dp_pct' => 'nullable|numeric|min:0|max:100',
             'fitout_dp_amount' => 'nullable|numeric|min:0',
             'rent_per_sqm' => 'nullable|numeric|min:0',
+            'revenue_sharing_pct' => 'nullable|numeric|min:0|max:100',
             'price_adjustment_notes' => 'nullable|string|max:1000',
         ]);
 
@@ -643,6 +684,7 @@ class LooController extends Controller
 
         $updated = $this->state->confirmPriceAdjustment($loo, $acctData, $request->user(), $notes);
         $this->notifyTenantMgmtChecklistUnlocked($updated, $request->user());
+        $this->notifyLegalPriceAdjustment($updated, $request->user());
 
         return back()->with('success', 'Penyesuaian harga berhasil dikonfirmasi dan luas final telah diperbarui.');
     }
@@ -670,7 +712,17 @@ class LooController extends Controller
         $this->authorizeAccess($loo, $request);
         abort_unless($this->headerEditable($loo), 422, 'Hanya LOO yang masih tahap pengisian divisi yang bisa dihapus.');
 
-        $loo->load('attachments');
+        $loo->load(['attachments', 'psmContract']);
+
+        if ($loo->psmContract) {
+            abort_if(
+                $loo->psmContract->status === 'signed' || $loo->psmContract->addendums()->where('status', 'signed')->exists(),
+                422,
+                'LOO yang sudah memiliki PSM atau Adendum berstatus Ditandatangani tidak dapat dihapus.'
+            );
+            Storage::disk('local')->deleteDirectory("psm/{$loo->psmContract->id}");
+            $loo->psmContract->delete();
+        }
 
         foreach ($this->fileColumns() as $column) {
             if ($loo->{$column}) {
@@ -740,6 +792,23 @@ class LooController extends Controller
             'Penyesuaian Harga Selesai: '.$loo->loo_number,
             "{$tenantName} sudah disesuaikan oleh Accounting{$areaText} — penyesuaian harga selesai dan siap menuju tahap akhir Fitout.",
             "/loos/{$loo->id}/fitout",
+        );
+    }
+
+    private function notifyLegalPriceAdjustment(Loo $loo, User $actor): void
+    {
+        $tenantName = $loo->tenant?->name ?? $loo->prospective_tenant_name ?? 'Calon tenant';
+        $areaText = $loo->price_adjustment_confirmed_area !== null
+            ? " menjadi {$loo->price_adjustment_confirmed_area} m²"
+            : '';
+
+        $this->notifyUsersWithPermission(
+            $loo,
+            $actor,
+            'psm.manage',
+            'Pembaruan Luas LOO untuk PSM: '.$loo->loo_number,
+            "{$tenantName} selesai penyesuaian harga{$areaText}. Mohon perbarui draft PSM atau buat Adendum Penyesuaian Luas bila PSM sudah terbit.",
+            "/loos/{$loo->id}?tab=legalitas",
         );
     }
 

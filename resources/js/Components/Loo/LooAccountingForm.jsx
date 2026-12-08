@@ -5,9 +5,17 @@ import Button from '@/Components/Form/Button';
 import DateInput from '@/Components/Form/DateInput';
 import FormField from '@/Components/Form/FormField';
 import Textarea from '@/Components/Form/Textarea';
-import { IconDownload, IconFileText, IconRefresh } from '@/Components/Icons';
+import { IconDownload, IconFileText, IconPlus, IconRefresh } from '@/Components/Icons';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import { formatDateID, formatDateTimeShortID } from '@/utils/format';
+
+const OUTDOOR_KEYS = [
+    'outdoor_area_sqm_loo',
+    'outdoor_rent_per_sqm',
+    'outdoor_monthly_rent',
+    'outdoor_service_charge',
+    'outdoor_promotion_fund',
+];
 
 function toNum(v) {
     if (v === null || v === undefined || v === '') return null;
@@ -15,10 +23,27 @@ function toNum(v) {
     return Number.isNaN(n) ? null : n;
 }
 
+function hasAnyOutdoorValue(obj) {
+    return OUTDOOR_KEYS.some((k) => {
+        const v = obj?.[k];
+        return v !== null && v !== undefined && v !== '' && Number(v) > 0;
+    });
+}
+
 function formatRp(v) {
     const n = toNum(v);
     if (n === null) return '—';
     return `Rp ${Math.round(n).toLocaleString('id-ID')}`;
+}
+
+function formatArea(v) {
+    const n = toNum(v);
+    if (n === null) return '—';
+    const rounded = Math.round(n * 100) / 100;
+    if (Math.abs(rounded - Math.round(rounded)) < 0.005) {
+        return `${Math.round(rounded)} m²`;
+    }
+    return `${String(rounded).replace('.', ',')} m²`;
 }
 
 function formatDiffRp(before, after) {
@@ -55,7 +80,7 @@ function formatContractPeriod(start, end) {
     return `${months} bln`;
 }
 
-function CurrencyInput({ value, onChange, error, disabled = false, placeholder = '0' }) {
+function CurrencyInput({ value, onChange, error, disabled = false, placeholder = '0', ariaLabel }) {
     const num = toNum(value);
     const display = num !== null ? Math.round(num).toLocaleString('id-ID') : '';
 
@@ -67,12 +92,13 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
                     : 'border-slate-300 focus-within:border-[#1B365D] focus-within:ring-[#1B365D]/10'
             } ${disabled ? 'bg-slate-50 opacity-75' : ''}`}
         >
-            <span className="inline-flex items-center border-r border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-500 select-none">
+            <span className="inline-flex items-center border-r border-slate-200 bg-slate-50 px-2.5 text-[11px] font-semibold text-slate-500 select-none">
                 Rp
             </span>
             <input
                 type="text"
                 inputMode="numeric"
+                aria-label={ariaLabel}
                 value={display}
                 disabled={disabled}
                 placeholder={placeholder}
@@ -80,13 +106,13 @@ function CurrencyInput({ value, onChange, error, disabled = false, placeholder =
                     const digits = e.target.value.replace(/\D/g, '');
                     onChange(digits === '' ? '' : String(parseInt(digits, 10)));
                 }}
-                className="w-full min-w-0 bg-transparent px-3 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
             />
         </div>
     );
 }
 
-function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, disabled = false, placeholder = '0' }) {
+function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, disabled = false, placeholder = '0', ariaLabel }) {
     return (
         <div
             className={`flex items-stretch overflow-hidden rounded-lg border bg-white transition-colors focus-within:ring-2 ${
@@ -99,14 +125,15 @@ function UnitNumberInput({ value, onChange, suffix = '', step = '0.01', error, d
                 type="number"
                 min="0"
                 step={step}
+                aria-label={ariaLabel}
                 value={value ?? ''}
                 disabled={disabled}
                 placeholder={placeholder}
                 onChange={(e) => onChange(e.target.value)}
-                className="w-full min-w-0 bg-transparent px-3 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
+                className="w-full min-w-0 bg-transparent px-2.5 py-2 text-right font-mono text-sm font-medium text-slate-900 tabular-nums placeholder:text-slate-400 focus:outline-none"
             />
             {suffix && (
-                <span className="inline-flex items-center border-l border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-500 select-none">
+                <span className="inline-flex items-center border-l border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-500 select-none">
                     {suffix}
                 </span>
             )}
@@ -206,6 +233,7 @@ export default function LooAccountingForm({
     looId,
     section = null,
     priceAdjustment = null,
+    tenantCategoryName = null,
     submitting = false,
     readOnly = false,
     onSubmit,
@@ -213,6 +241,7 @@ export default function LooAccountingForm({
 }) {
     const { errors = {} } = usePage().props;
     const [data, setData] = useState(() => ({ ...(section?.data ?? {}) }));
+    const [hasOutdoor, setHasOutdoor] = useState(() => hasAnyOutdoorValue(section?.data ?? {}));
     const [adjustmentNotes, setAdjustmentNotes] = useState('');
     const [proRateServiceCharge, setProRateServiceCharge] = useState(false);
     const [recalcFitoutDp, setRecalcFitoutDp] = useState(false);
@@ -220,12 +249,21 @@ export default function LooAccountingForm({
     const [baPreview, setBaPreview] = useState(null);
 
     useEffect(() => {
-        setData({ ...(section?.data ?? {}) });
+        const next = { ...(section?.data ?? {}) };
+        setData(next);
+        setHasOutdoor(hasAnyOutdoorValue(next));
         setAdjustmentNotes('');
     }, [section?.id, section?.filled_at]);
 
     const setField = (key, value) => setData((prev) => ({ ...prev, [key]: value }));
     const patchData = (patch) => setData((prev) => ({ ...prev, ...patch }));
+
+    const toggleOutdoor = (enabled) => {
+        setHasOutdoor(enabled);
+        if (!enabled) {
+            patchData(Object.fromEntries(OUTDOOR_KEYS.map((k) => [k, ''])));
+        }
+    };
 
     const savedAcct = section?.data ?? {};
     const areaNum = toNum(data.area_sqm_loo);
@@ -233,18 +271,50 @@ export default function LooAccountingForm({
     const monthlyNum = toNum(data.monthly_rent);
     const serviceNum = toNum(data.service_charge);
     const promoNum = toNum(data.promotion_fund);
-    const depositMonths = toNum(data.security_deposit);
 
-    const totalMonthlyBill = (monthlyNum ?? 0) + (serviceNum ?? 0) + (promoNum ?? 0);
-    const hasAnyMonthlyComponent = monthlyNum !== null || serviceNum !== null || promoNum !== null;
-    const estDepositRp = monthlyNum !== null && depositMonths !== null ? Math.round(monthlyNum * depositMonths) : null;
+    const outAreaNum = hasOutdoor ? toNum(data.outdoor_area_sqm_loo) : null;
+    const outRateNum = hasOutdoor ? toNum(data.outdoor_rent_per_sqm) : null;
+    const outMonthlyNum = hasOutdoor ? toNum(data.outdoor_monthly_rent) : null;
+    const outServiceNum = hasOutdoor ? toNum(data.outdoor_service_charge) : null;
+    const outPromoNum = hasOutdoor ? toNum(data.outdoor_promotion_fund) : null;
+
+    const totalAreaSqm = (areaNum ?? 0) + (outAreaNum ?? 0);
+    const hasAnyArea = areaNum !== null || outAreaNum !== null;
+
+    const indoorMonthlySubtotal = (monthlyNum ?? 0) + (serviceNum ?? 0) + (promoNum ?? 0);
+    const hasIndoorMonthly = monthlyNum !== null || serviceNum !== null || promoNum !== null;
+    const outdoorMonthlySubtotal = (outMonthlyNum ?? 0) + (outServiceNum ?? 0) + (outPromoNum ?? 0);
+    const hasOutdoorMonthly = outMonthlyNum !== null || outServiceNum !== null || outPromoNum !== null;
+
+    const totalMonthlyBill = indoorMonthlySubtotal + (hasOutdoor ? outdoorMonthlySubtotal : 0);
+    const hasAnyMonthlyComponent = hasIndoorMonthly || (hasOutdoor && hasOutdoorMonthly);
+
+    const depositMonths = toNum(data.security_deposit);
+    const combinedMonthlyRent = (monthlyNum ?? 0) + (outMonthlyNum ?? 0);
+    const hasAnyMonthlyRent = monthlyNum !== null || (hasOutdoor && outMonthlyNum !== null);
+    const estDepositRp = hasAnyMonthlyRent && depositMonths !== null
+        ? Math.round(combinedMonthlyRent * depositMonths)
+        : null;
+
     const calculatedRentFromArea = areaNum !== null && areaNum > 0 && rateNum !== null && rateNum > 0
         ? Math.round(areaNum * rateNum)
         : null;
     const rentSyncDiffers = calculatedRentFromArea !== null && Math.round(monthlyNum ?? 0) !== calculatedRentFromArea;
 
+    const calculatedOutRentFromArea = outAreaNum !== null && outAreaNum > 0 && outRateNum !== null && outRateNum > 0
+        ? Math.round(outAreaNum * outRateNum)
+        : null;
+    const outRentSyncDiffers = calculatedOutRentFromArea !== null && Math.round(outMonthlyNum ?? 0) !== calculatedOutRentFromArea;
+
+    const normalizedCategory = String(tenantCategoryName ?? '').trim().toLowerCase();
+    const isAnchorCategory = normalizedCategory.includes('anchor');
+    const isCategoryUnset = normalizedCategory === '';
+    const hasSavedRevShare = data.revenue_sharing_pct !== null && data.revenue_sharing_pct !== undefined && data.revenue_sharing_pct !== '';
+    const showRevenueSharing = isAnchorCategory || isCategoryUnset || hasSavedRevShare;
+
     // Context Penyesuaian Harga dari Pengukuran Ulang
-    const initialAreaNum = toNum(priceAdjustment?.initial_area ?? savedAcct.area_sqm_loo);
+    const savedTotalArea = (toNum(savedAcct.area_sqm_loo) ?? 0) + (toNum(savedAcct.outdoor_area_sqm_loo) ?? 0);
+    const initialAreaNum = toNum(priceAdjustment?.initial_area ?? (toNum(savedAcct.area_sqm_loo) !== null ? savedTotalArea : null));
     const measuredNum = toNum(priceAdjustment?.measured_area);
     const explicitRate = Number(data.rent_per_sqm ?? 0);
     const savedMonthly = Number(savedAcct.monthly_rent ?? data.monthly_rent ?? 0);
@@ -262,33 +332,44 @@ export default function LooAccountingForm({
     const beforeMonthly = toNum(savedAcct.monthly_rent);
     const beforeService = toNum(savedAcct.service_charge);
     const beforePromo = toNum(savedAcct.promotion_fund);
-    const beforeTotalMonthly = (beforeMonthly !== null || beforeService !== null || beforePromo !== null)
-        ? (beforeMonthly ?? 0) + (beforeService ?? 0) + (beforePromo ?? 0)
+    const beforeOutMonthly = toNum(savedAcct.outdoor_monthly_rent);
+    const beforeOutService = toNum(savedAcct.outdoor_service_charge);
+    const beforeOutPromo = toNum(savedAcct.outdoor_promotion_fund);
+    const beforeHasAnyMonthly = beforeMonthly !== null || beforeService !== null || beforePromo !== null
+        || beforeOutMonthly !== null || beforeOutService !== null || beforeOutPromo !== null;
+    const beforeTotalMonthly = beforeHasAnyMonthly
+        ? (beforeMonthly ?? 0) + (beforeService ?? 0) + (beforePromo ?? 0) + (beforeOutMonthly ?? 0) + (beforeOutService ?? 0) + (beforeOutPromo ?? 0)
         : null;
     const beforeDepMonths = toNum(savedAcct.security_deposit);
-    const beforeEstDeposit = beforeMonthly !== null && beforeDepMonths !== null
-        ? Math.round(beforeMonthly * beforeDepMonths)
+    const beforeCombinedRent = (beforeMonthly ?? 0) + (beforeOutMonthly ?? 0);
+    const beforeEstDeposit = (beforeMonthly !== null || beforeOutMonthly !== null) && beforeDepMonths !== null
+        ? Math.round(beforeCombinedRent * beforeDepMonths)
         : null;
+
+    const currentCombinedArea = hasAnyArea ? Math.round(totalAreaSqm * 100) / 100 : measuredNum;
 
     const allComparisonRows = [
         {
-            label: 'Luas Area',
+            label: 'Total Luas Area',
             alwaysShow: true,
             beforeText: initialAreaNum !== null ? `${initialAreaNum} m²` : '—',
-            afterText: toNum(data.area_sqm_loo ?? measuredNum) !== null ? `${toNum(data.area_sqm_loo ?? measuredNum)} m²` : '—',
+            afterText: currentCombinedArea !== null ? `${currentCombinedArea} m²` : '—',
             diffText: priceAdjustment?.diff !== null && priceAdjustment?.diff !== undefined
                 ? `${priceAdjustment.diff > 0 ? '+' : ''}${priceAdjustment.diff} m²`
                 : '—',
             hasValue: true,
-            changed: initialAreaNum !== null && toNum(data.area_sqm_loo ?? measuredNum) !== null && Math.abs(initialAreaNum - toNum(data.area_sqm_loo ?? measuredNum)) >= 0.005,
-            tone: diffToneClass(initialAreaNum, toNum(data.area_sqm_loo ?? measuredNum)),
+            changed: initialAreaNum !== null && currentCombinedArea !== null && Math.abs(initialAreaNum - currentCombinedArea) >= 0.005,
+            tone: diffToneClass(initialAreaNum, currentCombinedArea),
         },
-        { label: 'Harga per m²', beforeNum: savedAcct.rent_per_sqm, afterNum: data.rent_per_sqm },
-        { label: 'Sewa Bulanan', alwaysShow: true, beforeNum: savedAcct.monthly_rent, afterNum: data.monthly_rent },
-        { label: 'Service Charge', beforeNum: savedAcct.service_charge, afterNum: data.service_charge },
-        { label: 'Dana Promosi', beforeNum: savedAcct.promotion_fund, afterNum: data.promotion_fund },
-        { label: 'Est. Deposit', beforeNum: beforeEstDeposit, afterNum: estDepositRp },
-        { label: 'DP Fitout', beforeNum: savedAcct.fitout_dp_amount, afterNum: data.fitout_dp_amount },
+        { label: 'Harga per m² Indoor', beforeNum: savedAcct.rent_per_sqm, afterNum: data.rent_per_sqm },
+        { label: 'Sewa Bulanan Indoor', alwaysShow: true, beforeNum: savedAcct.monthly_rent, afterNum: data.monthly_rent },
+        { label: 'Service Charge Indoor', beforeNum: savedAcct.service_charge, afterNum: data.service_charge },
+        { label: 'Biaya Promosi Indoor', beforeNum: savedAcct.promotion_fund, afterNum: data.promotion_fund },
+        { label: 'Sewa Bulanan Outdoor', beforeNum: savedAcct.outdoor_monthly_rent, afterNum: outMonthlyNum },
+        { label: 'Service Charge Outdoor', beforeNum: savedAcct.outdoor_service_charge, afterNum: outServiceNum },
+        { label: 'Biaya Promosi Outdoor', beforeNum: savedAcct.outdoor_promotion_fund, afterNum: outPromoNum },
+        { label: 'Est. Deposit (Gabungan)', beforeNum: beforeEstDeposit, afterNum: estDepositRp },
+        { label: 'DP Fitout (Gabungan)', beforeNum: savedAcct.fitout_dp_amount, afterNum: data.fitout_dp_amount },
     ].map((row) => {
         if (row.beforeText !== undefined) return row;
         const b = toNum(row.beforeNum);
@@ -312,20 +393,23 @@ export default function LooAccountingForm({
 
     const areaMissingError = errors.area_sqm_loo
         || ((data.area_sqm_loo !== undefined && data.area_sqm_loo !== '' && data.area_sqm_loo !== null && (areaNum === null || areaNum <= 0))
-            ? 'Luas per LOO harus lebih besar dari 0.'
+            ? 'Luas per LOO Indoor harus lebih besar dari 0.'
             : null);
 
     const serverErrorList = [
-        'area_sqm_loo', 'rent_per_sqm', 'monthly_rent', 'service_charge',
-        'promotion_fund', 'security_deposit', 'fitout_dp_pct', 'fitout_dp_amount',
+        'area_sqm_loo', 'rent_per_sqm', 'monthly_rent', 'service_charge', 'promotion_fund',
+        'outdoor_area_sqm_loo', 'outdoor_rent_per_sqm', 'outdoor_monthly_rent', 'outdoor_service_charge', 'outdoor_promotion_fund',
+        'security_deposit', 'fitout_dp_pct', 'fitout_dp_amount', 'revenue_sharing_pct',
         'contract_start_date', 'contract_end_date', 'accounting_notes', 'price_adjustment_notes',
     ].map((k) => errors[k]).filter(Boolean);
 
     const applyNewAreaRecalculation = () => {
         if (measuredNum === null) return;
-        const patch = { area_sqm_loo: measuredNum };
+        const currentOutdoor = outAreaNum && outAreaNum > 0 ? outAreaNum : 0;
+        const nextIndoorArea = Math.round(Math.max(0, measuredNum - currentOutdoor) * 100) / 100;
+        const patch = { area_sqm_loo: nextIndoorArea };
         if (effectiveRate > 0) {
-            patch.monthly_rent = Math.round(measuredNum * effectiveRate);
+            patch.monthly_rent = Math.round(nextIndoorArea * effectiveRate);
             if (explicitRate <= 0) {
                 patch.rent_per_sqm = Math.round(effectiveRate);
             }
@@ -352,6 +436,218 @@ export default function LooAccountingForm({
             ? 'text-amber-700'
             : 'text-slate-600';
 
+    const periodText = formatContractPeriod(data.contract_start_date, data.contract_end_date);
+    const periodDateRange = data.contract_start_date && data.contract_end_date
+        ? `${formatDateID(data.contract_start_date)} – ${formatDateID(data.contract_end_date)}`
+        : null;
+
+    const topSummaryStrip = (
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px overflow-hidden rounded-lg border border-[#D8E1EC] bg-[#D8E1EC]">
+            <div className="bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-medium text-slate-500">Total Luas</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                    {hasAnyArea ? formatArea(totalAreaSqm) : '—'}
+                </dd>
+                {hasOutdoor && outAreaNum !== null && outAreaNum > 0 && (
+                    <dd className="mt-0.5 text-[11px] font-mono text-slate-500 tabular-nums">
+                        {areaNum ?? 0} in · {outAreaNum} out
+                    </dd>
+                )}
+            </div>
+            <div className="bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-medium text-slate-500">Total Tagihan / Bln</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-[#1B365D] tabular-nums">
+                    {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
+                </dd>
+                {hasOutdoor && hasOutdoorMonthly && (
+                    <dd className="mt-0.5 text-[11px] text-slate-500">Indoor + Outdoor</dd>
+                )}
+            </div>
+            <div className="bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-medium text-slate-500">Est. Deposit</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                    {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
+                </dd>
+                {depositMonths !== null && depositMonths > 0 && (
+                    <dd className="mt-0.5 text-[11px] font-mono text-slate-500 tabular-nums">
+                        {depositMonths} bulan sewa
+                    </dd>
+                )}
+            </div>
+            <div className="bg-white px-3.5 py-2.5">
+                <dt className="text-[11px] font-medium text-slate-500">Durasi Kontrak</dt>
+                <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
+                    {periodText}
+                </dd>
+                {periodDateRange && (
+                    <dd className="mt-0.5 text-[11px] text-slate-500 truncate" title={periodDateRange}>
+                        {periodDateRange}
+                    </dd>
+                )}
+            </div>
+        </dl>
+    );
+
+    const matrixRowCols = hasOutdoor
+        ? 'grid-cols-1 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1fr)]'
+        : 'grid-cols-1 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.25fr)]';
+
+    const matrixRows = [
+        {
+            key: 'area',
+            label: 'Luas per LOO',
+            required: true,
+            indoorError: areaMissingError,
+            outdoorError: errors.outdoor_area_sqm_loo,
+            indoorInput: (
+                <UnitNumberInput
+                    ariaLabel="Luas per LOO Indoor"
+                    value={data.area_sqm_loo}
+                    onChange={(val) => setField('area_sqm_loo', val)}
+                    suffix="m²"
+                    step="0.01"
+                    error={areaMissingError}
+                    disabled={readOnly}
+                    placeholder="mis. 71"
+                />
+            ),
+            outdoorInput: (
+                <UnitNumberInput
+                    ariaLabel="Luas per LOO Outdoor"
+                    value={data.outdoor_area_sqm_loo}
+                    onChange={(val) => setField('outdoor_area_sqm_loo', val)}
+                    suffix="m²"
+                    step="0.01"
+                    error={errors.outdoor_area_sqm_loo}
+                    disabled={readOnly}
+                    placeholder="mis. 15"
+                />
+            ),
+        },
+        {
+            key: 'rate',
+            label: 'Harga per m²',
+            indoorError: errors.rent_per_sqm,
+            outdoorError: errors.outdoor_rent_per_sqm,
+            indoorInput: (
+                <CurrencyInput
+                    ariaLabel="Harga per m² Indoor"
+                    value={data.rent_per_sqm}
+                    onChange={(val) => setField('rent_per_sqm', val)}
+                    error={errors.rent_per_sqm}
+                    disabled={readOnly}
+                />
+            ),
+            outdoorInput: (
+                <CurrencyInput
+                    ariaLabel="Harga per m² Outdoor"
+                    value={data.outdoor_rent_per_sqm}
+                    onChange={(val) => setField('outdoor_rent_per_sqm', val)}
+                    error={errors.outdoor_rent_per_sqm}
+                    disabled={readOnly}
+                />
+            ),
+        },
+        {
+            key: 'rent',
+            label: 'Sewa Bulanan',
+            indoorError: errors.monthly_rent,
+            outdoorError: errors.outdoor_monthly_rent,
+            indoorHint: !readOnly && rentSyncDiffers ? (
+                <button
+                    type="button"
+                    onClick={() => setField('monthly_rent', String(calculatedRentFromArea))}
+                    className="text-[11px] font-semibold text-[#1B365D] hover:underline"
+                >
+                    = Luas × Harga ({formatRp(calculatedRentFromArea)})
+                </button>
+            ) : null,
+            outdoorHint: !readOnly && outRentSyncDiffers ? (
+                <button
+                    type="button"
+                    onClick={() => setField('outdoor_monthly_rent', String(calculatedOutRentFromArea))}
+                    className="text-[11px] font-semibold text-[#1B365D] hover:underline"
+                >
+                    = Luas × Harga ({formatRp(calculatedOutRentFromArea)})
+                </button>
+            ) : null,
+            indoorInput: (
+                <CurrencyInput
+                    ariaLabel="Sewa Bulanan Indoor"
+                    value={data.monthly_rent}
+                    onChange={(val) => setField('monthly_rent', val)}
+                    error={errors.monthly_rent}
+                    disabled={readOnly}
+                />
+            ),
+            outdoorInput: (
+                <CurrencyInput
+                    ariaLabel="Sewa Bulanan Outdoor"
+                    value={data.outdoor_monthly_rent}
+                    onChange={(val) => setField('outdoor_monthly_rent', val)}
+                    error={errors.outdoor_monthly_rent}
+                    disabled={readOnly}
+                />
+            ),
+        },
+        {
+            key: 'service_charge',
+            label: 'Service Charge',
+            indoorError: errors.service_charge,
+            outdoorError: errors.outdoor_service_charge,
+            indoorInput: (
+                <CurrencyInput
+                    ariaLabel="Service Charge Indoor"
+                    value={data.service_charge}
+                    onChange={(val) => setField('service_charge', val)}
+                    error={errors.service_charge}
+                    disabled={readOnly}
+                />
+            ),
+            outdoorInput: (
+                <CurrencyInput
+                    ariaLabel="Service Charge Outdoor"
+                    value={data.outdoor_service_charge}
+                    onChange={(val) => setField('outdoor_service_charge', val)}
+                    error={errors.outdoor_service_charge}
+                    disabled={readOnly}
+                />
+            ),
+        },
+        {
+            key: 'promotion_fund',
+            label: 'Biaya Promosi',
+            indoorError: errors.promotion_fund,
+            outdoorError: errors.outdoor_promotion_fund,
+            indoorInput: (
+                <CurrencyInput
+                    ariaLabel="Biaya Promosi Indoor"
+                    value={data.promotion_fund}
+                    onChange={(val) => setField('promotion_fund', val)}
+                    error={errors.promotion_fund}
+                    disabled={readOnly}
+                />
+            ),
+            outdoorInput: (
+                <CurrencyInput
+                    ariaLabel="Biaya Promosi Outdoor"
+                    value={data.outdoor_promotion_fund}
+                    onChange={(val) => setField('outdoor_promotion_fund', val)}
+                    error={errors.outdoor_promotion_fund}
+                    disabled={readOnly}
+                />
+            ),
+        },
+    ];
+
+    const readOnlyLedgerRows = [
+        { label: 'Luas per LOO', indoor: formatArea(areaNum), outdoor: formatArea(outAreaNum) },
+        { label: 'Harga per m²', indoor: formatRp(rateNum), outdoor: formatRp(outRateNum) },
+        { label: 'Sewa Bulanan', indoor: formatRp(monthlyNum), outdoor: formatRp(outMonthlyNum) },
+        { label: 'Service Charge', indoor: formatRp(serviceNum), outdoor: formatRp(outServiceNum) },
+        { label: 'Biaya Promosi', indoor: formatRp(promoNum), outdoor: formatRp(outPromoNum) },
+    ];
+
     return (
         <div className="space-y-5">
             {serverErrorList.length > 0 && (
@@ -363,10 +659,12 @@ export default function LooAccountingForm({
                 </div>
             )}
 
-            {/* Panel Penyesuaian Harga (Ringkas, Visual, Tanpa Paragraf Panjang) */}
+            {/* Strip Ringkasan Angka Live (Opsi 1A — Paling Atas) */}
+            {topSummaryStrip}
+
+            {/* Panel Penyesuaian Harga (Aktif bila perlu konfirmasi Accounting) */}
             {isPriceAdjustmentMode && (
                 <div className="rounded-lg border border-amber-300/80 bg-white overflow-hidden">
-                    {/* Header tipis */}
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200/80 bg-amber-50/75 px-4 py-2.5">
                         <div className="flex flex-wrap items-center gap-2 min-w-0">
                             <Badge color="amber" size="sm">Penyesuaian Harga</Badge>
@@ -383,7 +681,6 @@ export default function LooAccountingForm({
                     </div>
 
                     <div className="p-4 space-y-4">
-                        {/* Strip Delta Luas (3 Angka Visual) */}
                         <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-[#D8E1EC] bg-[#D8E1EC]">
                             <div className="bg-[#F7F9FC] px-3 py-2.5">
                                 <dt className="text-[11px] font-medium text-slate-500">Luas Awal</dt>
@@ -414,7 +711,6 @@ export default function LooAccountingForm({
                             </div>
                         </dl>
 
-                        {/* Kedua Berita Acara PDF (Preview & Download) */}
                         <AccountingBaDocuments
                             looId={looId}
                             priceAdjustment={priceAdjustment}
@@ -422,7 +718,6 @@ export default function LooAccountingForm({
                             compactLabel="Berita Acara (PDF)"
                         />
 
-                        {/* Tabel Pembanding Ringkas */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -478,7 +773,6 @@ export default function LooAccountingForm({
                             </div>
                         </div>
 
-                        {/* Bar Hitung Ulang 1 Baris */}
                         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
                             <div className="flex flex-wrap items-center gap-3.5 text-xs text-slate-600">
                                 {areaRatio !== null && hasSavedServiceCharge && (
@@ -518,7 +812,7 @@ export default function LooAccountingForm({
                 </div>
             )}
 
-            {/* Banner Sudah Dikonfirmasi (Ringkas + Arsip BA) */}
+            {/* Banner Sudah Dikonfirmasi */}
             {priceAdjustment?.confirmed && !priceAdjustment?.required && (
                 <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 space-y-3 text-xs text-emerald-950">
                     <div className="flex flex-wrap items-center gap-2">
@@ -547,173 +841,360 @@ export default function LooAccountingForm({
                 </div>
             )}
 
-            {/* Form Input Accounting (2 Seksi Bersih tanpa Kotak Bertumpuk) */}
-            <fieldset disabled={readOnly} className="space-y-5">
-                {/* Seksi 1: Luas & Biaya */}
-                <div className="space-y-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Luas &amp; Biaya Sewa
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-0.5">
-                        <FormField label="Luas per LOO" required error={areaMissingError} compact>
-                            <UnitNumberInput
-                                value={data.area_sqm_loo}
-                                onChange={(val) => setField('area_sqm_loo', val)}
-                                suffix="m²"
-                                step="0.01"
-                                error={areaMissingError}
-                                disabled={readOnly}
-                                placeholder="mis. 71"
-                            />
-                        </FormField>
-                        <FormField label="Harga per m²" error={errors.rent_per_sqm} compact>
-                            <CurrencyInput
-                                value={data.rent_per_sqm}
-                                onChange={(val) => setField('rent_per_sqm', val)}
-                                error={errors.rent_per_sqm}
-                                disabled={readOnly}
-                            />
-                        </FormField>
+            {/* Mode Read-Only (Opsi 3A — Lembar Financial Ledger Bersih) */}
+            {readOnly ? (
+                <div className="space-y-4">
+                    <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
+                        <div className="border-b border-[#E4EAF2] bg-[#F7F9FC] px-4 py-2.5 flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#1B365D]">
+                                Rincian Luas &amp; Biaya Bulanan
+                            </p>
+                            {hasOutdoor && (
+                                <span className="text-[11px] font-medium text-slate-500">Indoor + Outdoor</span>
+                            )}
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs">
+                                <thead>
+                                    <tr className="border-b border-[#E4EAF2] bg-white text-left text-[11px] font-semibold text-slate-500">
+                                        <th className="px-4 py-2">Komponen</th>
+                                        <th className="px-4 py-2 text-right">Indoor</th>
+                                        {hasOutdoor && <th className="px-4 py-2 text-right">Outdoor</th>}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {readOnlyLedgerRows.map((row) => (
+                                        <tr key={row.label}>
+                                            <td className="px-4 py-2.5 font-medium text-slate-700">{row.label}</td>
+                                            <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                                                {row.indoor}
+                                            </td>
+                                            {hasOutdoor && (
+                                                <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                                                    {row.outdoor}
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot>
+                                    <tr className="border-t border-[#CBD7E6] bg-[#F7F9FC] font-semibold">
+                                        <td className="px-4 py-2.5 text-slate-900">Subtotal / Bulan</td>
+                                        <td className="px-4 py-2.5 text-right font-mono text-[#1B365D] tabular-nums">
+                                            {hasIndoorMonthly ? formatRp(indoorMonthlySubtotal) : '—'}
+                                        </td>
+                                        {hasOutdoor && (
+                                            <td className="px-4 py-2.5 text-right font-mono text-[#1B365D] tabular-nums">
+                                                {hasOutdoorMonthly ? formatRp(outdoorMonthlySubtotal) : '—'}
+                                            </td>
+                                        )}
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-0.5">
-                        <FormField
-                            label="Sewa Bulanan"
-                            error={errors.monthly_rent}
-                            hint={
-                                !readOnly && rentSyncDiffers ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Jaminan, DP Fitout &amp; Ketentuan
+                            </p>
+                            <dl className="divide-y divide-slate-100 text-xs">
+                                <div className="flex items-center justify-between gap-3 py-1.5">
+                                    <dt className="text-slate-600">Deposit Jaminan</dt>
+                                    <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                        {depositMonths !== null ? `${depositMonths} bln` : '—'}
+                                        {estDepositRp !== null ? ` (${formatRp(estDepositRp)})` : ''}
+                                    </dd>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 py-1.5">
+                                    <dt className="text-slate-600">DP Fitout</dt>
+                                    <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                        {data.fitout_dp_pct !== null && data.fitout_dp_pct !== undefined && data.fitout_dp_pct !== ''
+                                            ? `${data.fitout_dp_pct}%`
+                                            : '—'}
+                                        {toNum(data.fitout_dp_amount) !== null ? ` · ${formatRp(data.fitout_dp_amount)}` : ''}
+                                    </dd>
+                                </div>
+                                {hasSavedRevShare && (
+                                    <div className="flex items-center justify-between gap-3 py-1.5">
+                                        <dt className="text-slate-600">Revenue Sharing</dt>
+                                        <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                                            {data.revenue_sharing_pct}%
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </div>
+
+                        <div className="rounded-lg border border-[#D8E1EC] bg-white p-4 space-y-2.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Periode Kontrak &amp; Catatan
+                            </p>
+                            <dl className="divide-y divide-slate-100 text-xs">
+                                <div className="flex items-center justify-between gap-3 py-1.5">
+                                    <dt className="text-slate-600">Mulai Kontrak</dt>
+                                    <dd className="font-medium text-slate-900">
+                                        {data.contract_start_date ? formatDateID(data.contract_start_date) : '—'}
+                                    </dd>
+                                </div>
+                                <div className="flex items-center justify-between gap-3 py-1.5">
+                                    <dt className="text-slate-600">Akhir Kontrak</dt>
+                                    <dd className="font-medium text-slate-900">
+                                        {data.contract_end_date ? formatDateID(data.contract_end_date) : '—'}
+                                    </dd>
+                                </div>
+                            </dl>
+                            {data.accounting_notes && (
+                                <p className="pt-1 text-xs text-slate-600 leading-relaxed">
+                                    <span className="font-semibold text-slate-700">Catatan: </span>
+                                    {data.accounting_notes}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            ) : (
+                <fieldset className="space-y-5">
+                    {/* Blok 1: Tabel Matriks Luas & Biaya Bulanan (Opsi 2A) */}
+                    <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                    Luas &amp; Biaya Bulanan
+                                </p>
+                            </div>
+                            {!hasOutdoor ? (
+                                <button
+                                    type="button"
+                                    onClick={() => toggleOutdoor(true)}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8E1EC] bg-white px-2.5 py-1 text-xs font-semibold text-[#1B365D] hover:bg-[#F7F9FC] hover:border-[#9FB3CC] transition-colors"
+                                >
+                                    <IconPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <span>Area Outdoor</span>
+                                </button>
+                            ) : (
+                                <div className="flex items-center gap-2">
+                                    <span className="inline-flex items-center rounded bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                        Indoor + Outdoor
+                                    </span>
                                     <button
                                         type="button"
-                                        onClick={() => setField('monthly_rent', String(calculatedRentFromArea))}
-                                        className="font-semibold text-[#1B365D] hover:underline"
+                                        onClick={() => toggleOutdoor(false)}
+                                        className="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline"
                                     >
-                                        Terapkan {formatRp(calculatedRentFromArea)}
+                                        Hapus Outdoor
                                     </button>
-                                ) : undefined
-                            }
-                            compact
-                        >
-                            <CurrencyInput
-                                value={data.monthly_rent}
-                                onChange={(val) => setField('monthly_rent', val)}
-                                error={errors.monthly_rent}
-                                disabled={readOnly}
-                            />
-                        </FormField>
-                        <FormField label="Service Charge" error={errors.service_charge} compact>
-                            <CurrencyInput
-                                value={data.service_charge}
-                                onChange={(val) => setField('service_charge', val)}
-                                error={errors.service_charge}
-                                disabled={readOnly}
-                            />
-                        </FormField>
-                        <FormField label="Dana Promosi" error={errors.promotion_fund} compact>
-                            <CurrencyInput
-                                value={data.promotion_fund}
-                                onChange={(val) => setField('promotion_fund', val)}
-                                error={errors.promotion_fund}
-                                disabled={readOnly}
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="overflow-hidden rounded-lg border border-[#D8E1EC] bg-white">
+                            {/* Header Kolom Matriks (Desktop) */}
+                            <div className={`hidden sm:grid ${matrixRowCols} gap-3 border-b border-[#CBD7E6] bg-[#F7F9FC] px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500`}>
+                                <div>Komponen</div>
+                                <div className="text-right pr-1">Indoor</div>
+                                {hasOutdoor && <div className="text-right pr-1">Outdoor (Opsional)</div>}
+                            </div>
+
+                            {/* 5 Baris Matriks Lurus Horizontal (Single Source of Truth) */}
+                            <div className="divide-y divide-slate-100">
+                                {matrixRows.map((row) => (
+                                    <div
+                                        key={row.key}
+                                        className={`grid ${matrixRowCols} gap-2 sm:gap-3 items-start px-3.5 sm:px-4 py-2.5`}
+                                    >
+                                        <div className="sm:pt-2 text-xs font-medium text-slate-700">
+                                            <span>{row.label}</span>
+                                            {row.required && <span className="text-red-600 ml-0.5" aria-hidden="true">*</span>}
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            {hasOutdoor && (
+                                                <span className="block sm:hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                                    Indoor
+                                                </span>
+                                            )}
+                                            {row.indoorInput}
+                                            {row.indoorHint && <div>{row.indoorHint}</div>}
+                                            {row.indoorError && (
+                                                <p className="text-xs text-red-600 flex items-center gap-1" role="alert">
+                                                    <span aria-hidden="true">⚠</span> {row.indoorError}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {hasOutdoor && (
+                                            <div className="space-y-1">
+                                                <span className="block sm:hidden text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                                                    Outdoor (Opsional)
+                                                </span>
+                                                {row.outdoorInput}
+                                                {row.outdoorHint && <div>{row.outdoorHint}</div>}
+                                                {row.outdoorError && (
+                                                    <p className="text-xs text-red-600 flex items-center gap-1" role="alert">
+                                                        <span aria-hidden="true">⚠</span> {row.outdoorError}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Footer Subtotal / Bulan */}
+                            <div className={`grid ${matrixRowCols} gap-2 sm:gap-3 items-center border-t border-[#CBD7E6] bg-[#F7F9FC] px-3.5 sm:px-4 py-2.5 text-xs`}>
+                                <div className="font-semibold text-slate-800">Subtotal / Bulan</div>
+                                <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-[#1B365D] tabular-nums">
+                                    {hasOutdoor && <span className="sm:hidden text-[11px] font-sans font-normal text-slate-500">Indoor</span>}
+                                    <span>{hasIndoorMonthly ? formatRp(indoorMonthlySubtotal) : '—'}</span>
+                                </div>
+                                {hasOutdoor && (
+                                    <div className="flex items-center justify-between sm:justify-end gap-2 font-mono font-semibold text-[#1B365D] tabular-nums">
+                                        <span className="sm:hidden text-[11px] font-sans font-normal text-slate-500">Outdoor</span>
+                                        <span>{hasOutdoorMonthly ? formatRp(outdoorMonthlySubtotal) : '—'}</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Blok 2: Jaminan, DP Fitout & Revenue Sharing (Grid 2-Kolom Simetris) */}
+                    <div className="border-t border-[#E4EAF2] pt-4 space-y-3">
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Jaminan &amp; DP Fitout
+                            </p>
+                            {hasOutdoor && (
+                                <span className="text-[11px] text-slate-500">
+                                    Berlaku gabungan Indoor &amp; Outdoor
+                                </span>
+                            )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                            <FormField label="Deposit Jaminan" error={errors.security_deposit} compact>
+                                <UnitNumberInput
+                                    ariaLabel="Deposit Jaminan"
+                                    value={data.security_deposit}
+                                    onChange={(val) => setField('security_deposit', val)}
+                                    suffix="bulan"
+                                    step="0.01"
+                                    error={errors.security_deposit}
+                                    placeholder="mis. 3"
+                                />
+                            </FormField>
+                            <div className="mb-3">
+                                <span className="block text-xs font-medium text-slate-700 mb-1">
+                                    Estimasi Nilai Deposit
+                                </span>
+                                <div className="flex items-center justify-between rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3 py-2 text-sm">
+                                    <span className="text-[11px] text-slate-500">
+                                        {depositMonths ? `${depositMonths} × Sewa/bln` : 'Otomatis'}
+                                    </span>
+                                    <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                                        {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                            <FormField label="DP Fitout (%)" error={errors.fitout_dp_pct} compact>
+                                <UnitNumberInput
+                                    ariaLabel="DP Fitout (%)"
+                                    value={data.fitout_dp_pct}
+                                    onChange={(val) => setField('fitout_dp_pct', val)}
+                                    suffix="%"
+                                    step="0.01"
+                                    error={errors.fitout_dp_pct}
+                                    placeholder="mis. 20"
+                                />
+                            </FormField>
+                            <FormField label="Nominal DP Fitout" error={errors.fitout_dp_amount} compact>
+                                <CurrencyInput
+                                    ariaLabel="Nominal DP Fitout"
+                                    value={data.fitout_dp_amount}
+                                    onChange={(val) => setField('fitout_dp_amount', val)}
+                                    error={errors.fitout_dp_amount}
+                                />
+                            </FormField>
+                        </div>
+
+                        {showRevenueSharing && (
+                            <div className="rounded-lg border border-[#D8E1EC] bg-[#F7F9FC]/60 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs font-semibold text-slate-800">Revenue Sharing</span>
+                                        <span className="inline-flex items-center rounded bg-white border border-[#D8E1EC] px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                            {isAnchorCategory ? `Opsional · ${tenantCategoryName}` : 'Opsional · Anchor'}
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-500 mt-0.5">
+                                        {isAnchorCategory
+                                            ? 'Isi persentase bagi hasil omzet bila tenant menggunakan skema revenue sharing.'
+                                            : 'Tersedia bila kategori tenant adalah Anchor (belum dipilih di Tab Tenant).'}
+                                    </p>
+                                    {errors.revenue_sharing_pct && (
+                                        <p className="text-xs text-red-600 mt-1" role="alert">
+                                            <span aria-hidden="true">⚠</span> {errors.revenue_sharing_pct}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="sm:w-44 shrink-0">
+                                    <UnitNumberInput
+                                        ariaLabel="Revenue Sharing (%)"
+                                        value={data.revenue_sharing_pct}
+                                        onChange={(val) => setField('revenue_sharing_pct', val)}
+                                        suffix="%"
+                                        step="0.01"
+                                        error={errors.revenue_sharing_pct}
+                                        placeholder="mis. 5"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Blok 3: Periode Kontrak & Catatan */}
+                    <div className="border-t border-[#E4EAF2] pt-4 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                                Periode Kontrak &amp; Catatan
+                            </p>
+                            {periodText !== '—' && (
+                                <span className="text-[11px] font-mono font-semibold text-[#1B365D] tabular-nums">
+                                    Durasi {periodText}
+                                </span>
+                            )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                            <FormField label="Tgl Mulai Kontrak" error={errors.contract_start_date} compact>
+                                <DateInput
+                                    value={data.contract_start_date ?? ''}
+                                    onChange={(e) => setField('contract_start_date', e.target.value)}
+                                    error={errors.contract_start_date}
+                                />
+                            </FormField>
+                            <FormField label="Tgl Akhir Kontrak" error={errors.contract_end_date} compact>
+                                <DateInput
+                                    value={data.contract_end_date ?? ''}
+                                    onChange={(e) => setField('contract_end_date', e.target.value)}
+                                    error={errors.contract_end_date}
+                                />
+                            </FormField>
+                        </div>
+                        <FormField label="Catatan Accounting" error={errors.accounting_notes} compact>
+                            <Textarea
+                                value={data.accounting_notes ?? ''}
+                                onChange={(e) => setField('accounting_notes', e.target.value)}
+                                rows={2}
+                                error={errors.accounting_notes}
                             />
                         </FormField>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-3.5 gap-y-0.5">
-                        <FormField
-                            label="Deposit Jaminan"
-                            error={errors.security_deposit}
-                            hint={estDepositRp !== null ? `Est. ${formatRp(estDepositRp)}` : undefined}
-                            compact
-                        >
-                            <UnitNumberInput
-                                value={data.security_deposit}
-                                onChange={(val) => setField('security_deposit', val)}
-                                suffix="bulan"
-                                step="0.01"
-                                error={errors.security_deposit}
-                                disabled={readOnly}
-                                placeholder="mis. 3"
-                            />
-                        </FormField>
-                        <FormField label="DP Fitout (%)" error={errors.fitout_dp_pct} compact>
-                            <UnitNumberInput
-                                value={data.fitout_dp_pct}
-                                onChange={(val) => setField('fitout_dp_pct', val)}
-                                suffix="%"
-                                step="0.01"
-                                error={errors.fitout_dp_pct}
-                                disabled={readOnly}
-                                placeholder="mis. 20"
-                            />
-                        </FormField>
-                        <FormField label="Nominal DP Fitout" error={errors.fitout_dp_amount} compact>
-                            <CurrencyInput
-                                value={data.fitout_dp_amount}
-                                onChange={(val) => setField('fitout_dp_amount', val)}
-                                error={errors.fitout_dp_amount}
-                                disabled={readOnly}
-                            />
-                        </FormField>
-                    </div>
-
-                    {/* Ringkasan 1 Baris (Pengganti KPI Duplikat) */}
-                    <dl className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-lg border border-[#D8E1EC] bg-[#F7F9FC] px-3.5 py-2.5 text-xs">
-                        <div className="flex items-baseline gap-2">
-                            <dt className="text-slate-500">Total Tagihan / Bln</dt>
-                            <dd className="font-mono font-semibold text-[#1B365D] tabular-nums">
-                                {hasAnyMonthlyComponent ? formatRp(totalMonthlyBill) : '—'}
-                            </dd>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            <dt className="text-slate-500">Est. Deposit</dt>
-                            <dd className="font-mono font-semibold text-slate-900 tabular-nums">
-                                {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
-                            </dd>
-                        </div>
-                        <div className="flex items-baseline gap-2">
-                            <dt className="text-slate-500">Periode</dt>
-                            <dd className="font-mono font-semibold text-slate-900 tabular-nums">
-                                {formatContractPeriod(data.contract_start_date, data.contract_end_date)}
-                            </dd>
-                        </div>
-                    </dl>
-                </div>
-
-                {/* Seksi 2: Kontrak & Catatan */}
-                <div className="border-t border-[#E4EAF2] pt-4 space-y-2.5">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                        Periode Kontrak &amp; Catatan
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3.5 gap-y-0.5">
-                        <FormField label="Tgl Mulai Kontrak" error={errors.contract_start_date} compact>
-                            <DateInput
-                                value={data.contract_start_date ?? ''}
-                                onChange={(e) => setField('contract_start_date', e.target.value)}
-                                error={errors.contract_start_date}
-                                disabled={readOnly}
-                            />
-                        </FormField>
-                        <FormField label="Tgl Akhir Kontrak" error={errors.contract_end_date} compact>
-                            <DateInput
-                                value={data.contract_end_date ?? ''}
-                                onChange={(e) => setField('contract_end_date', e.target.value)}
-                                error={errors.contract_end_date}
-                                disabled={readOnly}
-                            />
-                        </FormField>
-                    </div>
-                    <FormField label="Catatan Accounting" error={errors.accounting_notes} compact>
-                        <Textarea
-                            value={data.accounting_notes ?? ''}
-                            onChange={(e) => setField('accounting_notes', e.target.value)}
-                            rows={2}
-                            disabled={readOnly}
-                            error={errors.accounting_notes}
-                        />
-                    </FormField>
-                </div>
-            </fieldset>
+                </fieldset>
+            )}
 
             {/* Footer Aksi Tunggal */}
             {!readOnly && (

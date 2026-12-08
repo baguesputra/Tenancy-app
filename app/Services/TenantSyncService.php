@@ -21,8 +21,14 @@ class TenantSyncService
     public function sync(Loo $loo): array
     {
         return DB::transaction(function () use ($loo) {
+            $loo->loadMissing('psmContract');
             $sections = $this->sections($loo);
             $tenant = $this->syncTenant($loo, $sections);
+
+            if ($loo->psmContract && ! $loo->psmContract->tenant_id) {
+                $loo->psmContract->forceFill(['tenant_id' => $tenant->id])->saveQuietly();
+            }
+
             $tenancies = $this->syncTenancies($loo, $tenant, $sections);
 
             return [$tenant, $tenancies[0] ?? null];
@@ -140,7 +146,7 @@ class TenantSyncService
 
             // Tenancy lain milik kontrak ini yang bukan tenancy grup diakhiri.
             Tenancy::where('tenant_id', $tenant->id)
-                ->where('contract_number', $loo->loo_number)
+                ->whereIn('contract_number', $this->contractNumbers($loo))
                 ->where('id', '!=', $tenancy->id)
                 ->where('status', 'active')
                 ->update(['status' => 'ended', 'end_date' => now()]);
@@ -156,7 +162,7 @@ class TenantSyncService
 
         // Unit yang tidak lagi dipilih untuk kontrak ini tidak boleh tetap aktif.
         Tenancy::where('tenant_id', $tenant->id)
-            ->where('contract_number', $loo->loo_number)
+            ->whereIn('contract_number', $this->contractNumbers($loo))
             ->whereNotIn('unit_id', $unitIds)
             ->where('status', 'active')
             ->update(['status' => 'ended', 'end_date' => now()]);
@@ -178,19 +184,56 @@ class TenantSyncService
             ->whereNull('end_date')
             ->first();
 
+        $contractNumber = trim((string) ($loo->psmContract?->psm_number ?? '')) ?: $loo->loo_number;
+
+        $indoorArea = is_numeric($acct['area_sqm_loo'] ?? null)
+            ? round((float) $acct['area_sqm_loo'], 2)
+            : null;
+        $outdoorArea = is_numeric($acct['outdoor_area_sqm_loo'] ?? null) && (float) $acct['outdoor_area_sqm_loo'] > 0
+            ? round((float) $acct['outdoor_area_sqm_loo'], 2)
+            : null;
+        $totalArea = $indoorArea !== null
+            ? round($indoorArea + ($outdoorArea ?? 0), 2)
+            : ($sections['pre_handover']['measured_area_sqm'] ?? null);
+
+        $indoorRent = is_numeric($acct['monthly_rent'] ?? null) ? (float) $acct['monthly_rent'] : null;
+        $outdoorRent = $outdoorArea !== null && is_numeric($acct['outdoor_monthly_rent'] ?? null)
+            ? (float) $acct['outdoor_monthly_rent']
+            : null;
+        $combinedRent = ($indoorRent !== null || $outdoorRent !== null)
+            ? round(($indoorRent ?? 0) + ($outdoorRent ?? 0), 2)
+            : null;
+
+        $indoorSc = is_numeric($acct['service_charge'] ?? null) ? (float) $acct['service_charge'] : null;
+        $outdoorSc = $outdoorArea !== null && is_numeric($acct['outdoor_service_charge'] ?? null)
+            ? (float) $acct['outdoor_service_charge']
+            : null;
+        $combinedSc = ($indoorSc !== null || $outdoorSc !== null)
+            ? round(($indoorSc ?? 0) + ($outdoorSc ?? 0), 2)
+            : null;
+
+        $revSharePct = is_numeric($acct['revenue_sharing_pct'] ?? null) && (float) $acct['revenue_sharing_pct'] > 0
+            ? round((float) $acct['revenue_sharing_pct'], 2)
+            : null;
+
         $attributes = [
             'unit_id' => $unitId,
             'unit_group_id' => $unitGroupId,
             'tenant_id' => $tenant->id,
-            'contract_number' => $loo->loo_number,
+            'contract_number' => $contractNumber,
             'start_date' => $acct['contract_start_date'] ?? now()->toDateString(),
             'end_date' => $acct['contract_end_date'] ?? null,
             'signed_date' => $ba['handover_date'] ?? null,
             'status' => 'active',
-            'rent_value' => $acct['monthly_rent'] ?? null,
-            'service_charge' => $acct['service_charge'] ?? null,
-            'total_area_sqm' => $acct['area_sqm_loo'] ?? ($sections['pre_handover']['measured_area_sqm'] ?? null),
+            'rent_value' => $combinedRent,
+            'service_charge' => $combinedSc,
+            'total_area_sqm' => $totalArea,
+            'area_sqm_indoor' => $indoorArea,
             'rent_per_sqm_indoor' => $acct['rent_per_sqm'] ?? null,
+            'area_sqm_outdoor' => $outdoorArea,
+            'rent_per_sqm_outdoor' => $outdoorArea !== null ? ($acct['outdoor_rent_per_sqm'] ?? null) : null,
+            'revenue_sharing' => $revSharePct !== null,
+            'percentage_rent_rate' => $revSharePct,
             'down_payment_percent' => $acct['fitout_dp_pct'] ?? null,
             'deposit_value' => $this->depositValue($acct),
             'sp_date' => $ba['handover_date'] ?? null,
@@ -210,6 +253,17 @@ class TenantSyncService
             ->update(['status' => 'ended', 'end_date' => now()]);
 
         return $existing->fresh();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function contractNumbers(Loo $loo): array
+    {
+        return array_values(array_unique(array_filter([
+            $loo->loo_number,
+            $loo->psmContract?->psm_number,
+        ])));
     }
 
     /**
@@ -254,7 +308,10 @@ class TenantSyncService
 
     private function depositValue(array $acct): ?float
     {
-        $rent = (float) ($acct['monthly_rent'] ?? 0);
+        $indoorRent = (float) ($acct['monthly_rent'] ?? 0);
+        $outdoorArea = (float) ($acct['outdoor_area_sqm_loo'] ?? 0);
+        $outdoorRent = $outdoorArea > 0 ? (float) ($acct['outdoor_monthly_rent'] ?? 0) : 0.0;
+        $rent = $indoorRent + $outdoorRent;
         $months = (float) ($acct['security_deposit'] ?? 0);
 
         return $rent > 0 && $months > 0 ? round($rent * $months, 2) : null;

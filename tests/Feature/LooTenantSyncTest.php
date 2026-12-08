@@ -542,4 +542,56 @@ class LooTenantSyncTest extends TestCase
         $this->assertSame(50625000.0, (float) $tenancy->rent_value);
         $this->assertSame('2026-10-05', $tenancy->signed_date?->toDateString());
     }
+
+    public function test_indoor_outdoor_accounting_and_anchor_revenue_sharing_sync_and_progress(): void
+    {
+        $loo = $this->makeLoo();
+        $loo->sections()->where('section_key', 'biaya_termin')->firstOrFail()->update([
+            'data' => [
+                'area_sqm_loo' => 100,
+                'rent_per_sqm' => 300000,
+                'monthly_rent' => 30000000,
+                'service_charge' => 5000000,
+                'promotion_fund' => 1000000,
+                'outdoor_area_sqm_loo' => 25,
+                'outdoor_rent_per_sqm' => 120000,
+                'outdoor_monthly_rent' => 3000000,
+                'outdoor_service_charge' => 500000,
+                'outdoor_promotion_fund' => 200000,
+                'security_deposit' => 3,
+                'fitout_dp_pct' => 25,
+                'fitout_dp_amount' => 8250000,
+                'revenue_sharing_pct' => 6.5,
+                'contract_start_date' => '2026-11-01',
+                'contract_end_date' => '2029-10-31',
+            ],
+        ]);
+        $loo->unsetRelation('sections');
+
+        // Initial area menggabungkan indoor + outdoor
+        $progressService = app(\App\Services\LooProgressService::class);
+        $this->assertSame(125.0, $progressService->initialAreaSqm($loo));
+
+        $this->complete($loo->fresh());
+
+        // Pastikan hasil sync masuk lengkap ke tenancy
+        $tenancy = \App\Models\Tenancy::where('contract_number', $loo->loo_number)->firstOrFail();
+        $this->assertSame(125.0, (float) $tenancy->total_area_sqm);
+        $this->assertSame(100.0, (float) $tenancy->area_sqm_indoor);
+        $this->assertSame(300000.0, (float) $tenancy->rent_per_sqm_indoor);
+        $this->assertSame(25.0, (float) $tenancy->area_sqm_outdoor);
+        $this->assertSame(120000.0, (float) $tenancy->rent_per_sqm_outdoor);
+        $this->assertSame(33000000.0, (float) $tenancy->rent_value);
+        $this->assertSame(5500000.0, (float) $tenancy->service_charge);
+        $this->assertSame(99000000.0, (float) $tenancy->deposit_value);
+        $this->assertTrue((bool) $tenancy->revenue_sharing);
+        $this->assertSame(6.5, (float) $tenancy->percentage_rent_rate);
+
+        // Pastikan field optional outdoor/revenue tidak dianggap "kosong" pada LOO reguler tanpa outdoor
+        $regularLoo = $this->makeLoo();
+        $progress = $progressService->progress($regularLoo);
+        $acctProgress = collect($progress['phases'][0]['sections'])->firstWhere('key', 'biaya_termin');
+        $this->assertNotContains('Luas per LOO Outdoor (m²)', $acctProgress['missing']);
+        $this->assertNotContains('Revenue Sharing (%)', $acctProgress['missing']);
+    }
 }
