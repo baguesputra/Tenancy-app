@@ -184,6 +184,7 @@ class AccessMatrixTest extends TestCase
     {
         $templatesOnly = $this->makeUser('settings_entry', ['settings.templates']);
         $docOnly = $this->makeUser('doc_entry', ['settings.documents']);
+        $catOnly = $this->makeUser('cat_entry', ['categories.view']);
         $none = $this->makeUser('no_settings', []);
 
         $this->actingAs($templatesOnly)->get('/settings')
@@ -191,6 +192,7 @@ class AccessMatrixTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->component('Settings/Home'));
 
         $this->actingAs($docOnly)->get('/settings')->assertOk();
+        $this->actingAs($catOnly)->get('/settings')->assertOk();
         $this->actingAs($none)->get('/settings')->assertForbidden();
     }
 

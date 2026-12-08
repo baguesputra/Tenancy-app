@@ -11,6 +11,7 @@ import Checkbox from '@/Components/Form/Checkbox';
 import Button from '@/Components/Form/Button';
 import Badge from '@/Components/Badge';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
+import UnitHubTabs from '@/Components/Units/UnitHubTabs';
 import { IconPlus, IconEdit, IconTrash, IconQr } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 
@@ -267,16 +268,13 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
 
     return (
         <>
-            <Head title="Grup Unit" />
-            <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
+            <Head title="Area Gabungan — Unit & Denah" />
+            <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>
-                        <a href="/units" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400 hover:text-[#1B365D]">
-                            ← Master Unit
-                        </a>
-                        <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">Area Gabungan</h1>
+                        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Unit &amp; Denah</h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Beberapa unit fisik yang disewakan sebagai satu identitas dan satu kontrak.
+                            Area gabungan — beberapa unit fisik yang disewakan sebagai satu identitas dan satu kontrak.
                         </p>
                     </div>
                     {canCreate && (
@@ -285,6 +283,8 @@ export default function Groups({ groups = [], units = [], branches = [], canPick
                         </Button>
                     )}
                 </div>
+
+                <UnitHubTabs active="groups" />
 
                 {groups.length === 0 ? (
                     <div className="rounded-lg surface-card px-4 py-14 text-center">

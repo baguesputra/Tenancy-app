@@ -126,7 +126,7 @@ export default function TenantDrawer({ units = [] }) {
                         {/* Aksi Primer & Sekunder */}
                         <div className="flex items-center gap-2">
                             <Link
-                                href={`/tenant-profiles/${tenant.id}`}
+                                href={`/tenant-profiles/${tenant.id}/detail`}
                                 className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-[#1B365D] hover:bg-[#142A4A] text-white text-xs font-semibold rounded-lg transition-colors"
                             >
                                 <span>Buka Profil Tenant</span>
@@ -166,7 +166,7 @@ export default function TenantDrawer({ units = [] }) {
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
                                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-50 text-[#1B365D] text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
-                                Buka Detail di Master Unit
+                                Kelola Unit
                             </Link>
                         </div>
                     </div>
@@ -188,7 +188,7 @@ export default function TenantDrawer({ units = [] }) {
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
                                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-zinc-50 text-[#1B365D] text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
-                                Buka Detail di Master Unit
+                                Kelola Unit
                             </Link>
                         </div>
                     </div>
@@ -246,7 +246,7 @@ export default function TenantDrawer({ units = [] }) {
                                 href={`/units?search=${encodeURIComponent(unit.unit_code)}`}
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-[#E4E4E7] hover:border-[#A1A1AA] transition-colors"
                             >
-                                Detail Master Unit
+                                Kelola Unit
                             </Link>
                         </div>
                     </div>

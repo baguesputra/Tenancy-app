@@ -11,10 +11,8 @@ import {
     IconHome,
     IconKey,
     IconListChecks,
-    IconMap,
     IconPlus,
     IconQr,
-    IconTag,
     IconUserCircle,
 } from '@/Components/Icons';
 
@@ -86,11 +84,12 @@ export const NAV_SECTIONS = [
         label: 'Operasional',
         items: [
             {
-                label: 'Denah Lantai',
-                href: '/floor-plans',
+                label: 'Unit & Denah',
+                href: '/units',
                 permission: 'units.view',
-                icon: <IconMap className="h-4 w-4" />,
-                keywords: ['floor plan', 'peta', '3d', '2d', 'lantai'],
+                icon: <IconDoor className="h-4 w-4" />,
+                matchPaths: ['/units', '/units-qr', '/unit-groups', '/floor-plans'],
+                keywords: ['unit', 'master unit', 'denah', 'denah lantai', 'floor plan', 'peta', '3d', '2d', 'lantai', 'ruang', 'area gabungan', 'qr'],
             },
             {
                 label: 'Sesi Sidak',
@@ -108,27 +107,6 @@ export const NAV_SECTIONS = [
                 icon: <IconDocument className="h-4 w-4" />,
                 badgeKey: 'permits',
                 keywords: ['permit', 'sik', 'pameran', 'parkir', 'kerja', 'lembur'],
-            },
-        ],
-    },
-    {
-        key: 'master',
-        label: 'Master Data',
-        items: [
-            {
-                label: 'Unit',
-                href: '/units',
-                permission: 'units.view',
-                icon: <IconDoor className="h-4 w-4" />,
-                matchPaths: ['/units', '/units-qr', '/unit-groups'],
-                keywords: ['master unit', 'ruang', 'area gabungan', 'qr'],
-            },
-            {
-                label: 'Kategori',
-                href: '/categories',
-                permission: 'categories.view',
-                icon: <IconTag className="h-4 w-4" />,
-                keywords: ['kategori tenant', 'produk'],
             },
         ],
     },

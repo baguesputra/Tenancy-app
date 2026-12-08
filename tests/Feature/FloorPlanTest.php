@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Spatie\Permission\Models\Permission;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FloorPlanTest extends TestCase
@@ -291,5 +292,37 @@ SVG;
         ])->assertForbidden();
 
         $this->actingAs($this->user)->delete("/floor-plans/floors/{$otherPlan->id}")->assertForbidden();
+    }
+
+    public function test_floor_plans_unit_query_param_focuses_unit_and_selects_its_floor(): void
+    {
+        FloorPlan::firstOrCreate([
+            'branch_id' => $this->branch->id,
+            'floor' => '1',
+        ], [
+            'name' => 'Lantai 1',
+            'floor_order' => 2,
+            'elevation_y' => 4.5,
+            'image_width' => 1000,
+            'image_height' => 600,
+            'is_active' => true,
+        ]);
+
+        $unit = Unit::create([
+            'branch_id' => $this->branch->id,
+            'unit_code' => '1-101',
+            'floor' => '1',
+            'unit_number' => '101',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->user)
+            ->get("/floor-plans?unit={$unit->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('FloorPlan/Index')
+                ->where('activeFloor', '1')
+                ->where('focusUnitId', $unit->id)
+            );
     }
 }

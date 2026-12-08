@@ -36,6 +36,7 @@ class FloorPlanController extends Controller
             ->get();
 
         $requestedFloor = $request->floor;
+        $requestedUnitId = is_numeric($request->unit) ? (int) $request->unit : null;
         $activeFloor = ($requestedFloor && $floorPlans->contains('floor', $requestedFloor))
             ? $requestedFloor
             : ($floorPlans->firstWhere('floor', 'GF')?->floor ?? $floorPlans->first()?->floor ?? '');
@@ -134,12 +135,20 @@ class FloorPlanController extends Controller
             ->filter(fn ($f) => ! in_array(strtolower(trim($f)), $registeredFloors, true))
             ->values();
 
+        if ($requestedUnitId) {
+            $targetUnit = $allUnits->firstWhere('id', $requestedUnitId);
+            if ($targetUnit && ! empty($targetUnit['floor']) && $floorPlans->contains('floor', $targetUnit['floor'])) {
+                $activeFloor = $targetUnit['floor'];
+            }
+        }
+
         return Inertia::render('FloorPlan/Index', [
             'branches' => $branches,
             'activeBranchId' => $branchId,
             'canPickBranch' => $canPickBranch,
             'floorPlans' => $floorPlans,
             'activeFloor' => $activeFloor,
+            'focusUnitId' => $requestedUnitId,
             'units' => $allUnits,
             'missingUnitFloors' => $missingUnitFloors,
             'summary' => [

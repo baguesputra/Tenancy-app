@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import useCan from '@/hooks/useCan';
 import PageHeader from '@/Components/Settings/PageHeader';
 import Modal from '@/Components/Modal';
 import Button from '@/Components/Form/Button';
 import FileInput from '@/Components/Form/FileInput';
+import UnitHubTabs from '@/Components/Units/UnitHubTabs';
 import { useFloorMapStore } from '@/Stores/useFloorMapStore';
 import {
     IconCube,
@@ -18,10 +19,11 @@ import {
 } from '@/Components/Icons';
 import ElevatorNav from './Partials/ElevatorNav';
 import FloorMap2D from './Partials/FloorMap2D';
-import FloorScene3D from './Partials/FloorScene3D';
 import TenantDrawer from './Partials/TenantDrawer';
 import UnitDirectoryPanel from './Partials/UnitDirectoryPanel';
 import FloorManagerModal from './Partials/FloorManagerModal';
+
+const FloorScene3D = lazy(() => import('./Partials/FloorScene3D'));
 import {
     formatFloorRange,
     matchesUnitSearch,
@@ -35,6 +37,7 @@ export default function Index({
     canPickBranch,
     floorPlans = [],
     activeFloor: initialFloor = '',
+    focusUnitId = null,
     units = [],
     missingUnitFloors = [],
     summary = {},
@@ -66,6 +69,7 @@ export default function Index({
     const searchBoxRef = useRef(null);
     const workbenchRef = useRef(null);
     const prevBranchRef = useRef(activeBranchId);
+    const lastFocusedRef = useRef(null);
 
     // Sinkronkan lantai aktif saat inisialisasi, ganti cabang, atau lantai aktif dihapus
     useEffect(() => {
@@ -81,6 +85,27 @@ export default function Index({
             setActiveFloor(initialFloor || floorPlans[0]?.floor || '');
         }
     }, [activeBranchId, initialFloor, floorPlans, activeFloor, setActiveFloor, syncBranchFloor]);
+
+    // Auto-fokus & buka TenantDrawer saat datang dari link ?unit=<id>
+    useEffect(() => {
+        if (!focusUnitId) return;
+        const focusKey = `${activeBranchId}:${focusUnitId}`;
+        if (lastFocusedRef.current === focusKey) return;
+
+        const target = units.find((u) => Number(u.id) === Number(focusUnitId));
+        if (!target) return;
+
+        lastFocusedRef.current = focusKey;
+        if (target.floor) {
+            setActiveFloor(target.floor);
+        }
+        setFilterStatus('all');
+        setViewMode('2D');
+        setSelectedUnitId(target.id);
+        if (Array.isArray(target.polygon_points) && target.polygon_points.length >= 3) {
+            requestFocusUnit(target.id);
+        }
+    }, [focusUnitId, activeBranchId, units, setActiveFloor, setFilterStatus, setViewMode, setSelectedUnitId, requestFocusUnit]);
 
     // Tutup popover hasil pencarian lintas lantai saat klik di luar
     useEffect(() => {
@@ -242,12 +267,11 @@ export default function Index({
 
     return (
         <>
-            <Head title="Denah Lantai" />
+            <Head title="Denah Lantai — Unit & Denah" />
 
             <div className="px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-1 max-w-[1600px] w-full mx-auto flex flex-col">
                 <PageHeader
-                    eyebrow="Aset & Ruang"
-                    title="Denah Lantai"
+                    title="Unit & Denah"
                     description={headerDescription}
                     actions={
                         <>
@@ -299,6 +323,8 @@ export default function Index({
                         </>
                     }
                 />
+
+                <UnitHubTabs active="floor-plans" />
 
                 {/* Unified Spatial Operations Workbench Card */}
                 <div
@@ -563,12 +589,21 @@ export default function Index({
                                     isFullscreen={isFullscreen}
                                 />
                             ) : (
-                                <FloorScene3D
-                                    floorPlans={floorPlans}
-                                    units={units}
-                                    onToggleFullscreen={toggleFullscreen}
-                                    isFullscreen={isFullscreen}
-                                />
+                                <Suspense
+                                    fallback={(
+                                        <div className="h-full w-full flex flex-col items-center justify-center bg-white text-slate-500 text-xs gap-2">
+                                            <span className="h-5 w-5 rounded-full border-2 border-[#E4E4E7] border-t-[#1B365D] animate-spin" aria-hidden="true" />
+                                            <span>Memuat tampilan 3D…</span>
+                                        </div>
+                                    )}
+                                >
+                                    <FloorScene3D
+                                        floorPlans={floorPlans}
+                                        units={units}
+                                        onToggleFullscreen={toggleFullscreen}
+                                        isFullscreen={isFullscreen}
+                                    />
+                                </Suspense>
                             )}
                         </div>
 

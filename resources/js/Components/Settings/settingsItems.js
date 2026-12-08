@@ -51,4 +51,12 @@ export const SETTINGS_ITEMS = [
         icon: 'folder-doc',
         description: 'PDF/DOCX yang dipakai tombol unduh',
     },
+    {
+        group: 'Operasional & Dokumen',
+        label: 'Kategori',
+        href: '/categories',
+        permission: 'categories.view',
+        icon: 'tag',
+        description: 'Kategori tenant dan kategori produk',
+    },
 ];

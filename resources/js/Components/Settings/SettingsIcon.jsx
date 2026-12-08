@@ -7,6 +7,7 @@ import {
     IconClipboardList,
     IconDocument,
     IconFolderDoc,
+    IconTag,
 } from '@/Components/Icons';
 
 const ICONS = {
@@ -18,6 +19,7 @@ const ICONS = {
     'clipboard-list': IconClipboardList,
     document: IconDocument,
     'folder-doc': IconFolderDoc,
+    tag: IconTag,
 };
 
 export default function SettingsIcon({ name, className = 'h-4 w-4' }) {

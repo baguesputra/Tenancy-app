@@ -105,6 +105,7 @@ class UnitController extends Controller
                 ])
                 ->values();
             $unit->scan_url = $unit->scanUrl;
+            $unit->has_polygon = is_array($unit->polygon_points) && count($unit->polygon_points) >= 3;
             $token = $unit->scannableCode?->token;
             $unit->qr_image = $token
                 ? Cache::rememberForever('unit-qr.'.$token, fn () => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::size(220)->generate($unit->scanUrl)))

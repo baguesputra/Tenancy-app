@@ -1,4 +1,4 @@
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import SlideOver from '@/Components/SlideOver';
 import FormField from '@/Components/Form/FormField';
@@ -11,8 +11,9 @@ import Button from '@/Components/Form/Button';
 import Pagination from '@/Components/Pagination';
 import ConfirmModal, { ConfirmRow } from '@/Components/ConfirmModal';
 import UnitQrModal from '@/Components/Master/UnitQrModal';
+import UnitHubTabs from '@/Components/Units/UnitHubTabs';
 import InternalUsagePanel from './Partials/InternalUsagePanel';
-import { IconPlus, IconEdit, IconTrash, IconQr, IconDownload, IconDoor, IconSearch } from '@/Components/Icons';
+import { IconPlus, IconEdit, IconTrash, IconQr, IconDownload, IconDoor, IconSearch, IconMap } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 
 function StatusLabel({ unit }) {
@@ -282,6 +283,17 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
 
     const renderActions = (unit) => (
         <div className="flex justify-end gap-1">
+            {unit.floor && (
+                <Link
+                    href={`/floor-plans?branch_id=${unit.branch_id}&floor=${encodeURIComponent(unit.floor)}&unit=${unit.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={unit.has_polygon ? `Lihat ${unit.unit_code} di Denah` : `Buka Lantai ${unit.floor} di Denah`}
+                    title={unit.has_polygon ? 'Lihat di Denah' : 'Buka Lantai di Denah'}
+                    className="h-8 w-8 inline-flex items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-[#1B365D] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                >
+                    <IconMap className="h-4 w-4" aria-hidden="true" />
+                </Link>
+            )}
             <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setQrUnit(unit); }}
@@ -318,12 +330,11 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
 
     return (
         <>
-            <Head title="Master Unit" />
+            <Head title="Unit & Denah" />
             <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-8 sm:py-6">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                     <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">Master Data</p>
-                        <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">Master Unit</h1>
+                        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Unit &amp; Denah</h1>
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                             <p className="text-sm text-slate-500">
                                 {summary.total} unit · {summary.occupied} terisi · {summary.vacant} kosong
@@ -338,12 +349,6 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                         </div>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
-                        <a
-                            href="/unit-groups"
-                            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
-                        >
-                            Area Gabungan
-                        </a>
                         <a
                             href={bulkQrHref}
                             target="_blank"
@@ -364,6 +369,8 @@ export default function Index({ units, summary = { total: 0, occupied: 0, vacant
                         )}
                     </div>
                 </div>
+
+                <UnitHubTabs active="units" />
 
                 <div className="overflow-hidden rounded-lg surface-card">
                     <SummaryStrip summary={summary} activeStatus={filters.status ?? ''} onSelect={(key) => updateFilter('status', key)} />
