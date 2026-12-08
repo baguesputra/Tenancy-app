@@ -1,0 +1,518 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Branch;
+use App\Models\Loo;
+use App\Models\ProductCategory;
+use App\Models\PsmAddendum;
+use App\Models\PsmContract;
+use App\Models\Tenancy;
+use App\Models\Tenant;
+use App\Models\TenantCategory;
+use App\Models\Unit;
+use App\Models\User;
+use App\Services\TenantSyncService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class PsmContractTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function makeBranch(string $code = 'BJM', string $name = 'Duta Mall Banjarmasin'): Branch
+    {
+        return Branch::firstOrCreate(['code' => $code], ['name' => $name]);
+    }
+
+    private function userWithRole(string $roleName, array $permissions, ?Branch $branch = null): User
+    {
+        foreach ($permissions as $p) {
+            Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
+        }
+
+        $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
+        $role->syncPermissions($permissions);
+
+        $branch ??= $this->makeBranch();
+
+        $user = User::create([
+            'name' => 'Test '.$roleName,
+            'email' => $roleName.'@'.uniqid().'.test.id',
+            'employee_number' => 'EMP-'.uniqid(),
+            'branch_id' => $branch->id,
+            'password' => bcrypt('secret'),
+            'is_active' => true,
+        ]);
+        $user->assignRole($roleName);
+
+        return $user;
+    }
+
+    private function makeLoo(?Branch $branch = null, string $status = 'pengisian_divisi'): Loo
+    {
+        $branch ??= $this->makeBranch();
+        $cat = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $productCat = ProductCategory::firstOrCreate(['name' => 'Fashion']);
+        $mkt = $this->userWithRole('marketing', ['loos.view', 'loos.create'], $branch);
+
+        $unit = Unit::create([
+            'branch_id' => $branch->id,
+            'unit_code' => 'GF-'.rand(100, 999),
+            'unit_number' => (string) rand(100, 999),
+            'floor' => 'GF',
+            'size' => 100,
+            'usage_type' => 'tenant',
+            'is_active' => true,
+        ]);
+
+        $loo = Loo::create([
+            'loo_number' => Loo::generateLooNumber($branch->code, 2026),
+            'branch_id' => $branch->id,
+            'marketing_id' => $mkt->id,
+            'tenant_category_id' => $cat->id,
+            'unit_id' => $unit->id,
+            'prospective_tenant_name' => 'Brand Nusantara',
+            'status' => $status,
+            'current_stage' => 'marketing',
+            'loo_received_date' => '2026-12-01',
+        ]);
+
+        $loo->sections()->create([
+            'section_key' => 'legalitas',
+            'section_label' => 'Legalitas',
+            'data' => [
+                'entity_name' => 'PT Nusantara Retail Jaya',
+                'entity_type' => 'PT',
+                'pic_legal_name' => 'Budi Santoso',
+                'pic_legal_phone' => '08123456789',
+                'pic_legal_email' => 'legal@nusantara.test',
+            ],
+            'is_submitted' => true,
+            'submitted_at' => now(),
+            'filled_by' => $mkt->id,
+            'filled_at' => now(),
+        ]);
+
+        $loo->sections()->create([
+            'section_key' => 'biaya_termin',
+            'section_label' => 'Biaya & Termin',
+            'data' => [
+                'monthly_rent' => 25000000,
+                'service_charge' => 5000000,
+                'promotion_fund' => 1500000,
+                'security_deposit' => 3,
+                'fitout_dp_pct' => 30,
+                'fitout_dp_amount' => 7500000,
+                'area_sqm_loo' => 100,
+                'rent_per_sqm' => 250000,
+                'contract_start_date' => '2027-01-01',
+                'contract_end_date' => '2029-12-31',
+            ],
+            'is_submitted' => true,
+            'submitted_at' => now(),
+            'filled_by' => $mkt->id,
+            'filled_at' => now(),
+        ]);
+
+        $loo->sections()->create([
+            'section_key' => 'manajemen_tenant',
+            'section_label' => 'Manajemen Tenant',
+            'data' => [
+                'brand_name' => 'Brand Nusantara',
+                'trade_name' => 'PT Nusantara Retail Jaya',
+                'tenant_category_id' => $cat->id,
+                'product_categories' => [$productCat->id],
+                'unit_ids' => [$unit->id],
+                'contact_person_name' => 'Ani Wijaya',
+                'contact_person_phone' => '08129876543',
+            ],
+            'is_submitted' => true,
+            'submitted_at' => now(),
+            'filled_by' => $mkt->id,
+            'filled_at' => now(),
+        ]);
+
+        return $loo->fresh(['sections', 'unit', 'branch']);
+    }
+
+    public function test_legal_can_create_psm_after_legalitas_locked_and_add_sequential_addendums_after_loo_completed(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', [
+            'loos.view', 'loos.legal_edit', 'loos.transition',
+            'psm.view', 'psm.view_documents', 'psm.manage',
+        ], $branch);
+
+        // Legalitas sudah submitted (locked) dan status LOO masih berjalan
+        $loo = $this->makeLoo($branch, 'pengukuran_ulang');
+
+        $draftFile = UploadedFile::fake()->create('draft-psm.pdf', 120, 'application/pdf');
+
+        $this->actingAs($legal)
+            ->post('/psm-contracts', [
+                'loo_id' => $loo->id,
+                'branch_id' => $branch->id,
+                'status' => 'review',
+                'title' => 'PSM Brand Nusantara',
+                'second_party_entity' => 'PT Nusantara Retail Jaya',
+                'second_party_name' => 'Budi Santoso',
+                'effective_start_date' => '2027-01-01',
+                'effective_end_date' => '2029-12-31',
+                'special_clauses' => 'Hak eksklusif display atrium 1x/tahun.',
+                'notes' => 'Catatan negosiasi pasal 5.',
+                'draft_file' => $draftFile,
+            ])
+            ->assertRedirect();
+
+        $psm = PsmContract::where('loo_id', $loo->id)->firstOrFail();
+        $this->assertStringContainsString('/ PSM /', $psm->psm_number);
+        $this->assertSame('review', $psm->status);
+        $this->assertNotNull($psm->draft_file_path);
+        Storage::disk('local')->assertExists($psm->draft_file_path);
+        Storage::disk('public')->assertMissing($psm->draft_file_path);
+
+        // Tidak bisa membuat 2 PSM induk untuk LOO yang sama
+        $this->actingAs($legal)
+            ->post('/psm-contracts', [
+                'loo_id' => $loo->id,
+                'branch_id' => $branch->id,
+                'status' => 'draft',
+            ])
+            ->assertStatus(422);
+
+        // Simulasikan LOO sudah completed — Legal masih boleh update PSM & menambah Adendum berurutan I, II, III
+        $loo->forceFill(['status' => 'completed', 'completed_at' => now()])->save();
+
+        $signedPsmFile = UploadedFile::fake()->create('psm-signed.pdf', 200, 'application/pdf');
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}", [
+                'status' => 'signed',
+                'psm_number' => $psm->psm_number,
+                'signed_date' => '2026-12-10',
+                'archive_location' => 'Lemari Legal B2',
+                'signed_file' => $signedPsmFile,
+            ])
+            ->assertRedirect();
+
+        $psm->refresh();
+        $this->assertSame('signed', $psm->status);
+        $this->assertSame($legal->id, $psm->signed_recorded_by);
+        Storage::disk('local')->assertExists($psm->signed_file_path);
+
+        // Tambah 3 Adendum berturut-turut
+        foreach (['Penyesuaian Luas', 'Perubahan Masa Sewa', 'Relaksasi Termin'] as $idx => $title) {
+            $this->actingAs($legal)
+                ->post("/psm-contracts/{$psm->id}/addendums", [
+                    'change_type' => $idx === 0 ? 'penyesuaian_luas' : 'perubahan_pasal_lainnya',
+                    'title' => $title,
+                    'summary' => "Ringkasan perubahan {$title}",
+                    'status' => $idx === 0 ? 'signed' : 'draft',
+                    'signed_file' => $idx === 0 ? UploadedFile::fake()->create('add1-signed.pdf', 90, 'application/pdf') : null,
+                ])
+                ->assertRedirect();
+        }
+
+        $addendums = $psm->addendums()->orderBy('sequence_no')->get();
+        $this->assertCount(3, $addendums);
+        $this->assertSame([1, 2, 3], $addendums->pluck('sequence_no')->all());
+        $this->assertSame(['I', 'II', 'III'], $addendums->map->roman_sequence->all());
+        $this->assertStringContainsString('ADD-I / PSM', $addendums[0]->addendum_number);
+        $this->assertStringContainsString('ADD-II / PSM', $addendums[1]->addendum_number);
+
+        // Hapus adendum draft boleh, adendum signed tidak boleh
+        $this->actingAs($legal)
+            ->delete("/psm-contracts/{$psm->id}/addendums/{$addendums[0]->id}")
+            ->assertStatus(422);
+
+        $this->actingAs($legal)
+            ->delete("/psm-contracts/{$psm->id}/addendums/{$addendums[1]->id}")
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('psm_addendums', ['id' => $addendums[1]->id]);
+
+        // Riwayat LOO mencatat aktivitas PSM
+        $this->assertDatabaseHas('loo_histories', ['loo_id' => $loo->id, 'action' => 'psm_created']);
+        $this->assertDatabaseHas('loo_histories', ['loo_id' => $loo->id, 'action' => 'psm_signed']);
+        $this->assertDatabaseHas('loo_histories', ['loo_id' => $loo->id, 'action' => 'psm_addendum_created']);
+        $this->assertDatabaseHas('loo_histories', ['loo_id' => $loo->id, 'action' => 'psm_addendum_signed']);
+    }
+
+    public function test_auto_generate_docx_and_pdf_for_psm_and_addendum(): void
+    {
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $loo = $this->makeLoo($branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '001 / PSM / XII / 26',
+            'title' => 'PSM Brand Nusantara',
+            'status' => 'draft',
+            'signing_city' => 'Banjarmasin',
+            'first_party_company' => 'PT Pengelola Duta Mall Banjarmasin',
+            'first_party_name' => 'Dodi Triciptadi',
+            'first_party_position' => 'Deputy General Manager',
+            'second_party_entity' => 'PT Nusantara Retail Jaya',
+            'second_party_name' => 'Budi Santoso',
+            'effective_start_date' => '2027-01-01',
+            'effective_end_date' => '2029-12-31',
+            'special_clauses' => 'Wajib buka sesuai jam operasional mall.',
+            'created_by' => $legal->id,
+        ]);
+
+        $addendum = PsmAddendum::create([
+            'psm_contract_id' => $psm->id,
+            'sequence_no' => 1,
+            'addendum_number' => '001 / ADD-I / PSM / XII / 26',
+            'change_type' => 'penyesuaian_luas',
+            'title' => 'Penyesuaian Luas Final',
+            'summary' => 'Luas unit disesuaikan menjadi 105 m² sesuai BA Pengukuran.',
+            'clause_details' => 'Pasal 1 diubah menjadi seluas 105 m².',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        // Generate PSM PDF
+        $pdfRes = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/generate/pdf");
+        $pdfRes->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $pdfRes->getContent());
+
+        // Generate PSM DOCX
+        $docxRes = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/generate/docx");
+        $docxRes->assertOk();
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            (string) $docxRes->headers->get('Content-Type')
+        );
+        ob_start();
+        $docxRes->sendContent();
+        $docxBytes = ob_get_clean();
+        $this->assertStringStartsWith('PK', $docxBytes);
+
+        // Generate Addendum PDF & DOCX
+        $addPdfRes = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/addendums/{$addendum->id}/generate/pdf");
+        $addPdfRes->assertOk();
+        $this->assertStringStartsWith('%PDF', $addPdfRes->getContent());
+
+        $addDocxRes = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/addendums/{$addendum->id}/generate/docx");
+        $addDocxRes->assertOk();
+        ob_start();
+        $addDocxRes->sendContent();
+        $addDocxBytes = ob_get_clean();
+        $this->assertStringStartsWith('PK', $addDocxBytes);
+    }
+
+    public function test_rbac_access_matrix_and_privacy_isolation(): void
+    {
+        Storage::fake('local');
+
+        $branchA = $this->makeBranch('BJM', 'Banjarmasin');
+        $branchB = $this->makeBranch('PKY', 'Palangkaraya');
+
+        $legalA = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit', 'loos.transition', 'psm.view', 'psm.view_documents', 'psm.manage'], $branchA);
+        $legalB = $this->userWithRole('legal', ['loos.view', 'loos.legal_edit', 'loos.transition', 'psm.view', 'psm.view_documents', 'psm.manage'], $branchB);
+        $accounting = $this->userWithRole('accounting', ['loos.view', 'loos.accounting_edit', 'loos.transition', 'psm.view', 'psm.view_documents'], $branchA);
+        $gm = $this->userWithRole('gm_approval', ['loos.view', 'loos.fitout_approve', 'loos.transition', 'psm.view', 'psm.view_documents'], $branchA);
+        $tenancyStaff = $this->userWithRole('tenancy_staff', ['loos.view', 'loos.tenant_mgmt_edit', 'loos.transition', 'tenancies.view'], $branchA);
+
+        $loo = $this->makeLoo($branchA);
+        $signedPath = UploadedFile::fake()->create('signed-psm.pdf', 100, 'application/pdf')->store('psm/1/signed', 'local');
+
+        $psm = PsmContract::create([
+            'branch_id' => $branchA->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '010 / PSM / XII / 26',
+            'title' => 'PSM Rahasia',
+            'status' => 'signed',
+            'signed_date' => '2026-12-05',
+            'special_clauses' => 'Klausul khusus komersial',
+            'notes' => 'Catatan rahasia legal',
+            'signed_file_path' => $signedPath,
+            'signed_original_name' => 'signed-psm.pdf',
+            'signed_mime' => 'application/pdf',
+            'created_by' => $legalA->id,
+        ]);
+
+        // Accounting & GM: boleh read-only + preview/download + export, TIDAK boleh mutasi
+        $this->actingAs($accounting)->get('/psm-contracts')->assertOk();
+        $this->actingAs($accounting)->get("/psm-contracts/{$psm->id}")->assertOk();
+        $this->actingAs($accounting)->get("/psm-contracts/{$psm->id}/files/signed")->assertOk();
+        $this->actingAs($gm)->get("/psm-contracts/{$psm->id}/generate/pdf")->assertOk();
+        $this->actingAs($accounting)->get('/psm-contracts/export')->assertOk();
+
+        $this->actingAs($accounting)->post('/psm-contracts', ['loo_id' => $loo->id, 'status' => 'draft'])->assertStatus(403);
+        $this->actingAs($gm)->post("/psm-contracts/{$psm->id}", ['status' => 'cancelled'])->assertStatus(403);
+        $this->actingAs($accounting)->post("/psm-contracts/{$psm->id}/addendums", [
+            'change_type' => 'penyesuaian_luas',
+            'title' => 'Test',
+            'summary' => 'Test',
+            'status' => 'draft',
+        ])->assertStatus(403);
+
+        // Tenancy Staff: dilarang ke /psm-contracts, files, draft, export (403)
+        $this->actingAs($tenancyStaff)->get('/psm-contracts')->assertStatus(403);
+        $this->actingAs($tenancyStaff)->get("/psm-contracts/{$psm->id}")->assertStatus(403);
+        $this->actingAs($tenancyStaff)->get("/psm-contracts/{$psm->id}/files/signed")->assertStatus(403);
+        $this->actingAs($tenancyStaff)->get("/psm-contracts/{$psm->id}/generate/pdf")->assertStatus(403);
+        $this->actingAs($tenancyStaff)->get('/psm-contracts/export')->assertStatus(403);
+
+        // Di Loos/Show dan Loos/FitoutChecklist, Tenancy Staff hanya menerima ringkasan non-sensitif
+        $this->actingAs($tenancyStaff)
+            ->get("/loos/{$loo->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('psm.restricted', true)
+                ->where('psm.psm_number', '010 / PSM / XII / 26')
+                ->where('psm.status', 'signed')
+                ->missing('psm.signed_file')
+                ->missing('psm.draft_file')
+                ->missing('psm.notes')
+                ->missing('psm.special_clauses')
+                ->missing('psm.generate_pdf_url')
+                ->where('psmPrefill', null)
+            );
+
+        $this->actingAs($tenancyStaff)
+            ->get("/loos/{$loo->id}/fitout")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('psmSummary.restricted', true)
+                ->where('psmSummary.psm_number', '010 / PSM / XII / 26')
+                ->where('canManagePsm', false)
+            );
+
+        // Cross-branch Legal ditolak
+        $this->actingAs($legalB)->get("/psm-contracts/{$psm->id}")->assertStatus(403);
+        $this->actingAs($legalB)->get("/psm-contracts/{$psm->id}/files/signed")->assertStatus(403);
+    }
+
+    public function test_price_adjustment_notifies_legal_and_tenancy_sync_uses_psm_number_non_destructively(): void
+    {
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['loos.view', 'psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $accounting = $this->userWithRole('accounting', ['loos.view', 'loos.accounting_edit', 'loos.transition'], $branch);
+        $tenantMgmt = $this->userWithRole('tenant_mgmt', ['loos.view', 'loos.tenant_mgmt_edit', 'loos.transition'], $branch);
+
+        $loo = $this->makeLoo($branch, 'pengukuran_ulang');
+
+        // Buat PSM sebelum LOO completed
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '088 / PSM / XII / 26',
+            'status' => 'signed',
+            'signed_date' => '2026-12-06',
+            'effective_start_date' => '2027-01-01',
+            'effective_end_date' => '2029-12-31',
+            'created_by' => $legal->id,
+        ]);
+
+        // Submit pengukuran ulang dengan luas berbeda -> penyesuaian_harga
+        $this->actingAs($tenantMgmt)
+            ->post("/loos/{$loo->id}/sections/pre_handover", [
+                'ba_measurement_number' => '001 / TC / XII / 26',
+                'measurement_date' => '2026-12-06',
+                'first_party_name' => 'Dodi',
+                'first_party_position' => 'DGM',
+                'first_party_address' => 'Jl. A. Yani',
+                'first_party_phone' => '0511',
+                'second_party_name' => 'Budi',
+                'second_party_store_name' => 'Brand Nusantara',
+                'second_party_position' => 'PIC',
+                'second_party_phone' => '0812',
+                'unit_location' => 'Lantai GF No. 1',
+                'measured_area_sqm' => 112.5,
+                'ba_handover_number' => '002 / TC / XII / 26',
+                'handover_city' => 'Banjarmasin',
+                'handover_signed_date' => '2026-12-06',
+                'unit_floor' => 'GF',
+                'unit_number' => '1',
+                'submit' => '1',
+            ])
+            ->assertRedirect();
+
+        $loo->refresh();
+        $this->assertSame('penyesuaian_harga', $loo->status);
+
+        // Accounting konfirmasi penyesuaian harga -> notif terkirim ke Legal (psm.manage)
+        $this->actingAs($accounting)
+            ->post("/loos/{$loo->id}/price-adjustment/confirm", [
+                'monthly_rent' => 28000000,
+                'service_charge' => 5500000,
+                'rent_per_sqm' => 250000,
+                'contract_start_date' => '2027-01-01',
+                'contract_end_date' => '2029-12-31',
+                'price_adjustment_notes' => 'Disesuaikan ke 112.5 m²',
+            ])
+            ->assertRedirect();
+
+        $legal->refresh();
+        $this->assertTrue(
+            $legal->notifications()->get()->contains(fn ($n) => str_contains((string) ($n->data['title'] ?? ''), 'PSM')),
+            'Legal should receive a notification after price adjustment confirmation.'
+        );
+
+        // Jalankan TenantSyncService -> contract_number di tenancies memakai psm_number & psm.tenant_id terisi
+        [$tenant, $tenancy] = app(TenantSyncService::class)->sync($loo->fresh());
+        $this->assertInstanceOf(Tenant::class, $tenant);
+        $this->assertInstanceOf(Tenancy::class, $tenancy);
+        $this->assertSame('088 / PSM / XII / 26', $tenancy->contract_number);
+        $this->assertSame($tenant->id, $psm->fresh()->tenant_id);
+
+        // Tambah & tandatangani Adendum perpanjangan sewa -> sesuai Opsi 3A, tenancies.end_date TIDAK berubah otomatis
+        $originalEndDate = $tenancy->end_date->toDateString();
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perpanjangan_sewa',
+                'title' => 'Perpanjangan 1 Tahun',
+                'summary' => 'Perpanjangan s.d. 2030-12-31',
+                'status' => 'signed',
+                'effective_date' => '2029-01-01',
+                'signed_date' => '2027-02-01',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame($originalEndDate, $tenancy->fresh()->end_date->toDateString());
+    }
+
+    public function test_cancelled_loo_blocks_psm_mutation(): void
+    {
+        $branch = $this->makeBranch();
+        $legal = $this->userWithRole('legal', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $loo = $this->makeLoo($branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '099 / PSM / XII / 26',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        $loo->forceFill(['status' => 'cancelled', 'cancelled_at' => now()])->save();
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}", ['status' => 'review'])
+            ->assertStatus(422);
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perubahan_pasal_lainnya',
+                'title' => 'Adendum Batal',
+                'summary' => 'Tidak boleh ditambahkan',
+                'status' => 'draft',
+            ])
+            ->assertStatus(422);
+    }
+}

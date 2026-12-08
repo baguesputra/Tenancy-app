@@ -88,6 +88,11 @@ class Loo extends Model
         return $this->belongsTo(User::class, 'price_adjustment_confirmed_by');
     }
 
+    public function psmContract()
+    {
+        return $this->hasOne(PsmContract::class);
+    }
+
     public function updateStatus(string $status): bool
     {
         $oldStatus = $this->status;

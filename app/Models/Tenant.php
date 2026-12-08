@@ -173,6 +173,11 @@ class Tenant extends Model
         return $this->belongsTo(Loo::class);
     }
 
+    public function psmContracts()
+    {
+        return $this->hasMany(PsmContract::class);
+    }
+
     /**
      * Tenant yang dibuat dari LOO punya data master terkunci — hanya PIC/contact
      * yang boleh diedit. Tenant legacy (loo_id null) tetap full CRUD.

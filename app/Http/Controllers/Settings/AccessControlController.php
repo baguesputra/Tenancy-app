@@ -20,6 +20,7 @@ class AccessControlController extends Controller
         'tenancies' => 'Kontrak / Tenancy',
         'categories' => 'Kategori',
         'loos' => 'LOO & Fit Out',
+        'psm' => 'PSM & Adendum',
         'sidak' => 'Sidak',
         'permits' => 'Surat Izin',
         'users' => 'User',

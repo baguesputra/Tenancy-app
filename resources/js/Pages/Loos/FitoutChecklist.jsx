@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
-import { IconCheck, IconChevronDown, IconDownload, IconFileText, IconLock, IconShieldCheck } from '@/Components/Icons';
+import { IconAlert, IconCheck, IconChevronDown, IconDownload, IconFileText, IconLock, IconShieldCheck } from '@/Components/Icons';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import LooSectionForm from '@/Components/Loo/LooSectionForm';
 import PreHandoverForm from '@/Components/Loo/PreHandoverForm';
@@ -329,6 +329,8 @@ export default function FitoutChecklist({
     gmBlockedByPriceAdjustment = false,
     postDocReadiness = null,
     unitCodes = [],
+    psmSummary = null,
+    canManagePsm = false,
 }) {
     const [submitting, setSubmitting] = useState(false);
     const [postPdfPreview, setPostPdfPreview] = useState(false);
@@ -502,6 +504,40 @@ export default function FitoutChecklist({
     const isGmPostReviewer = activeTab === 'post' && canGmAcknowledge && !terminal && !activeBinding.canEdit;
     const postPdfUrl = `/loos/${loo.id}/fitout/export/setelah-fitout`;
     const postDocReady = Boolean(postDocReadiness?.ready);
+
+    const psmSoftBanner = activeTab === 'post' ? (
+        psmSummary?.status === 'signed' ? (
+            <div className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="text-xs text-emerald-900">
+                    <span className="font-semibold">Status PSM: Ditandatangani</span>
+                    {psmSummary.psm_number ? ` · ${psmSummary.psm_number}` : ''}
+                    {Number(psmSummary.addendum_count ?? 0) > 0 ? ` · ${psmSummary.addendum_count} Adendum` : ''}
+                </div>
+                {canManagePsm && (
+                    <Link href={`/loos/${loo.id}?tab=legalitas`} className="text-xs font-semibold text-emerald-800 hover:underline shrink-0">
+                        Buka Tab Legal →
+                    </Link>
+                )}
+            </div>
+        ) : (
+            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-start gap-2 text-xs text-amber-900">
+                    <IconAlert className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                        <span className="font-semibold">Peringatan PSM: </span>
+                        {psmSummary
+                            ? `PSM ${psmSummary.psm_number ?? ''} saat ini masih berstatus "${psmSummary.status_label}". Checklist tetap dapat dilanjutkan, namun pastikan Legal memverifikasi sebelum/saat kelengkapan final.`
+                            : 'PSM belum dicatat oleh tim Legal pada Tab Legal LOO. Checklist Fitout tetap dapat dilanjutkan.'}
+                    </div>
+                </div>
+                {canManagePsm && (
+                    <Link href={`/loos/${loo.id}?tab=legalitas`} className="text-xs font-semibold text-amber-900 hover:underline shrink-0">
+                        Kelola PSM →
+                    </Link>
+                )}
+            </div>
+        )
+    ) : null;
 
     const postDocCard = activeTab === 'post' && postDocReadiness ? (
         <div className={`mb-4 rounded-lg border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
@@ -702,7 +738,7 @@ export default function FitoutChecklist({
                     preHandoverDefaults={preHandoverDefaults}
                     preHandoverContext={preHandoverContext}
                     headerBadges={activeTab === 'post' && gmApprovedPost ? <Badge color="green" size="sm">Disetujui Deputy GM</Badge> : null}
-                    topSlot={postDocCard}
+                    topSlot={activeTab === 'post' ? <>{psmSoftBanner}{postDocCard}</> : null}
                     footer={null}
                     jumpToDept={jumpToDept}
                     deptLabel={deptLabel}

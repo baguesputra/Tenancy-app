@@ -32,6 +32,8 @@ class BreadcrumbService
             'loos.show' => [$webHome, self::item('LOO', '/loos'), self::item(self::looLabel($request))],
             'loos.fitout' => [$webHome, self::item('LOO', '/loos'), self::item(self::looLabel($request)), self::item('Checklist Operasional')],
             'fitout-checklists.index' => [$webHome, self::item('Checklist Operasional', '/fitout-checklists')],
+            'psm-contracts.index' => [$webHome, self::item('PSM & Adendum', '/psm-contracts')],
+            'psm-contracts.show' => [$webHome, self::item('PSM & Adendum', '/psm-contracts'), self::item(self::psmLabel($request))],
             'categories.index' => [$webHome, self::item('Kategori', '/categories')],
             'sessions.index' => [$webHome, self::item('Sesi Sidak', '/inspection-sessions')],
             'sessions.current' => [$webHome, self::item('Sesi Sidak', '/inspection-sessions'), self::item('Sesi Berjalan')],
@@ -72,6 +74,13 @@ class BreadcrumbService
         $loo = $request->route()?->parameter('loo');
 
         return is_object($loo) ? ($loo->loo_number ?? 'Detail LOO') : 'Detail LOO';
+    }
+
+    private static function psmLabel(Request $request): string
+    {
+        $psm = $request->route()?->parameter('psmContract');
+
+        return is_object($psm) ? ($psm->psm_number ?: 'Detail PSM') : 'Detail PSM';
     }
 
     private static function sessionLabel(Request $request): string

@@ -27,6 +27,8 @@ class PermissionSeeder extends Seeder
             'loos.tenant_mgmt_edit',
             'loos.engineering_edit',
             'loos.fitout_approve', 'loos.transition',
+            // PSM & Adendum (Leasing Legal)
+            'psm.view', 'psm.view_documents', 'psm.manage',
         ];
 
         foreach ($permissions as $permission) {
@@ -55,6 +57,7 @@ class PermissionSeeder extends Seeder
             'loos.tenant_mgmt_edit',
             'loos.engineering_edit',
             'loos.fitout_approve', 'loos.transition',
+            'psm.view', 'psm.view_documents', 'psm.manage',
         ]);
 
         $this->assignRolePermissions('manager', [
@@ -66,6 +69,7 @@ class PermissionSeeder extends Seeder
             'permits.view', 'permits.create', 'permits.revise', 'permits.approve', 'permits.inspect',
             'loos.view', 'loos.transition',
             'loos.fitout_approve',
+            'psm.view', 'psm.view_documents',
         ]);
 
         $this->assignRolePermissions('tenancy_staff', [
@@ -103,16 +107,19 @@ class PermissionSeeder extends Seeder
         $this->assignRolePermissions('finance_staff', [
             'permits.view', 'permits.approve', 'permits.inspect',
             'loos.view', 'loos.accounting_edit', 'loos.transition',
+            'psm.view', 'psm.view_documents',
         ]);
 
         // Legal: gabungan legal_staff + legal_manager (dulu identik).
         $this->assignRolePermissions('legal', [
             'loos.view', 'loos.legal_edit', 'loos.transition',
+            'psm.view', 'psm.view_documents', 'psm.manage',
         ]);
 
         // Accounting: gabungan accounting_staff + accounting_manager.
         $this->assignRolePermissions('accounting', [
             'loos.view', 'loos.create', 'loos.accounting_edit', 'loos.transition',
+            'psm.view', 'psm.view_documents',
         ]);
 
         // Tenant Management: gabungan tenant_mgmt_staff + tenant_mgmt_manager (dulu identik).
@@ -124,6 +131,7 @@ class PermissionSeeder extends Seeder
         // GM: approval fitout + monitoring
         $this->assignRolePermissions('gm_approval', [
             'loos.view', 'loos.fitout_approve', 'loos.transition',
+            'psm.view', 'psm.view_documents',
         ]);
 
         $this->assignRolePermissions('staff', []);

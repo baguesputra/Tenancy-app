@@ -6,6 +6,7 @@ import {
     IconDocument,
     IconDoor,
     IconExternalLink,
+    IconFolderDoc,
     IconHandshake,
     IconHome,
     IconKey,
@@ -63,6 +64,14 @@ export const NAV_SECTIONS = [
                 matchPatterns: [/^\/loos\/[^/]+\/fitout(\/|$)/],
                 badgeKey: 'fitout',
                 keywords: ['fitout', 'fit out', 'handover', 'pengukuran'],
+            },
+            {
+                label: 'PSM & Adendum',
+                href: '/psm-contracts',
+                permission: 'psm.view',
+                icon: <IconFolderDoc className="h-4 w-4" />,
+                badgeKey: 'psm',
+                keywords: ['psm', 'perjanjian sewa menyewa', 'adendum', 'addendum', 'kontrak', 'legal'],
             },
             {
                 label: 'Kontrak Sewa',
@@ -257,6 +266,14 @@ export function getItemBadge(item, navBadges) {
                     count: navBadges.fitout,
                     tone: 'neutral',
                     title: `${navBadges.fitout} checklist fit out aktif`,
+                }
+                : null;
+        case 'psm':
+            return navBadges.psm > 0
+                ? {
+                    count: navBadges.psm,
+                    tone: 'neutral',
+                    title: `${navBadges.psm} PSM dalam proses penyusunan / TTD`,
                 }
                 : null;
         case 'sidak':

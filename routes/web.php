@@ -17,6 +17,7 @@ use App\Http\Controllers\PermitRequestController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\PublicFindingController;
 use App\Http\Controllers\PublicPermitFormController;
+use App\Http\Controllers\PsmContractController;
 use App\Http\Controllers\QuickSearchController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\Settings\AccessControlController;
@@ -337,6 +338,34 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:loos.view')->get('/fitout-checklists', [LooFitoutController::class, 'index'])->name('fitout-checklists.index');
 
     Route::middleware('can:loos.delete')->post('/loos/{loo}/destroy', [LooController::class, 'destroy'])->name('loos.destroy');
+
+    // PSM & Adendum (Leasing Legal)
+    Route::middleware('can:psm.view')->prefix('psm-contracts')->name('psm-contracts.')->group(function () {
+        Route::get('/', [PsmContractController::class, 'index'])->name('index');
+        Route::get('/export', [PsmContractController::class, 'export'])->name('export');
+        Route::get('/{psmContract}', [PsmContractController::class, 'show'])->name('show');
+        Route::get('/{psmContract}/files/{kind}', [PsmContractController::class, 'file'])
+            ->whereIn('kind', ['draft', 'signed'])
+            ->name('file');
+        Route::get('/{psmContract}/generate/{format}', [PsmContractController::class, 'generateDraft'])
+            ->whereIn('format', ['docx', 'pdf'])
+            ->name('generate-draft');
+        Route::get('/{psmContract}/addendums/{addendum}/files/{kind}', [PsmContractController::class, 'addendumFile'])
+            ->whereIn('kind', ['draft', 'signed'])
+            ->name('addendums.file');
+        Route::get('/{psmContract}/addendums/{addendum}/generate/{format}', [PsmContractController::class, 'generateAddendumDraft'])
+            ->whereIn('format', ['docx', 'pdf'])
+            ->name('addendums.generate-draft');
+    });
+
+    Route::middleware('can:psm.manage')->prefix('psm-contracts')->name('psm-contracts.')->group(function () {
+        Route::post('/', [PsmContractController::class, 'store'])->name('store');
+        Route::post('/{psmContract}', [PsmContractController::class, 'update'])->name('update');
+        Route::delete('/{psmContract}', [PsmContractController::class, 'destroy'])->name('destroy');
+        Route::post('/{psmContract}/addendums', [PsmContractController::class, 'storeAddendum'])->name('addendums.store');
+        Route::post('/{psmContract}/addendums/{addendum}', [PsmContractController::class, 'updateAddendum'])->name('addendums.update');
+        Route::delete('/{psmContract}/addendums/{addendum}', [PsmContractController::class, 'destroyAddendum'])->name('addendums.destroy');
+    });
 
     // Notifikasi — semua staff yang login boleh
     Route::post('/notifications/read-all', function (Request $request) {

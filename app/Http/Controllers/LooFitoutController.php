@@ -113,7 +113,7 @@ class LooFitoutController extends Controller
     public function show(Loo $loo, Request $request)
     {
         $this->authorizeAccess($loo, $request);
-        $loo->load(['branch', 'tenant', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer']);
+        $loo->load(['branch', 'tenant', 'unit', 'sections.filler', 'history.user', 'priceAdjustmentConfirmer', 'psmContract.addendums']);
 
         $preSection = $loo->sections()->where('section_key', 'fitout_checklist_pre')->first();
         $postSection = $loo->sections()->where('section_key', 'fitout_checklist_post')->first();
@@ -157,6 +157,8 @@ class LooFitoutController extends Controller
             'canGmAcknowledge' => ! $terminal && $postUnlocked && $request->user()->can('loos.fitout_approve'),
             'gmBlockedByPriceAdjustment' => $gmBlockedByPriceAdjustment,
             'postDocReadiness' => $this->postFitoutPdf->readiness($postSection?->data ?? [], $postConfig ?? []),
+            'psmSummary' => $loo->psmContract?->toPublicSummary(),
+            'canManagePsm' => $request->user()->can('psm.manage'),
         ]);
     }
 

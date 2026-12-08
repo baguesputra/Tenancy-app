@@ -7,6 +7,7 @@ use App\Models\InspectionFinding;
 use App\Models\InspectionSession;
 use App\Models\Loo;
 use App\Models\PermitRequest;
+use App\Models\PsmContract;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
@@ -30,7 +31,7 @@ class NavBadgeService
      * Ringkasan indikator antrean operasional di sidebar untuk user login.
      * Di-cache singkat (30 detik) agar tidak membebani navigasi tiap request.
      *
-     * @return array{permits: int, loos: int, fitout: int, sidak_active: int, sidak_capa: int}
+     * @return array{permits: int, loos: int, fitout: int, psm: int, sidak_active: int, sidak_capa: int}
      */
     public function forUser(User $user): array
     {
@@ -41,6 +42,7 @@ class NavBadgeService
                 'permits' => $this->countPermits($user),
                 'loos' => $this->countLoos($user),
                 'fitout' => $this->countFitout($user),
+                'psm' => $this->countPendingPsm($user),
                 'sidak_active' => $this->countActiveSidak($user),
                 'sidak_capa' => $this->countOpenCapa($user),
             ];
@@ -139,6 +141,17 @@ class NavBadgeService
 
         return $this->branchScope
             ->apply(Loo::whereIn('status', $statuses), $user)
+            ->count();
+    }
+
+    private function countPendingPsm(User $user): int
+    {
+        if (! $user->can('psm.view') && ! $user->can('psm.manage')) {
+            return 0;
+        }
+
+        return $this->branchScope
+            ->apply(PsmContract::whereIn('status', ['draft', 'review', 'ready_to_sign']), $user)
             ->count();
     }
 

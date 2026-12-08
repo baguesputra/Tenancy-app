@@ -40,6 +40,9 @@ export const PERMISSION_LABELS = {
     'loos.engineering_edit': 'Isi Engineering',
     'loos.fitout_approve': 'Approve Fit Out (Deputy GM)',
     'loos.transition': 'Ubah Status LOO',
+    'psm.view': 'Lihat Daftar PSM & Adendum',
+    'psm.view_documents': 'Preview & Unduh Dokumen PSM',
+    'psm.manage': 'Kelola PSM & Adendum',
 };
 
 const WORD_ABBREVIATIONS = new Set(['BS', 'GM', 'IT', 'LOO', 'HR', 'SSO', 'QR', 'HCIS', 'BA', 'PSM']);
