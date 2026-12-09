@@ -15,6 +15,7 @@ class BreadcrumbService
 
         $crumbs = match ($name) {
             'dashboard' => [$webHome],
+            'reports.index' => [$webHome, self::item('Laporan', '/reports')],
             'tenant-profiles.index' => [$webHome, self::item('Profil Tenant', '/tenant-profiles')],
             'tenant-profiles.show' => [$webHome, self::item('Profil Tenant', '/tenant-profiles'), self::item('Detail')],
             'tenant-profiles.detail' => [$webHome, self::item('Profil Tenant', '/tenant-profiles'), self::item(self::profileLabel($request))],
@@ -26,7 +27,6 @@ class BreadcrumbService
             'unit-groups.index' => [$webHome, self::item('Unit & Denah', '/units'), self::item('Area Gabungan')],
             'floor-plans.index' => [$webHome, self::item('Unit & Denah', '/units'), self::item('Denah Lantai')],
             'floor-plans.editor' => [$webHome, self::item('Unit & Denah', '/units'), self::item('Denah Lantai', '/floor-plans'), self::item('Editor Denah')],
-            'tenancies.index' => [$webHome, self::item('Kontrak Sewa', '/tenancies')],
             'loos.index' => [$webHome, self::item('LOO', '/loos')],
             'loos.create' => [$webHome, self::item('LOO', '/loos'), self::item('Tambah')],
             'loos.show' => [$webHome, self::item('LOO', '/loos'), self::item(self::looLabel($request))],

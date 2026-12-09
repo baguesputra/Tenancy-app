@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicFindingController;
 use App\Http\Controllers\PublicPermitFormController;
 use App\Http\Controllers\PsmContractController;
 use App\Http\Controllers\QuickSearchController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\Settings\AccessControlController;
 use App\Http\Controllers\Settings\GateSyncController;
@@ -136,6 +137,9 @@ use App\Http\Controllers\LooFitoutController;
 Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/executive/pdf', [ReportController::class, 'exportExecutivePdf'])->name('reports.executive.pdf');
+    Route::get('/reports/{report}/export', [ReportController::class, 'exportExcel'])->name('reports.export');
     Route::get('/quick-search', QuickSearchController::class)->middleware('throttle:60,1')->name('quick-search');
 
     Route::get('/api-docs', fn () => Inertia::render('ApiDocs/Index'))->name('api-docs');
@@ -190,10 +194,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/floor-plans/parse-cad', [FloorPlanController::class, 'parseCad'])->name('floor-plans.parse-cad');
     });
 
-    Route::middleware('can:tenancies.view')->get('/tenancies', [TenancyController::class, 'index'])->name('tenancies.index');
+    // `/tenancies` dialihkan ke Profil Tenant / PSM; endpoint export & update lifecycle tetap terotorisasi.
+    Route::get('/tenancies', [TenancyController::class, 'index'])->name('tenancies.index');
     Route::middleware('can:tenancies.view')->get('/tenancies/export', [TenancyController::class, 'export'])->name('tenancies.export');
-    // Master Tenancy — output dari LOO `completed`, tidak bisa dibuat manual
-    Route::middleware('can:tenancies.edit')->post('/tenancies/{id}', [TenancyController::class, 'update'])->name('tenancies.update'); // pakai POST karena ada file upload + method spoofing
+    Route::middleware('can:tenancies.edit')->match(['put', 'patch'], '/tenancies/{id}', [TenancyController::class, 'update'])->name('tenancies.update');
     Route::middleware('can:tenancies.delete')->delete('/tenancies/{id}', [TenancyController::class, 'destroy'])->name('tenancies.delete');
 
     Route::middleware('can:categories.view')->group(function () {
