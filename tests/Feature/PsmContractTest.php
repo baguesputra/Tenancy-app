@@ -823,4 +823,127 @@ class PsmContractTest extends TestCase
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
             ->assertOk();
     }
+
+    public function test_psm_signed_expired_terminated_syncs_target_tenancy_without_affecting_other_units(): void
+    {
+        $branch = $this->makeBranch('SYN', 'Cabang Sinkron PSM');
+        $legal = $this->userWithRole('legal_sync', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $mkt = $this->userWithRole('marketing_sync', ['loos.view', 'loos.create'], $branch);
+
+        $tc = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'Fashion']);
+
+        $unit1 = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => 'S1', 'unit_code' => 'SYN-01', 'size' => 60, 'is_active' => true,
+        ]);
+        $unit2 = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => 'S2', 'unit_code' => 'SYN-02', 'size' => 60, 'is_active' => true,
+        ]);
+
+        $tenant = Tenant::create([
+            'name' => 'Tenant Multi Unit', 'branch_id' => $branch->id, 'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+
+        $loo1 = Loo::create([
+            'loo_number' => '001 / LOO / XII / 26',
+            'branch_id' => $branch->id,
+            'marketing_id' => $mkt->id,
+            'tenant_id' => $tenant->id,
+            'unit_id' => $unit1->id,
+            'tenant_category_id' => $tc->id,
+            'prospective_tenant_name' => 'Tenant Multi Unit',
+            'status' => 'completed',
+            'current_stage' => 'completed',
+        ]);
+        $loo2 = Loo::create([
+            'loo_number' => '002 / LOO / XII / 26',
+            'branch_id' => $branch->id,
+            'marketing_id' => $mkt->id,
+            'tenant_id' => $tenant->id,
+            'unit_id' => $unit2->id,
+            'tenant_category_id' => $tc->id,
+            'prospective_tenant_name' => 'Tenant Multi Unit',
+            'status' => 'completed',
+            'current_stage' => 'completed',
+        ]);
+
+        $tenancy1 = Tenancy::create([
+            'unit_id' => $unit1->id,
+            'tenant_id' => $tenant->id,
+            'contract_number' => '001 / LOO / XII / 26',
+            'sp_number' => '001 / LOO / XII / 26',
+            'status' => 'active',
+            'start_date' => '2026-01-01',
+            'end_date' => '2027-01-01',
+        ]);
+        $tenancy2 = Tenancy::create([
+            'unit_id' => $unit2->id,
+            'tenant_id' => $tenant->id,
+            'contract_number' => '002 / LOO / XII / 26',
+            'sp_number' => '002 / LOO / XII / 26',
+            'status' => 'active',
+            'start_date' => '2026-02-01',
+            'end_date' => '2028-02-01',
+        ]);
+
+        $psm1 = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo1->id,
+            'tenant_id' => $tenant->id,
+            'psm_number' => '010 / PSM / XII / 26',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+        $psm2 = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo2->id,
+            'tenant_id' => $tenant->id,
+            'psm_number' => '011 / PSM / XII / 26',
+            'status' => 'signed',
+            'signed_date' => '2026-02-01',
+            'created_by' => $legal->id,
+        ]);
+
+        // 1. PSM1 ditandatangani -> tenancy1 tersinkron nomor & periode, tenancy2 tetap utuh
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm1->id}", [
+                'psm_number' => '010 / PSM / XII / 26',
+                'status' => 'signed',
+                'signed_date' => '2026-03-01',
+                'effective_start_date' => '2026-03-01',
+                'effective_end_date' => '2029-02-28',
+            ])
+            ->assertRedirect();
+
+        $tenancy1->refresh();
+        $tenancy2->refresh();
+        $this->assertSame('010 / PSM / XII / 26', $tenancy1->contract_number);
+        $this->assertSame('2026-03-01', $tenancy1->signed_date?->toDateString());
+        $this->assertSame('2026-03-01', $tenancy1->start_date?->toDateString());
+        $this->assertSame('2029-02-28', $tenancy1->end_date?->toDateString());
+        $this->assertSame('002 / LOO / XII / 26', $tenancy2->contract_number);
+        $this->assertSame('active', $tenancy2->status);
+
+        // 2. PSM1 menjadi expired -> hanya tenancy1 menjadi ended dan unit1 kosong; unit2 tetap terisi
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm1->id}", [
+                'status' => 'expired',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('ended', $tenancy1->fresh()->status);
+        $this->assertFalse($unit1->fresh()->isOccupied());
+        $this->assertSame('active', $tenancy2->fresh()->status);
+        $this->assertTrue($unit2->fresh()->isOccupied());
+
+        // 3. PSM2 menjadi terminated -> tenancy2 menjadi terminated
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm2->id}", [
+                'status' => 'terminated',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('terminated', $tenancy2->fresh()->status);
+        $this->assertFalse($unit2->fresh()->isOccupied());
+    }
 }

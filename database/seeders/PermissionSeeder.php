@@ -75,7 +75,6 @@ class PermissionSeeder extends Seeder
         $this->assignRolePermissions('tenancy_staff', [
             'tenants.view', 'tenants.edit',
             'units.view', 'units.create', 'units.edit',
-            'tenancies.view', 'tenancies.edit',
             'categories.view',
             'sidak.view', 'sidak.manage', 'sidak.answer',
             'permits.view', 'permits.create', 'permits.revise', 'permits.approve', 'permits.inspect',

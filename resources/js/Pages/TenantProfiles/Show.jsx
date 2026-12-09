@@ -7,6 +7,7 @@ import TextInput from '@/Components/Form/TextInput';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import Modal from '@/Components/Modal';
 import CapaFindingsPanel from '@/Components/Sidak/CapaFindingsPanel';
+import TenancyLifecycleModal from '@/Components/Tenants/TenancyLifecycleModal';
 import TenantEditSlideOver from '@/Components/Tenants/TenantEditSlideOver';
 import {
     IconAlert,
@@ -209,6 +210,7 @@ export default function Show({
     contactsByType = {},
     unitQr,
     canViewCommercial = false,
+    canManageTenancies = false,
     looSource = null,
     looSources = [],
     psmContracts = [],
@@ -231,6 +233,7 @@ export default function Show({
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [legalPreview, setLegalPreview] = useState(null);
+    const [lifecycleModal, setLifecycleModal] = useState(null);
 
     const [modalSidak, setModalSidak] = useState(null);
     const [sidakCache, setSidakCache] = useState({});
@@ -811,6 +814,9 @@ export default function Show({
                                                         key={c.id}
                                                         contract={c}
                                                         canViewCommercial={canViewCommercial}
+                                                        canManageTenancies={canManageTenancies}
+                                                        onEditDates={(contract) => setLifecycleModal({ contract, mode: 'dates' })}
+                                                        onEndTenancy={(contract) => setLifecycleModal({ contract, mode: 'end' })}
                                                     />
                                                 ))}
                                             </div>
@@ -1847,11 +1853,25 @@ export default function Show({
                 downloadUrl={legalPreview?.downloadUrl ?? null}
                 type={legalPreview?.type ?? 'image'}
             />
+
+            <TenancyLifecycleModal
+                open={Boolean(lifecycleModal)}
+                mode={lifecycleModal?.mode ?? 'dates'}
+                contract={lifecycleModal?.contract ?? null}
+                tenantName={tenant.name}
+                onClose={() => setLifecycleModal(null)}
+            />
         </>
     );
 }
 
-function ContractCard({ contract: c, canViewCommercial = false }) {
+function ContractCard({
+    contract: c,
+    canViewCommercial = false,
+    canManageTenancies = false,
+    onEditDates,
+    onEndTenancy,
+}) {
     const isActive = c.status === 'active';
     const progress = getTenancyProgress(c.start_date, c.end_date);
     const [open, setOpen] = useState(isActive);
@@ -1954,6 +1974,28 @@ function ContractCard({ contract: c, canViewCommercial = false }) {
                             <IconExternalLink className="h-3.5 w-3.5" />
                             <span>Buka Dokumen Perjanjian</span>
                         </a>
+                    )}
+
+                    {canManageTenancies && (
+                        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2 border-t border-[#ECECEF] pt-3">
+                            <button
+                                type="button"
+                                onClick={() => onEditDates?.(c)}
+                                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:bg-zinc-50 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                            >
+                                <IconEdit className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                                <span>{isActive ? 'Ubah Masa Sewa' : 'Ubah Status / Catatan'}</span>
+                            </button>
+                            {isActive && (
+                                <button
+                                    type="button"
+                                    onClick={() => onEndTenancy?.(c)}
+                                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-[#D64545] hover:border-rose-300 hover:bg-rose-50 transition-colors focus-visible:outline-2 focus-visible:outline-rose-600"
+                                >
+                                    <span>Akhiri Hunian</span>
+                                </button>
+                            )}
+                        </div>
                     )}
                 </div>
             )}

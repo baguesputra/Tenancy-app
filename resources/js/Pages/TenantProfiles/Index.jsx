@@ -14,10 +14,12 @@ import {
     IconAlert,
     IconArrowRight,
     IconClipboard,
+    IconDownload,
     IconEdit,
     IconSearch,
 } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
+import { buildExportUrl } from '@/utils/exportUrl';
 import initials from '@/utils/initials';
 
 function remainingDays(endDate) {
@@ -74,12 +76,13 @@ export default function Index({
     branches = [],
     canPickBranch = false,
     tenantScope = {},
-    summary = { total: 0, active: 0, inactive: 0, pending_permits: 0, tenants_with_pending_permits: 0, tenants_with_open_capa: 0 },
+    summary = { total: 0, active: 0, inactive: 0, pending_permits: 0, tenants_with_pending_permits: 0, tenants_with_open_capa: 0, tenants_expiring_soon: 0 },
 }) {
     const { auth } = usePage().props;
     const { can } = useCan();
     const canEdit = can('tenants.edit');
     const canDelete = can('tenants.delete');
+    const canExportTenancies = can('tenancies.view');
     const editOwnOnlyIds = (tenantScope.editOwnOnlyCategoryIds ?? null)?.map(String) ?? null;
     const canEditRow = (t) => {
         if (!canEdit) return false;
@@ -107,10 +110,10 @@ export default function Index({
         });
     };
 
-    const updateFilter = (key, value) => {
+    const updateFilter = (key, value, extra = {}) => {
         router.get(
             '/tenant-profiles',
-            { ...filters, [key]: value || undefined },
+            { ...filters, ...extra, [key]: value || undefined },
             { preserveState: true, preserveScroll: true, replace: true }
         );
     };
@@ -124,7 +127,7 @@ export default function Index({
         return () => clearTimeout(timer);
     }, [searchText]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const hasFilter = Boolean(filters.search || filters.tenant_category_id || filters.product_category_id || filters.source || filters.status);
+    const hasFilter = Boolean(filters.search || filters.tenant_category_id || filters.product_category_id || filters.source || filters.status || filters.expiring_in_days);
 
     const resetFilters = () => {
         setSearchText('');
@@ -133,6 +136,7 @@ export default function Index({
 
     const openCapaTenants = summary.tenants_with_open_capa ?? 0;
     const pendingPermitTenants = summary.tenants_with_pending_permits ?? 0;
+    const expiringSoonTenants = summary.tenants_expiring_soon ?? 0;
 
     const stats = [
         {
@@ -140,29 +144,50 @@ export default function Index({
             label: 'Total Tenant',
             value: summary.total ?? tenants.total ?? 0,
             hint: `${tenants.total ?? summary.total ?? 0} tampil`,
-            dot: 'bg-[#1B365D]',
+            active: !filters.status && !filters.expiring_in_days,
+            onClick: () => router.get(
+                '/tenant-profiles',
+                { ...filters, status: undefined, expiring_in_days: undefined },
+                { preserveState: true, preserveScroll: true, replace: true }
+            ),
         },
         {
             key: 'active',
             label: 'Tenant Aktif',
             value: summary.active ?? 0,
             hint: `${summary.inactive ?? 0} nonaktif`,
-            dot: 'bg-emerald-500',
+            active: filters.status === 'active',
+            onClick: () => updateFilter('status', filters.status === 'active' ? '' : 'active'),
         },
         {
             key: 'has_open_capa',
             label: 'CAPA Terbuka',
             value: openCapaTenants,
             hint: openCapaTenants > 0 ? 'Tenant punya temuan aktif' : 'Semua temuan terverifikasi',
-            dot: openCapaTenants > 0 ? 'bg-[#FF6B6B]' : 'bg-slate-300',
             alert: openCapaTenants > 0,
+            active: filters.status === 'has_open_capa',
+            onClick: () => updateFilter('status', filters.status === 'has_open_capa' ? '' : 'has_open_capa'),
         },
         {
             key: 'has_pending_permit',
             label: 'Antrean Izin',
             value: pendingPermitTenants,
             hint: `${summary.pending_permits ?? 0} dokumen izin pending`,
-            dot: pendingPermitTenants > 0 ? 'bg-amber-500' : 'bg-slate-300',
+            active: filters.status === 'has_pending_permit',
+            onClick: () => updateFilter('status', filters.status === 'has_pending_permit' ? '' : 'has_pending_permit'),
+        },
+        {
+            key: 'expiring_30',
+            label: 'Masa Sewa ≤ 30h',
+            value: expiringSoonTenants,
+            hint: expiringSoonTenants > 0 ? 'Masa sewa aktif berakhir ≤ 30 hari lagi' : 'Tidak ada masa sewa berakhir ≤ 30 hari',
+            alert: expiringSoonTenants > 0,
+            active: String(filters.expiring_in_days ?? '') === '30',
+            onClick: () => updateFilter(
+                'expiring_in_days',
+                String(filters.expiring_in_days ?? '') === '30' ? '' : '30',
+                { status: undefined }
+            ),
         },
     ];
 
@@ -183,6 +208,21 @@ export default function Index({
                     eyebrow="Operasional Tenant"
                     title="Profil Tenant"
                     description={`${summary.total ?? tenants.total ?? 0} profil tenant terdaftar`}
+                    actions={canExportTenancies && (
+                        <a
+                            href={buildExportUrl('/tenancies/export', {
+                                search: filters.search,
+                                expiring_in_days: filters.expiring_in_days,
+                                tenant_category_id: filters.tenant_category_id,
+                                product_category_id: filters.product_category_id,
+                                source: filters.source,
+                            })}
+                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-400 hover:text-slate-900 transition-colors focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                        >
+                            <IconDownload className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                            <span>Export Rekap Sewa</span>
+                        </a>
+                    )}
                 />
 
                 {/* Unified Workbench Sheet: Health Tabs + Filter + Table */}
@@ -194,13 +234,13 @@ export default function Index({
                         className="flex flex-wrap items-center gap-x-1 border-b border-[#ECECEF] bg-white px-3"
                     >
                         {stats.map((stat) => {
-                            const isActive = (filters.status ?? '') === stat.key;
+                            const isActive = stat.active;
 
                             return (
                                 <button
                                     key={stat.key || 'total'}
                                     type="button"
-                                    onClick={() => updateFilter('status', filters.status === stat.key ? '' : stat.key)}
+                                    onClick={stat.onClick}
                                     aria-pressed={isActive}
                                     title={stat.hint}
                                     className={`relative -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[13px] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D] ${
@@ -286,6 +326,19 @@ export default function Index({
                                     <option value="inactive">Nonaktif</option>
                                     <option value="has_open_capa">Ada CAPA Terbuka</option>
                                     <option value="has_pending_permit">Ada Antrean Izin</option>
+                                </SelectInput>
+
+                                <SelectInput
+                                    value={filters.expiring_in_days ?? ''}
+                                    onChange={(e) => updateFilter('expiring_in_days', e.target.value)}
+                                    className="min-h-[42px] lg:w-44"
+                                    aria-label="Filter masa sewa akan berakhir"
+                                >
+                                    <option value="">Semua Masa Sewa</option>
+                                    <option value="30">Berakhir ≤ 30 hari</option>
+                                    <option value="60">Berakhir ≤ 60 hari</option>
+                                    <option value="90">Berakhir ≤ 90 hari</option>
+                                    <option value="180">Berakhir ≤ 180 hari</option>
                                 </SelectInput>
 
                                 {hasFilter && <FilterReset onClick={resetFilters} />}

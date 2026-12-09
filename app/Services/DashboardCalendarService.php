@@ -205,7 +205,7 @@ class DashboardCalendarService
                         'status' => $t->status,
                         'urgent' => false,
                         'is_cancelled' => $t->status === 'terminated',
-                        'url' => '/tenancies',
+                        'url' => $t->tenant_id ? "/tenant-profiles/{$t->tenant_id}/detail" : '/tenant-profiles',
                     ]);
                 }
 
@@ -226,7 +226,7 @@ class DashboardCalendarService
                         'status' => $t->status,
                         'urgent' => $inWarnWindow,
                         'is_cancelled' => $t->status === 'terminated',
-                        'url' => '/tenancies',
+                        'url' => $t->tenant_id ? "/tenant-profiles/{$t->tenant_id}/detail" : '/tenant-profiles',
                     ]);
                 }
             }

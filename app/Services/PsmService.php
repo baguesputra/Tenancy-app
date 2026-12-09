@@ -5,8 +5,10 @@ namespace App\Services;
 use App\Models\Loo;
 use App\Models\PsmAddendum;
 use App\Models\PsmContract;
+use App\Models\Tenancy;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -125,6 +127,8 @@ class PsmService
                 $psm->forceFill($fileUpdates)->save();
             }
 
+            $this->syncTenanciesFromPsm($psm);
+
             if ($psm->loo_id && ($loo = $psm->loo)) {
                 $this->state->log($loo, $actor, 'psm_created', [], [
                     'psm_id' => $psm->id,
@@ -188,6 +192,7 @@ class PsmService
                 }
 
                 $psm->forceFill($attributes)->save();
+                $this->syncTenanciesFromPsm($psm);
 
                 if ($psm->loo_id && ($loo = $psm->loo)) {
                     $this->state->log($loo, $actor, 'psm_updated', [
@@ -259,6 +264,7 @@ class PsmService
             }
 
             $psm->forceFill($attributes)->save();
+            $this->syncTenanciesFromPsm($psm);
 
             if ($psm->loo_id && ($loo = $psm->loo)) {
                 $action = ($newStatus === 'signed' && $oldStatus !== 'signed') ? 'psm_signed' : 'psm_updated';
@@ -930,5 +936,168 @@ class PsmService
         $out['legal_docs'] = $legalDocs;
 
         return $out;
+    }
+
+    /**
+     * Sinkronkan nomor kontrak, tanggal berlaku, atau pengakhiran hunian pada `tenancies`
+     * ketika PSM induk mencapai status `signed`, `expired`, atau `terminated`.
+     */
+    private function syncTenanciesFromPsm(PsmContract $psm): void
+    {
+        $psm->loadMissing('loo');
+
+        if (! $psm->tenant_id && $psm->loo?->tenant_id) {
+            $psm->forceFill(['tenant_id' => $psm->loo->tenant_id])->saveQuietly();
+        }
+
+        if (! in_array($psm->status, ['signed', 'expired', 'terminated'], true)) {
+            return;
+        }
+
+        $targets = $this->resolveTargetTenancies($psm);
+        if ($targets->isEmpty()) {
+            return;
+        }
+
+        $today = now()->timezone('Asia/Makassar')->toDateString();
+
+        if ($psm->status === 'signed') {
+            foreach ($targets as $tenancy) {
+                if (! in_array($tenancy->status, ['active', 'draft'], true)) {
+                    continue;
+                }
+
+                $patch = [];
+                if (trim((string) $psm->psm_number) !== '') {
+                    $patch['contract_number'] = $psm->psm_number;
+                }
+                if ($psm->signed_date) {
+                    $patch['signed_date'] = $psm->signed_date->toDateString();
+                }
+                if ($psm->effective_start_date) {
+                    $patch['start_date'] = $psm->effective_start_date->toDateString();
+                }
+                if ($psm->effective_end_date) {
+                    $patch['end_date'] = $psm->effective_end_date->toDateString();
+                }
+
+                if ($patch !== []) {
+                    $tenancy->forceFill($patch)->save();
+                }
+            }
+
+            return;
+        }
+
+        if ($psm->status === 'expired') {
+            foreach ($targets as $tenancy) {
+                if ($tenancy->status !== 'active') {
+                    continue;
+                }
+
+                $patch = ['status' => 'ended'];
+                if (! $tenancy->end_date) {
+                    $patch['end_date'] = $psm->effective_end_date?->toDateString() ?? $today;
+                }
+
+                $tenancy->forceFill($patch)->save();
+            }
+
+            return;
+        }
+
+        // status === 'terminated'
+        foreach ($targets as $tenancy) {
+            if (! in_array($tenancy->status, ['active', 'draft'], true)) {
+                continue;
+            }
+
+            $patch = ['status' => 'terminated'];
+            if (! $tenancy->end_date || $tenancy->end_date->toDateString() > $today) {
+                $patch['end_date'] = $today;
+            }
+
+            $tenancy->forceFill($patch)->save();
+        }
+    }
+
+    /**
+     * Tentukan record `tenancies` yang terkait langsung dengan PSM induk ini
+     * tanpa menyentuh hunian unit lain pada tenant multi-unit.
+     *
+     * @return Collection<int, Tenancy>
+     */
+    private function resolveTargetTenancies(PsmContract $psm): Collection
+    {
+        $psm->loadMissing('loo');
+        $tenantId = $psm->tenant_id ?? $psm->loo?->tenant_id;
+        if (! $tenantId) {
+            return collect();
+        }
+
+        $numbers = array_values(array_unique(array_filter([
+            trim((string) $psm->psm_number),
+            trim((string) ($psm->loo?->loo_number ?? '')),
+        ])));
+        $looNumber = trim((string) ($psm->loo?->loo_number ?? ''));
+
+        if ($numbers !== [] || $looNumber !== '') {
+            $matched = Tenancy::query()
+                ->where('tenant_id', $tenantId)
+                ->where(function ($q) use ($numbers, $looNumber) {
+                    if ($numbers !== []) {
+                        $q->whereIn('contract_number', $numbers);
+                    }
+                    if ($looNumber !== '') {
+                        if ($numbers !== []) {
+                            $q->orWhere('sp_number', $looNumber);
+                        } else {
+                            $q->where('sp_number', $looNumber);
+                        }
+                    }
+                })
+                ->get();
+
+            if ($matched->isNotEmpty()) {
+                return $matched;
+            }
+        }
+
+        if ($psm->loo) {
+            $mgmtSection = $psm->loo->sections()
+                ->where('section_key', 'manajemen_tenant')
+                ->first();
+            $mgmt = is_array($mgmtSection?->data) ? $mgmtSection->data : [];
+            $unitIds = LooSectionService::decodeList($mgmt['unit_ids'] ?? ($mgmt['unit_id'] ?? []));
+            if ($psm->loo->unit_id) {
+                $unitIds[] = $psm->loo->unit_id;
+            }
+            $unitIds = array_values(array_unique(array_filter(array_map('intval', $unitIds))));
+
+            if ($unitIds !== []) {
+                $byUnit = Tenancy::query()
+                    ->where('tenant_id', $tenantId)
+                    ->whereIn('unit_id', $unitIds)
+                    ->where('status', 'active')
+                    ->get();
+
+                if ($byUnit->isNotEmpty()) {
+                    return $byUnit;
+                }
+            }
+        }
+
+        if (! $psm->loo_id) {
+            $candidates = Tenancy::query()
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'active')
+                ->get();
+
+            if ($candidates->count() === 1) {
+                return $candidates;
+            }
+        }
+
+        return collect();
     }
 }

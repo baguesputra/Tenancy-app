@@ -57,6 +57,16 @@ class TenantProfileController extends Controller
             ->whereHas('findings', fn ($fq) => $fq->where('status', '!=', 'verified'))
             ->count();
 
+        $expiringToday = now()->toDateString();
+        $expiringIn30Days = now()->addDays(30)->toDateString();
+        $tenantsExpiringSoon = (clone $baseQuery)
+            ->whereHas('activeTenancy', fn ($tq) => $tq
+                ->whereNotNull('end_date')
+                ->whereBetween('end_date', [$expiringToday, $expiringIn30Days]))
+            ->count();
+
+        $expiringDays = is_numeric($request->expiring_in_days) ? (int) $request->expiring_in_days : 0;
+
         $query = Tenant::select([
                 'id', 'branch_id', 'loo_id', 'last_legal_addendum_id',
                 'name', 'trade_name', 'business_category', 'operating_hours_start', 'operating_hours_end', 'description',
@@ -90,6 +100,13 @@ class TenantProfileController extends Controller
             ->when($request->status === 'inactive', fn ($q) => $q->where('tenants.is_active', false))
             ->when($request->status === 'has_open_capa', fn ($q) => $q->whereHas('findings', fn ($fq) => $fq->where('status', '!=', 'verified')))
             ->when($request->status === 'has_pending_permit', fn ($q) => $q->whereHas('permitRequests', fn ($pq) => $this->permitVisibility->applyView($pq->where('status', 'pending'), $request->user())))
+            ->when($expiringDays > 0 && $expiringDays <= 3650, function ($q) use ($expiringDays) {
+                $today = now()->toDateString();
+                $until = now()->addDays($expiringDays)->toDateString();
+                $q->whereHas('activeTenancy', fn ($tq) => $tq
+                    ->whereNotNull('end_date')
+                    ->whereBetween('end_date', [$today, $until]));
+            })
             ->withCount([
                 'tenancies',
                 'loos as completed_loos_count' => fn ($q) => $q->where('status', 'completed'),
@@ -110,7 +127,7 @@ class TenantProfileController extends Controller
 
         return Inertia::render('TenantProfiles/Index', [
             'tenants' => $query->paginate(15)->withQueryString(),
-            'filters' => $request->only(['search', 'tenant_category_id', 'product_category_id', 'source', 'status']),
+            'filters' => $request->only(['search', 'tenant_category_id', 'product_category_id', 'source', 'status', 'expiring_in_days']),
             'tenantCategories' => TenantCategory::orderBy('name')->get(['id', 'name']),
             'productCategories' => ProductCategory::orderBy('name')->get(['id', 'name']),
             'branches' => $canPickBranch ? Branch::orderBy('name')->get(['id', 'name']) : [],
@@ -125,6 +142,7 @@ class TenantProfileController extends Controller
                 'pending_permits' => $pendingPermitsCount,
                 'tenants_with_pending_permits' => $tenantsWithPendingPermits,
                 'tenants_with_open_capa' => $tenantsWithOpenCapa,
+                'tenants_expiring_soon' => $tenantsExpiringSoon,
             ],
         ]);
     }
@@ -451,6 +469,7 @@ class TenantProfileController extends Controller
             'contactsByType' => $contactsByType,
             'unitQr' => $unitQr,
             'canViewCommercial' => $canViewCommercial,
+            'canManageTenancies' => $user->can('tenancies.edit'),
             'looSource' => $looSource,
             'looSources' => $looSources,
             'psmContracts' => $psmContracts,

@@ -161,6 +161,16 @@ class TenantProfileTest extends TestCase
             'payment_term' => 'Bulanan',
         ]);
 
+        $manager = User::create([
+            'name' => 'Manager User',
+            'email' => 'manager@test.id',
+            'employee_number' => 'MGR-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $manager->assignRole('manager');
+
         $tenancyStaff = User::create([
             'name' => 'Tenancy User',
             'email' => 'tenancy@test.id',
@@ -181,31 +191,35 @@ class TenantProfileTest extends TestCase
         ]);
         $marketing->assignRole('marketing');
 
-        $this->actingAs($tenancyStaff)
+        $this->actingAs($manager)
             ->get("/tenant-profiles/{$tenant->id}/detail")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('TenantProfiles/Show')
                 ->where('canViewCommercial', true)
+                ->where('canManageTenancies', true)
                 ->where('tenant.nib', '1234567890123')
                 ->where('tenant.pic_name', 'Budi Santoso')
                 ->where('tenancies.0.contract_document_path', 'contracts/ktr-001.pdf')
                 ->where('tenancies.0.rent_value', fn ($v) => (float) $v === 25000000.0)
             );
 
-        $this->actingAs($marketing)
-            ->get("/tenant-profiles/{$tenant->id}/detail")
-            ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('TenantProfiles/Show')
-                ->where('canViewCommercial', false)
-                ->where('tenant.nib', '1234567890123')
-                ->where('tenancies.0.unit.unit_code', '1-101')
-                ->where('tenancies.0.rent_value', null)
-                ->where('tenancies.0.service_charge', null)
-                ->where('tenancies.0.deposit_value', null)
-                ->where('tenancies.0.contract_document_path', null)
-            );
+        foreach ([$tenancyStaff, $marketing] as $restrictedUser) {
+            $this->actingAs($restrictedUser)
+                ->get("/tenant-profiles/{$tenant->id}/detail")
+                ->assertOk()
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('TenantProfiles/Show')
+                    ->where('canViewCommercial', false)
+                    ->where('canManageTenancies', false)
+                    ->where('tenant.nib', '1234567890123')
+                    ->where('tenancies.0.unit.unit_code', '1-101')
+                    ->where('tenancies.0.rent_value', null)
+                    ->where('tenancies.0.service_charge', null)
+                    ->where('tenancies.0.deposit_value', null)
+                    ->where('tenancies.0.contract_document_path', null)
+                );
+        }
     }
 
     public function test_tenants_index_redirects_to_tenant_profiles_with_query(): void
@@ -616,5 +630,158 @@ class TenantProfileTest extends TestCase
                 ->where('canViewLegalDocs', false)
                 ->has('legalDocs', 0)
             );
+    }
+
+    public function test_tenancies_index_redirects_to_tenant_profiles_with_query(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Tenancies Redirect', 'code' => 'TRD']);
+        $staff = User::create([
+            'name' => 'Staff Tenancy',
+            'email' => 'tenancy-rdr@test.id',
+            'employee_number' => 'TRD-1',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $staff->assignRole('tenancy_staff');
+
+        $this->actingAs($staff)
+            ->get('/tenancies?search=Kopi&expiring_in_days=30')
+            ->assertRedirect('/tenant-profiles?search=Kopi&expiring_in_days=30');
+    }
+
+    public function test_index_mendukung_filter_expiring_in_days_dan_summary_segera_berakhir(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Expiring', 'code' => 'EXP']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'Fashion']);
+
+        $unitSoon = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => '01', 'unit_code' => 'EXP-1', 'size' => 50, 'is_active' => true,
+        ]);
+        $unitLater = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => '02', 'unit_code' => 'EXP-2', 'size' => 50, 'is_active' => true,
+        ]);
+
+        $tenantSoon = Tenant::create([
+            'name' => 'Tenant Segera Habis', 'branch_id' => $branch->id, 'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+        $tenantLater = Tenant::create([
+            'name' => 'Tenant Masih Lama', 'branch_id' => $branch->id, 'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+
+        Tenancy::create([
+            'unit_id' => $unitSoon->id,
+            'tenant_id' => $tenantSoon->id,
+            'status' => 'active',
+            'start_date' => now()->subMonths(11)->toDateString(),
+            'end_date' => now()->addDays(15)->toDateString(),
+        ]);
+        Tenancy::create([
+            'unit_id' => $unitLater->id,
+            'tenant_id' => $tenantLater->id,
+            'status' => 'active',
+            'start_date' => now()->subMonths(2)->toDateString(),
+            'end_date' => now()->addDays(180)->toDateString(),
+        ]);
+
+        $manager = User::create([
+            'name' => 'Manager Expiring',
+            'email' => 'mgr-exp@test.id',
+            'employee_number' => 'MGR-EXP',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $manager->assignRole('manager');
+
+        $this->actingAs($manager)
+            ->get('/tenant-profiles?expiring_in_days=30')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('TenantProfiles/Index')
+                ->where('summary.tenants_expiring_soon', 1)
+                ->has('tenants.data', 1)
+                ->where('tenants.data.0.id', $tenantSoon->id)
+            );
+    }
+
+    public function test_kontrol_siklus_hunian_mengunci_nominal_dan_menolak_tenancy_staff(): void
+    {
+        $this->seed(PermissionSeeder::class);
+
+        $branch = Branch::create(['name' => 'Cabang Lifecycle', 'code' => 'LCY']);
+        $tc = TenantCategory::create(['name' => 'Tenant']);
+        $pc = ProductCategory::create(['name' => 'F&B']);
+
+        $unit = Unit::create([
+            'branch_id' => $branch->id, 'floor' => 'GF', 'unit_number' => '10', 'unit_code' => 'LCY-10', 'size' => 80, 'is_active' => true,
+        ]);
+        $otherUnit = Unit::create([
+            'branch_id' => $branch->id, 'floor' => 'GF', 'unit_number' => '11', 'unit_code' => 'LCY-11', 'size' => 80, 'is_active' => true,
+        ]);
+
+        $tenant = Tenant::create([
+            'name' => 'Tenant Lifecycle', 'branch_id' => $branch->id, 'tenant_category_id' => $tc->id, 'product_category_id' => $pc->id, 'is_active' => true,
+        ]);
+
+        $tenancy = Tenancy::create([
+            'unit_id' => $unit->id,
+            'tenant_id' => $tenant->id,
+            'contract_number' => '001 / PSM / XII / 26',
+            'status' => 'active',
+            'start_date' => '2026-01-01',
+            'end_date' => '2028-12-31',
+            'rent_value' => 15000000,
+        ]);
+
+        $tenancyStaff = User::create([
+            'name' => 'Staff Ditolak',
+            'email' => 'stf-lcy@test.id',
+            'employee_number' => 'LCY-STF',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $tenancyStaff->assignRole('tenancy_staff');
+
+        $manager = User::create([
+            'name' => 'Manager Lifecycle',
+            'email' => 'mgr-lcy@test.id',
+            'employee_number' => 'LCY-MGR',
+            'branch_id' => $branch->id,
+            'password' => bcrypt('x'),
+            'is_active' => true,
+        ]);
+        $manager->assignRole('manager');
+
+        // 4B: tenancy_staff tidak boleh lihat export komersial ataupun mutasi masa sewa
+        $this->actingAs($tenancyStaff)->get('/tenancies/export')->assertForbidden();
+        $this->actingAs($tenancyStaff)->put("/tenancies/{$tenancy->id}", [
+            'status' => 'terminated',
+        ])->assertForbidden();
+
+        // Manager boleh mengakhiri hunian, namun field komersial/unit/kontrak tetap terkunci (SSOT)
+        $this->actingAs($manager)->put("/tenancies/{$tenancy->id}", [
+            'status' => 'terminated',
+            'end_date' => '2026-12-09',
+            'notes' => 'Tutup toko lebih awal',
+            'rent_value' => 99999999,
+            'unit_id' => $otherUnit->id,
+            'contract_number' => 'PALSU-999',
+        ])->assertRedirect();
+
+        $tenancy->refresh();
+        $this->assertSame('terminated', $tenancy->status);
+        $this->assertSame('2026-12-09', $tenancy->end_date?->toDateString());
+        $this->assertSame('Tutup toko lebih awal', $tenancy->notes);
+        $this->assertSame($unit->id, $tenancy->unit_id);
+        $this->assertSame('001 / PSM / XII / 26', $tenancy->contract_number);
+        $this->assertSame(15000000.0, (float) $tenancy->rent_value);
+        $this->assertFalse($unit->fresh()->isOccupied());
     }
 }

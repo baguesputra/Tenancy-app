@@ -253,7 +253,7 @@ class DashboardController extends Controller
                     'title' => 'Kontrak '.($t->tenant?->name ?? 'Tenant'),
                     'status' => $t->status,
                     'time' => $t->created_at,
-                    'url' => $t->tenant?->name ? '/tenancies?search='.urlencode($t->tenant->name) : '/tenancies',
+                    'url' => $t->tenant_id ? "/tenant-profiles/{$t->tenant_id}/detail" : '/tenant-profiles',
                 ]);
 
             $items = $items->concat($recentTenancies);

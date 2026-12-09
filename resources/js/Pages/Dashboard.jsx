@@ -36,7 +36,7 @@ const activityMeta = {
         label: 'Kontrak',
         icon: IconContract,
         iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
-        href: '/tenancies',
+        href: '/tenant-profiles',
     },
     loo: {
         label: 'LOO',
@@ -70,7 +70,7 @@ const ACTIVITY_TABS = [
     { key: 'permit', label: 'Izin', href: '/permit-requests', linkLabel: 'Buka register izin' },
     { key: 'loo', label: 'LOO', href: '/loos', linkLabel: 'Buka daftar LOO' },
     { key: 'inspection', label: 'Sidak', href: '/inspection-sessions', linkLabel: 'Buka sesi sidak' },
-    { key: 'tenancy', label: 'Kontrak', href: '/tenancies', linkLabel: 'Buka data kontrak' },
+    { key: 'tenancy', label: 'Masa Sewa', href: '/tenant-profiles', linkLabel: 'Buka profil tenant' },
 ];
 
 const QUEUE_TABS = [
@@ -479,9 +479,9 @@ export default function Dashboard({
                                         <strong className="font-mono tabular-nums text-slate-900">{vacant}</strong> unit kosong
                                     </span>
                                 </div>
-                                {expiringContracts > 0 && canTenancies && (
+                                {expiringContracts > 0 && (canTenants || canTenancies) && (
                                     <Link
-                                        href="/tenancies?expiring_in_days=30"
+                                        href="/tenant-profiles?expiring_in_days=30"
                                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#D64545] hover:underline"
                                     >
                                         <span className="h-1.5 w-1.5 rounded-full bg-[#D64545]" aria-hidden="true" />
@@ -655,7 +655,7 @@ export default function Dashboard({
                         </div>
 
                         {/* Peringatan Kontrak Segera Berakhir */}
-                        {expiringContracts > 0 && canTenancies && (
+                        {expiringContracts > 0 && (canTenants || canTenancies) && (
                             <div className="px-5 py-2.5 bg-rose-50/70 border-b border-rose-200/70 flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 min-w-0 text-xs text-rose-900">
                                     <IconAlert className="w-4 h-4 text-[#D64545] shrink-0" aria-hidden="true" />
@@ -664,10 +664,10 @@ export default function Dashboard({
                                     </span>
                                 </div>
                                 <Link
-                                    href="/tenancies?expiring_in_days=30"
+                                    href="/tenant-profiles?expiring_in_days=30"
                                     className="text-xs font-semibold text-rose-900 hover:underline shrink-0"
                                 >
-                                    Cek Kontrak →
+                                    Cek Masa Sewa →
                                 </Link>
                             </div>
                         )}
