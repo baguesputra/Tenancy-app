@@ -13,7 +13,7 @@ export default function Home() {
     const first = SETTINGS_ITEMS.find((item) => can(item.permission));
 
     useEffect(() => {
-        if (first) router.visit(first.href);
+        if (first) router.visit(first.href, { replace: true });
     }, [first]);
 
     return (

@@ -1,6 +1,6 @@
 /**
- * Sumber tunggal daftar modul Pengaturan: dipakai seksi Pengaturan di sidebar
- * dan halaman redirect `Settings/Home` agar label, urutan, dan izin seragam.
+ * Sumber tunggal daftar modul Pengaturan: dipakai mode Pengaturan di sidebar,
+ * Command Palette (`Ctrl+K`), dan redirect `Settings/Home`.
  */
 export const SETTINGS_ITEMS = [
     {
@@ -21,11 +21,11 @@ export const SETTINGS_ITEMS = [
     },
     {
         group: 'Operasional & Dokumen',
-        label: 'Sinkronisasi Gate',
-        href: '/settings/gate',
-        permission: 'settings.gate',
-        icon: 'refresh',
-        description: 'Tarik master & karyawan Gate jadi user',
+        label: 'Kategori',
+        href: '/categories',
+        permission: 'categories.view',
+        icon: 'tag',
+        description: 'Kategori tenant dan kategori produk',
     },
     {
         group: 'Operasional & Dokumen',
@@ -52,11 +52,23 @@ export const SETTINGS_ITEMS = [
         description: 'PDF/DOCX yang dipakai tombol unduh',
     },
     {
-        group: 'Operasional & Dokumen',
-        label: 'Kategori',
-        href: '/categories',
-        permission: 'categories.view',
-        icon: 'tag',
-        description: 'Kategori tenant dan kategori produk',
+        group: 'Integrasi & Sistem',
+        label: 'Sinkronisasi Gate',
+        href: '/settings/gate',
+        permission: 'settings.gate',
+        icon: 'refresh',
+        description: 'Tarik master & karyawan Gate jadi user',
     },
 ];
+
+/** Deteksi apakah URL saat ini termasuk modul Pengaturan (termasuk `/categories`). */
+export function isSettingsUrl(url) {
+    const pathname = (url || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+    if (pathname === '/settings' || pathname.startsWith('/settings/')) {
+        return true;
+    }
+
+    return SETTINGS_ITEMS.some(
+        (item) => pathname === item.href || pathname.startsWith(item.href + '/')
+    );
+}

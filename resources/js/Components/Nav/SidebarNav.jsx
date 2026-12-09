@@ -1,15 +1,49 @@
 import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import NavItem from './NavItem';
-import { NAV_SECTIONS, SETTINGS_SECTION, getItemBadge } from './navConfig';
 import {
+    NAV_SECTIONS,
+    SETTINGS_NAV_SECTIONS,
+    SETTINGS_SECTION,
+    getItemBadge,
+    isSettingsUrl,
+} from './navConfig';
+import {
+    IconArrowLeft,
     IconBuilding,
-    IconChevronDown,
     IconChevronLeft,
+    IconChevronRight,
+    IconSettings,
     IconX,
 } from '@/Components/Icons';
 
-/** Rail navigasi utama. Lebar, state ciut, dan shortcut global dikendalikan `AppLayout`. */
+const LAST_APP_URL_KEY = 'tenancy-last-app-url';
+
+function readInitialReturnUrl() {
+    if (typeof window === 'undefined') return '/dashboard';
+    try {
+        const stored = window.sessionStorage.getItem(LAST_APP_URL_KEY);
+        if (stored && stored.startsWith('/') && !isSettingsUrl(stored)) {
+            return stored;
+        }
+    } catch {
+        // Ignore sessionStorage restrictions.
+    }
+    return '/dashboard';
+}
+
+const filterSectionsByPermission = (sections, can) => sections
+    .map((section) => ({
+        ...section,
+        visibleItems: section.items.filter((item) => (
+            item.anyPermission
+                ? item.anyPermission.some((p) => can(p))
+                : !item.permission || can(item.permission)
+        )),
+    }))
+    .filter((section) => section.visibleItems.length > 0);
+
+/** Rail navigasi utama & mode Pengaturan (Contextual Sidebar Swap). Lebar & state ciut dikendalikan `AppLayout`. */
 export default function SidebarNav({
     currentUrl,
     collapsed = false,
@@ -21,41 +55,24 @@ export default function SidebarNav({
     onRequestClose,
     asideRef,
 }) {
-    const sections = NAV_SECTIONS
-        .map((section) => ({
-            ...section,
-            visibleItems: section.items.filter((item) => (
-                item.anyPermission
-                    ? item.anyPermission.some((p) => can(p))
-                    : !item.permission || can(item.permission)
-            )),
-        }))
-        .filter((section) => section.visibleItems.length > 0);
-
-    const settingsItems = SETTINGS_SECTION.items.filter((item) => can(item.permission));
-    if (settingsItems.length > 0) {
-        sections.push({ ...SETTINGS_SECTION, visibleItems: settingsItems });
-    }
-
-    const isOnSettingsPage = (currentUrl || '').split('?')[0].startsWith('/settings');
-    const [settingsOpen, setSettingsOpen] = useState(() => {
-        if (typeof window === 'undefined') return false;
-        return localStorage.getItem('sidebar-settings-open') === '1';
-    });
+    const inSettingsMode = isSettingsUrl(currentUrl);
+    const [returnUrl, setReturnUrl] = useState(readInitialReturnUrl);
 
     useEffect(() => {
-        if (isOnSettingsPage) {
-            setSettingsOpen(true);
+        if (inSettingsMode || !currentUrl || !currentUrl.startsWith('/')) return;
+        setReturnUrl(currentUrl);
+        try {
+            window.sessionStorage.setItem(LAST_APP_URL_KEY, currentUrl);
+        } catch {
+            // Ignore sessionStorage restrictions.
         }
-    }, [isOnSettingsPage]);
+    }, [currentUrl, inSettingsMode]);
 
-    const toggleSettings = () => {
-        setSettingsOpen((prev) => {
-            const next = !prev;
-            localStorage.setItem('sidebar-settings-open', next ? '1' : '0');
-            return next;
-        });
-    };
+    const mainSections = filterSectionsByPermission(NAV_SECTIONS, can);
+    const visibleSettingsItems = SETTINGS_SECTION.items.filter((item) => can(item.permission));
+    const firstSettingsHref = visibleSettingsItems[0]?.href ?? '/settings';
+    const settingsSections = filterSectionsByPermission(SETTINGS_NAV_SECTIONS, can);
+    const activeSections = inSettingsMode ? settingsSections : mainSections;
 
     const navRef = useRef(null);
     const [scrollFade, setScrollFade] = useState({ top: false, bottom: false });
@@ -90,7 +107,7 @@ export default function SidebarNav({
             el.removeEventListener('scroll', onScroll);
             observer?.disconnect();
         };
-    }, [syncScrollFade, collapsed, settingsOpen, sections.length]);
+    }, [syncScrollFade, collapsed, inSettingsMode, activeSections.length]);
 
     // Pastikan item aktif masuk ke tampilan setelah navigasi tanpa menggeser jika sudah terlihat.
     useEffect(() => {
@@ -122,14 +139,71 @@ export default function SidebarNav({
             ref={asideRef}
             role={mobileNavOpen ? 'dialog' : undefined}
             aria-modal={mobileNavOpen ? 'true' : undefined}
-            aria-label="Navigasi utama"
+            aria-label={inSettingsMode ? 'Navigasi pengaturan' : 'Navigasi utama'}
             className={`fixed inset-y-0 left-0 z-40 flex flex-col antialiased bg-gradient-to-b from-[#11284B] via-[#153059] to-[#193866] border-r border-[#0D203E] shadow-[4px_0_24px_-4px_rgba(17,40,75,0.26),1px_0_6px_-1px_rgba(17,40,75,0.14),inset_-1px_0_0_rgba(255,255,255,0.10)] transition-[width,transform] duration-200 motion-reduce:transition-none print:hidden
                 ${collapsed ? 'w-[72px]' : 'w-[244px]'}
                 ${mobileNavOpen ? 'translate-x-0 visible' : '-translate-x-full max-lg:invisible'} lg:translate-x-0`}
         >
-            {/* Header Brand — Floating Glass Identity Card (Konsep H1, tanpa garis border-b) */}
+            {/* Header Kontekstual: Kembali ke Aplikasi (Mode Pengaturan) atau Floating Glass Identity Card (Mode Utama) */}
             <div className={`shrink-0 ${collapsed ? 'px-2 pt-3 pb-2' : 'px-2.5 pt-3 pb-2'}`}>
-                {collapsed ? (
+                {inSettingsMode ? (
+                    collapsed ? (
+                        <Link
+                            href={returnUrl}
+                            aria-label="Kembali ke Aplikasi"
+                            onMouseEnter={(e) => showRailTip(e, 'Kembali ke Aplikasi')}
+                            onMouseLeave={hideRailTip}
+                            onFocus={(e) => showRailTip(e, 'Kembali ke Aplikasi')}
+                            onBlur={hideRailTip}
+                            className="flex h-10 w-10 mx-auto items-center justify-center rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white/85 hover:text-white ring-1 ring-inset ring-white/[0.14] hover:ring-white/[0.26] transition-[background-color,color,box-shadow] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <IconArrowLeft className="h-[18px] w-[18px]" strokeWidth={1.9} aria-hidden="true" />
+                        </Link>
+                    ) : (
+                        <div>
+                            <div className="flex items-center gap-1.5">
+                                <Link
+                                    href={returnUrl}
+                                    className="group flex-1 min-w-0 inline-flex items-center gap-2 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] ring-1 ring-inset ring-white/[0.13] hover:ring-white/[0.24] px-2.5 py-2 text-[12.5px] font-medium text-white/90 hover:text-white transition-[background-color,color,box-shadow] duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                >
+                                    <IconArrowLeft
+                                        className="h-4 w-4 shrink-0 text-white/70 group-hover:text-white group-hover:-translate-x-0.5 transition-transform duration-100"
+                                        strokeWidth={1.9}
+                                        aria-hidden="true"
+                                    />
+                                    <span className="truncate">Kembali ke Aplikasi</span>
+                                </Link>
+
+                                <button
+                                    type="button"
+                                    data-autofocus
+                                    onClick={onRequestClose}
+                                    aria-label="Tutup menu"
+                                    className="lg:hidden flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/85 hover:text-white hover:bg-white/15 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                >
+                                    <IconX className="h-5 w-5" />
+                                </button>
+                            </div>
+
+                            <div className="mt-2.5 px-1 pb-1 flex items-center gap-2.5 min-w-0">
+                                <span
+                                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.10] ring-1 ring-inset ring-white/[0.15] text-[#93C5FD]"
+                                    aria-hidden="true"
+                                >
+                                    <IconSettings className="h-[17px] w-[17px]" strokeWidth={1.9} />
+                                </span>
+                                <div className="min-w-0 flex-1 leading-tight">
+                                    <p className="text-[14px] font-semibold tracking-[-0.015em] text-white truncate">
+                                        Pengaturan
+                                    </p>
+                                    <p className="text-[11px] font-normal text-white/60 truncate mt-0.5">
+                                        {branchLabel}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    )
+                ) : collapsed ? (
                     <Link
                         href="/dashboard"
                         aria-label={`Dashboard — ${branchLabel}`}
@@ -207,25 +281,17 @@ export default function SidebarNav({
                     className="flex-1 min-h-0 px-2.5 pt-1.5 pb-4 thin-scrollbar overflow-y-auto"
                 >
                     <div className="space-y-3">
-                        {sections.map((section, index) => {
-                            const isCollapsible = Boolean(section.collapsible) && !collapsed && sections.length > 1;
-                            const isExpanded = !isCollapsible || settingsOpen;
-
-                            return (
-                                <NavSection
-                                    key={section.key}
-                                    section={section}
-                                    currentUrl={currentUrl}
-                                    collapsed={collapsed}
-                                    navBadges={navBadges}
-                                    scrollTick={scrollTick}
-                                    showDivider={index > 0}
-                                    isCollapsible={isCollapsible}
-                                    isExpanded={isExpanded}
-                                    onToggleExpand={isCollapsible ? toggleSettings : undefined}
-                                />
-                            );
-                        })}
+                        {activeSections.map((section, index) => (
+                            <NavSection
+                                key={section.key}
+                                section={section}
+                                currentUrl={currentUrl}
+                                collapsed={collapsed}
+                                navBadges={navBadges}
+                                scrollTick={scrollTick}
+                                showDivider={inSettingsMode || index > 0}
+                            />
+                        ))}
                     </div>
                 </nav>
 
@@ -234,6 +300,42 @@ export default function SidebarNav({
                     className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-[#183663] to-transparent transition-opacity duration-150 ${scrollFade.bottom ? 'opacity-100' : 'opacity-0'}`}
                 />
             </div>
+
+            {/* Pintu Pengaturan disematkan di dasar sidebar mode utama (1 klik langsung ke modul pertama) */}
+            {!inSettingsMode && visibleSettingsItems.length > 0 && (
+                <div className={`shrink-0 border-t border-white/[0.08] ${collapsed ? 'px-2 py-2.5' : 'px-2.5 py-2.5'}`}>
+                    {collapsed ? (
+                        <Link
+                            href={firstSettingsHref}
+                            aria-label="Pengaturan"
+                            onMouseEnter={(e) => showRailTip(e, 'Pengaturan')}
+                            onMouseLeave={hideRailTip}
+                            onFocus={(e) => showRailTip(e, 'Pengaturan')}
+                            onBlur={hideRailTip}
+                            className="group relative flex h-10 w-10 mx-auto items-center justify-center rounded-lg text-white/70 ring-1 ring-inset ring-transparent hover:bg-white/[0.06] hover:ring-white/[0.12] hover:text-white transition-[background-color,color,box-shadow] duration-100 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100"
+                            />
+                            <IconSettings className="h-[19px] w-[19px]" strokeWidth={1.8} aria-hidden="true" />
+                        </Link>
+                    ) : (
+                        <Link
+                            href={firstSettingsHref}
+                            className="group relative flex items-center gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13px] tracking-[-0.01em] text-white/75 font-medium ring-1 ring-inset ring-transparent hover:bg-white/[0.06] hover:ring-white/[0.10] hover:text-white transition-[background-color,color,box-shadow] duration-100 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        >
+                            <span
+                                aria-hidden="true"
+                                className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100"
+                            />
+                            <IconSettings className="h-[18px] w-[18px] shrink-0 text-white/55 group-hover:text-white transition-colors" strokeWidth={1.8} aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate">Pengaturan</span>
+                            <IconChevronRight className="h-3.5 w-3.5 shrink-0 text-white/35 group-hover:text-white/80 group-hover:translate-x-0.5 transition-all duration-100" strokeWidth={2} aria-hidden="true" />
+                        </Link>
+                    )}
+                </div>
+            )}
 
             {/* Floating Edge Toggle (Konsep C1) — tepat di persimpangan header sidebar & topbar */}
             <button
@@ -271,7 +373,7 @@ export default function SidebarNav({
 }
 
 /**
- * Satu seksi navigasi: hairline pemisah, label mikro (atau header lipat untuk Pengaturan), dan daftar item.
+ * Satu seksi navigasi: hairline pemisah, label mikro, dan daftar item.
  */
 function NavSection({
     section,
@@ -280,9 +382,6 @@ function NavSection({
     navBadges,
     scrollTick,
     showDivider = false,
-    isCollapsible = false,
-    isExpanded = true,
-    onToggleExpand,
 }) {
     const labelId = `nav-section-${section.key}`;
     const dividerClass = showDivider ? 'pt-3 border-t border-white/[0.08]' : undefined;
@@ -291,28 +390,6 @@ function NavSection({
         <div role="group" aria-labelledby={labelId} className={dividerClass}>
             {collapsed ? (
                 <p id={labelId} className="sr-only">{section.label}</p>
-            ) : isCollapsible ? (
-                <button
-                    type="button"
-                    id={labelId}
-                    aria-expanded={isExpanded}
-                    onClick={onToggleExpand}
-                    className="group w-full flex items-center justify-between px-2.5 py-1 mb-1 rounded-md text-[11px] font-medium tracking-[0.01em] text-white/50 hover:text-white/95 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                    <span>{section.label}</span>
-                    <span className="flex items-center gap-1.5">
-                        {!isExpanded && (
-                            <span className="rounded-full bg-white/[0.10] group-hover:bg-white/[0.16] px-1.5 py-0.5 text-[10px] font-mono font-medium tabular-nums text-white/75 group-hover:text-white leading-none transition-colors duration-100">
-                                {section.visibleItems.length}
-                            </span>
-                        )}
-                        <IconChevronDown
-                            className={`h-3.5 w-3.5 text-white/40 group-hover:text-white/90 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
-                            strokeWidth={1.9}
-                            aria-hidden="true"
-                        />
-                    </span>
-                </button>
             ) : (
                 <p
                     id={labelId}
@@ -322,20 +399,18 @@ function NavSection({
                 </p>
             )}
 
-            {isExpanded && (
-                <div className="space-y-0.5">
-                    {section.visibleItems.map((item) => (
-                        <NavItem
-                            key={item.href}
-                            item={item}
-                            currentUrl={currentUrl}
-                            collapsed={collapsed}
-                            badge={getItemBadge(item, navBadges)}
-                            scrollTick={scrollTick}
-                        />
-                    ))}
-                </div>
-            )}
+            <div className="space-y-0.5">
+                {section.visibleItems.map((item) => (
+                    <NavItem
+                        key={item.href}
+                        item={item}
+                        currentUrl={currentUrl}
+                        collapsed={collapsed}
+                        badge={getItemBadge(item, navBadges)}
+                        scrollTick={scrollTick}
+                    />
+                ))}
+            </div>
         </div>
     );
 }

@@ -1,8 +1,8 @@
 import SettingsIcon from '@/Components/Settings/SettingsIcon';
-import { SETTINGS_ITEMS } from '@/Components/Settings/settingsItems';
+import { SETTINGS_ITEMS, isSettingsUrl } from '@/Components/Settings/settingsItems';
 import {
+    IconChartBar,
     IconClipboardCheck,
-    IconContract,
     IconDocument,
     IconDoor,
     IconExternalLink,
@@ -38,6 +38,13 @@ export const NAV_SECTIONS = [
                 icon: <IconUserCircle className="h-4 w-4" />,
                 keywords: ['direktori', 'profile', 'toko', 'penyewa', 'master tenant', 'perusahaan', 'edit tenant'],
             },
+            {
+                label: 'Laporan',
+                href: '/reports',
+                anyPermission: ['units.view', 'tenancies.view', 'loos.view', 'psm.view', 'sidak.view', 'permits.view'],
+                icon: <IconChartBar className="h-4 w-4" />,
+                keywords: ['laporan', 'report', 'analitik', 'eksekutif', 'okupansi', 'nla', 'rent roll', 'jatuh tempo', 'bottleneck', 'sidak', 'capa', 'sla', 'pdf', 'excel'],
+            },
         ],
     },
     {
@@ -69,13 +76,6 @@ export const NAV_SECTIONS = [
                 icon: <IconFolderDoc className="h-4 w-4" />,
                 badgeKey: 'psm',
                 keywords: ['psm', 'perjanjian sewa menyewa', 'adendum', 'addendum', 'kontrak', 'legal'],
-            },
-            {
-                label: 'Kontrak Sewa',
-                href: '/tenancies',
-                permission: 'tenancies.view',
-                icon: <IconContract className="h-4 w-4" />,
-                keywords: ['tenancy', 'kontrak', 'sewa', 'masa sewa', 'psm'],
             },
         ],
     },
@@ -112,18 +112,37 @@ export const NAV_SECTIONS = [
     },
 ];
 
+const toSettingsNavItem = (item) => ({
+    label: item.label,
+    href: item.href,
+    permission: item.permission,
+    icon: <SettingsIcon name={item.icon} />,
+    keywords: [item.description, item.group, 'pengaturan', 'settings'],
+});
+
 export const SETTINGS_SECTION = {
     key: 'pengaturan',
     label: 'Pengaturan',
-    collapsible: true,
-    items: SETTINGS_ITEMS.map((item) => ({
-        label: item.label,
-        href: item.href,
-        permission: item.permission,
-        icon: <SettingsIcon name={item.icon} />,
-        keywords: [item.description, item.group, 'pengaturan', 'settings'],
-    })),
+    items: SETTINGS_ITEMS.map(toSettingsNavItem),
 };
+
+export const SETTINGS_NAV_SECTIONS = (() => {
+    const groups = new Map();
+    for (const item of SETTINGS_ITEMS) {
+        if (!groups.has(item.group)) {
+            groups.set(item.group, []);
+        }
+        groups.get(item.group).push(toSettingsNavItem(item));
+    }
+
+    return Array.from(groups.entries()).map(([groupName, items]) => ({
+        key: `settings-${groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
+        label: groupName,
+        items,
+    }));
+})();
+
+export { isSettingsUrl };
 
 export const QUICK_ACTIONS = [
     {
