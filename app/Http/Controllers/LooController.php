@@ -321,6 +321,8 @@ class LooController extends Controller
                     'statuses' => config('psm.statuses'),
                     'addendum_statuses' => config('psm.addendum_statuses'),
                     'change_types' => config('psm.change_types'),
+                    'termination_reasons' => config('psm.termination_reasons'),
+                    'transfer_types' => config('psm.transfer_types'),
                 ]
                 : null,
         ]);

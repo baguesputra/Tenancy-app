@@ -35,13 +35,39 @@ export const ADDENDUM_STATUS_COLORS = {
 };
 
 export const CHANGE_TYPE_LABELS = {
+    perpanjangan_sewa: 'Perpanjangan Sewa',
+    perubahan_badan_hukum: 'Perubahan PT / Pemilik',
+    pemberhentian_tenant: 'Pemberhentian Tenant',
+    perubahan_pasal_lainnya: 'Lainnya',
+};
+
+export const LEGACY_CHANGE_TYPE_LABELS = {
     penyesuaian_luas: 'Penyesuaian Luas',
     perubahan_harga: 'Perubahan Harga / Biaya',
-    perpanjangan_sewa: 'Perpanjangan Masa Sewa',
     perubahan_unit: 'Perubahan / Tambah / Kurang Unit',
-    perubahan_badan_hukum: 'Perubahan Badan Hukum / Brand',
     relaksasi_pembayaran: 'Relaksasi / Perubahan Termin',
-    perubahan_pasal_lainnya: 'Perubahan Pasal Lainnya',
+};
+
+export const CHANGE_TYPE_BADGE_CLASSES = {
+    perpanjangan_sewa: 'border-[#1B365D]/20 bg-[#1B365D]/5 text-[#1B365D]',
+    perubahan_badan_hukum: 'border-amber-200 bg-amber-50 text-amber-800',
+    pemberhentian_tenant: 'border-rose-200 bg-rose-50 text-rose-800',
+    perubahan_pasal_lainnya: 'border-[#E4E4E7] bg-white text-slate-700',
+};
+
+export const TERMINATION_REASON_LABELS = {
+    kesepakatan_bersama: 'Kesepakatan Bersama',
+    permintaan_tenant: 'Permintaan Tenant',
+    wanprestasi: 'Wanprestasi / Pelanggaran Kontrak',
+    habis_masa_sewa: 'Habis Masa Sewa / Tidak Diperpanjang',
+    lainnya: 'Lainnya',
+};
+
+export const TRANSFER_TYPE_LABELS = {
+    perubahan_pt: 'Perubahan Badan Hukum (PT/CV)',
+    perubahan_pemilik: 'Perubahan Pemilik / Penandatangan',
+    perubahan_pt_dan_pemilik: 'Perubahan PT & Pemilik',
+    rebranding: 'Perubahan Brand / Nama Dagang',
 };
 
 export function toRoman(number) {

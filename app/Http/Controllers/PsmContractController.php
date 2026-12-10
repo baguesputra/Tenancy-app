@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\BranchScopeService;
 use App\Services\PsmDocumentService;
 use App\Services\PsmService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -60,6 +61,7 @@ class PsmContractController extends Controller
                 'branch:id,name,code',
                 'loo:id,loo_number,prospective_tenant_name,status',
                 'tenant:id,name,legal_entity_name',
+                'latestAddendum',
             ])
             ->withCount([
                 'addendums',
@@ -138,12 +140,7 @@ class PsmContractController extends Controller
             'branches' => Branch::orderBy('name')->get(['id', 'name', 'code']),
             'eligibleLoos' => $eligibleLoos,
             'tenants' => $tenants,
-            'meta' => [
-                'statuses' => config('psm.statuses'),
-                'addendum_statuses' => config('psm.addendum_statuses'),
-                'change_types' => config('psm.change_types'),
-                'branch_defaults' => config('psm.branch_defaults'),
-            ],
+            'meta' => $this->psmMeta(true),
             'permissions' => $this->permissionsPayload($user),
         ]);
     }
@@ -159,6 +156,10 @@ class PsmContractController extends Controller
             'loo.unit',
             'loo.sections',
             'tenant',
+            'creator:id,name',
+            'signedRecorder:id,name',
+            'addendums.creator:id,name',
+            'addendums.signedRecorder:id,name',
         ]);
 
         $history = [];
@@ -180,16 +181,14 @@ class PsmContractController extends Controller
                     'created_at' => $h->created_at?->toISOString(),
                 ])
                 ->all();
+        } else {
+            $history = $this->buildStandaloneHistory($psmContract);
         }
 
         return Inertia::render('Psm/Show', [
             'contract' => $this->psmService->serializeForUser($psmContract, $user),
             'history' => $history,
-            'meta' => [
-                'statuses' => config('psm.statuses'),
-                'addendum_statuses' => config('psm.addendum_statuses'),
-                'change_types' => config('psm.change_types'),
-            ],
+            'meta' => $this->psmMeta(),
             'permissions' => $this->permissionsPayload($user),
         ]);
     }
@@ -346,7 +345,14 @@ class PsmContractController extends Controller
             'Adendum hanya dapat dibuat setelah PSM Induk berstatus Ditandatangani. Untuk perubahan sebelum TTD, perbarui Draft PSM.'
         );
 
-        $validated = $this->validateAddendum($request);
+        $openAddendum = $psmContract->openAddendum();
+        abort_if(
+            $openAddendum !== null,
+            422,
+            "Masih ada Adendum {$openAddendum?->roman_sequence} ({$openAddendum?->statusLabel()}) yang belum selesai. Tandatangani atau batalkan terlebih dahulu sebelum membuat Adendum baru."
+        );
+
+        $validated = $this->validateAddendum($request, $psmContract);
 
         $this->psmService->createAddendum(
             $psmContract,
@@ -369,7 +375,11 @@ class PsmContractController extends Controller
             abort(422, 'LOO terkait sudah dibatalkan sehingga Adendum tidak dapat diubah.');
         }
 
-        $validated = $this->validateAddendum($request);
+        if ($addendum->isSubstanceLocked()) {
+            $this->assertSignedAddendumSubstanceUnchanged($request, $addendum);
+        }
+
+        $validated = $this->validateAddendum($request, $psmContract, $addendum);
 
         $this->psmService->updateAddendum(
             $addendum,
@@ -591,18 +601,148 @@ class PsmContractController extends Controller
         return $validated;
     }
 
-    private function validateAddendum(Request $request): array
+    private function assertSignedAddendumSubstanceUnchanged(Request $request, PsmAddendum $addendum): void
+    {
+        $requestedStatus = $request->input('status', $addendum->status);
+        abort_if(
+            $requestedStatus !== 'signed',
+            422,
+            'Adendum yang sudah ditandatangani tidak dapat dikembalikan ke status pra-TTD atau dibatalkan.'
+        );
+
+        abort_if(
+            $request->hasFile('draft_file') || $request->boolean('remove_draft_file'),
+            422,
+            'File draft Adendum tidak dapat diubah setelah Adendum ditandatangani.'
+        );
+        abort_if(
+            $request->boolean('remove_signed_file'),
+            422,
+            'Scan TTD final Adendum tidak dapat dihapus setelah ditandatangani.'
+        );
+        abort_if(
+            $request->hasFile('signed_file') && ! empty($addendum->signed_file_path),
+            422,
+            'Scan TTD final Adendum sudah tersimpan dan terkunci.'
+        );
+
+        $uploadedLegalDocs = array_filter(
+            (array) $request->file('legal_doc_files', []),
+            fn ($f) => $f !== null
+        );
+        abort_if(
+            $uploadedLegalDocs !== [] || (array) $request->input('remove_legal_docs', []) !== [],
+            422,
+            'Berkas legalitas Adendum yang sudah ditandatangani terkunci dan tidak dapat diubah.'
+        );
+
+        $lockedFields = [
+            'addendum_number',
+            'change_type',
+            'title',
+            'summary',
+            'clause_details',
+            'effective_date',
+            'signed_date',
+        ];
+
+        foreach ($lockedFields as $field) {
+            if (! $request->exists($field)) {
+                continue;
+            }
+            $incoming = trim((string) ($request->input($field) ?? ''));
+            $current = $addendum->{$field};
+            $stored = trim((string) ($current instanceof CarbonInterface ? $current->toDateString() : ($current ?? '')));
+
+            abort_if(
+                $incoming !== $stored,
+                422,
+                'Substansi Adendum yang sudah ditandatangani terkunci. Buat Adendum berikutnya jika terdapat perubahan baru.'
+            );
+        }
+
+        if ($request->exists('change_payload')) {
+            $incomingPayload = $this->normalizeAssocForComparison((array) $request->input('change_payload', []));
+            $storedPayload = $this->normalizeAssocForComparison(is_array($addendum->change_payload) ? $addendum->change_payload : []);
+            abort_if(
+                $incomingPayload !== $storedPayload,
+                422,
+                'Rincian perubahan Adendum yang sudah ditandatangani terkunci.'
+            );
+        }
+
+        if ($request->exists('profile_changes')) {
+            $incomingProfile = $this->normalizeAssocForComparison(
+                (array) $request->input('profile_changes', []),
+                PsmAddendum::PROFILE_SCALAR_KEYS
+            );
+            $storedProfile = $this->normalizeAssocForComparison(
+                is_array($addendum->profile_changes) ? $addendum->profile_changes : [],
+                PsmAddendum::PROFILE_SCALAR_KEYS
+            );
+            abort_if(
+                $incomingProfile !== $storedProfile,
+                422,
+                'Perubahan data PT / Pemilik pada Adendum yang sudah ditandatangani terkunci.'
+            );
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $raw
+     * @param  array<int, string>|null  $onlyKeys
+     * @return array<string, string>
+     */
+    private function normalizeAssocForComparison(array $raw, ?array $onlyKeys = null): array
+    {
+        $out = [];
+        foreach ($raw as $key => $val) {
+            if (! is_string($key)) {
+                continue;
+            }
+            if ($onlyKeys !== null && ! in_array($key, $onlyKeys, true)) {
+                continue;
+            }
+            if (is_array($val) || is_object($val)) {
+                continue;
+            }
+            $trimmed = trim((string) ($val ?? ''));
+            if ($trimmed !== '') {
+                $out[$key] = $trimmed;
+            }
+        }
+        ksort($out);
+
+        return $out;
+    }
+
+    private function validateAddendum(Request $request, PsmContract $psmContract, ?PsmAddendum $existing = null): array
     {
         $statuses = array_keys(config('psm.addendum_statuses', []));
         $changeTypes = array_keys(config('psm.change_types', []));
+        if ($existing && $existing->change_type && ! in_array($existing->change_type, $changeTypes, true)) {
+            $changeTypes[] = $existing->change_type;
+        }
+        $transferTypes = array_keys(config('psm.transfer_types', []));
+        $terminationReasons = array_keys(config('psm.termination_reasons', []));
 
-        return $request->validate([
+        $isLocked = (bool) $existing?->isSubstanceLocked();
+        $requiredRule = $isLocked ? 'sometimes|required' : 'required';
+
+        $validated = $request->validate([
             'addendum_number' => 'nullable|string|max:120',
-            'change_type' => ['required', Rule::in($changeTypes)],
-            'title' => 'required|string|max:255',
-            'summary' => 'required|string|max:3000',
+            'change_type' => [$isLocked ? 'sometimes' : 'required', Rule::in($changeTypes)],
+            'title' => "{$requiredRule}|string|max:255",
+            'summary' => "{$requiredRule}|string|max:3000",
             'clause_details' => 'nullable|string|max:8000',
-            'status' => ['required', Rule::in($statuses)],
+            'change_payload' => 'nullable|array',
+            'change_payload.new_end_date' => 'nullable|date',
+            'change_payload.duration_label' => 'nullable|string|max:100',
+            'change_payload.rent_notes' => 'nullable|string|max:1000',
+            'change_payload.transfer_type' => ['nullable', Rule::in($transferTypes)],
+            'change_payload.termination_reason' => ['nullable', Rule::in($terminationReasons)],
+            'change_payload.handover_notes' => 'nullable|string|max:2000',
+            'status' => [$isLocked ? 'sometimes' : 'required', Rule::in($statuses)],
             'effective_date' => 'nullable|date',
             'signed_date' => 'nullable|date',
             'archive_location' => 'nullable|string|max:255',
@@ -619,6 +759,9 @@ class PsmContractController extends Controller
             'profile_changes.legal_pic_name' => 'nullable|string|max:120',
             'profile_changes.legal_pic_phone' => 'nullable|string|max:30',
             'profile_changes.legal_pic_email' => 'nullable|email|max:255',
+            'profile_changes.second_party_name' => 'nullable|string|max:255',
+            'profile_changes.second_party_position' => 'nullable|string|max:255',
+            'profile_changes.second_party_address' => 'nullable|string|max:500',
             'legal_doc_files' => 'nullable|array',
             'legal_doc_files.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'remove_legal_docs' => 'nullable|array',
@@ -630,6 +773,47 @@ class PsmContractController extends Controller
             'signed_file.mimes' => 'Scan TTD final Adendum harus berupa PDF.',
             'legal_doc_files.*.mimes' => 'Berkas legalitas harus berupa PDF, JPG, JPEG, atau PNG.',
         ]);
+
+        if (! $existing?->isSubstanceLocked()) {
+            $effectiveType = $validated['change_type'];
+            $effectiveStatus = $validated['status'];
+            $effectiveNewEndDate = array_key_exists('change_payload', $validated)
+                ? ($validated['change_payload']['new_end_date'] ?? null)
+                : ($existing?->change_type === $effectiveType ? ($existing->change_payload['new_end_date'] ?? null) : null);
+            $effectiveDate = array_key_exists('effective_date', $validated)
+                ? ($validated['effective_date'] ?? null)
+                : $existing?->effective_date?->toDateString();
+
+            if ($effectiveType === 'perpanjangan_sewa') {
+                if ($effectiveStatus === 'signed' && empty($effectiveNewEndDate)) {
+                    throw ValidationException::withMessages([
+                        'change_payload.new_end_date' => 'Tanggal berakhir baru wajib diisi sebelum Adendum Perpanjangan Sewa ditandatangani.',
+                    ]);
+                }
+                if (! empty($effectiveNewEndDate)) {
+                    $currentEnd = $psmContract->effective_end_date?->toDateString();
+                    $currentStart = $psmContract->effective_start_date?->toDateString();
+                    if ($currentEnd && $effectiveNewEndDate <= $currentEnd) {
+                        throw ValidationException::withMessages([
+                            'change_payload.new_end_date' => 'Tanggal berakhir baru harus lebih lambat dari tanggal berakhir kontrak saat ini.',
+                        ]);
+                    }
+                    if (! $currentEnd && $currentStart && $effectiveNewEndDate < $currentStart) {
+                        throw ValidationException::withMessages([
+                            'change_payload.new_end_date' => 'Tanggal berakhir baru tidak boleh lebih awal dari tanggal mulai kontrak.',
+                        ]);
+                    }
+                }
+            }
+
+            if ($effectiveType === 'pemberhentian_tenant' && $effectiveStatus === 'signed' && empty($effectiveDate)) {
+                throw ValidationException::withMessages([
+                    'effective_date' => 'Tanggal efektif pemberhentian wajib diisi sebelum Adendum ditandatangani.',
+                ]);
+            }
+        }
+
+        return $validated;
     }
 
     private function filteredContractQuery(Request $request): Builder
@@ -692,6 +876,13 @@ class PsmContractController extends Controller
             'effective_end_date' => $psm->effective_end_date?->toDateString(),
             'addendums_count' => (int) ($psm->addendums_count ?? 0),
             'signed_addendums_count' => (int) ($psm->signed_addendums_count ?? 0),
+            'latest_addendum' => $psm->latestAddendum ? [
+                'roman_sequence' => $psm->latestAddendum->roman_sequence,
+                'change_type' => $psm->latestAddendum->change_type,
+                'change_type_label' => $psm->latestAddendum->changeTypeLabel(),
+                'status' => $psm->latestAddendum->status,
+                'status_label' => $psm->latestAddendum->statusLabel(),
+            ] : null,
             'has_draft_file' => ! empty($psm->draft_file_path),
             'has_signed_file' => ! empty($psm->signed_file_path),
             'signed_preview_url' => $canDocs && $psm->signed_file_path ? "/psm-contracts/{$psm->id}/files/signed" : null,
@@ -779,6 +970,122 @@ class PsmContractController extends Controller
     private function assertCanViewDocuments(User $user): void
     {
         abort_unless($this->canViewDocuments($user), 403, 'Anda tidak berwenang membuka dokumen kontrak PSM.');
+    }
+
+    private function psmMeta(bool $includeBranchDefaults = false): array
+    {
+        $meta = [
+            'statuses' => config('psm.statuses'),
+            'addendum_statuses' => config('psm.addendum_statuses'),
+            'change_types' => config('psm.change_types'),
+            'termination_reasons' => config('psm.termination_reasons'),
+            'transfer_types' => config('psm.transfer_types'),
+        ];
+
+        if ($includeBranchDefaults) {
+            $meta['branch_defaults'] = config('psm.branch_defaults');
+        }
+
+        return $meta;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildStandaloneHistory(PsmContract $psm): array
+    {
+        $items = [];
+        $seq = 1;
+
+        $items[] = [
+            'id' => "psm-created-{$psm->id}",
+            'action' => 'psm_created',
+            'from_status' => null,
+            'to_status' => $psm->status,
+            'metadata' => ['psm_number' => $psm->psm_number],
+            'user_name' => $psm->creator?->name,
+            'created_at' => $psm->created_at?->toISOString(),
+            '_sort' => ($psm->created_at?->getTimestamp() ?? 0).'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT),
+        ];
+
+        if ($psm->signed_date) {
+            $signedAt = $psm->signed_uploaded_at ?? $psm->signed_date->copy()->startOfDay();
+            $items[] = [
+                'id' => "psm-signed-{$psm->id}",
+                'action' => 'psm_signed',
+                'from_status' => null,
+                'to_status' => 'signed',
+                'metadata' => ['psm_number' => $psm->psm_number],
+                'user_name' => $psm->signedRecorder?->name ?? $psm->creator?->name,
+                'created_at' => $signedAt->toISOString(),
+                '_sort' => $signedAt->getTimestamp().'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT),
+            ];
+        }
+
+        foreach ($psm->addendums as $addendum) {
+            $items[] = [
+                'id' => "add-created-{$addendum->id}",
+                'action' => 'psm_addendum_created',
+                'from_status' => null,
+                'to_status' => $addendum->status,
+                'metadata' => [
+                    'sequence_roman' => $addendum->roman_sequence,
+                    'addendum_number' => $addendum->addendum_number,
+                ],
+                'user_name' => $addendum->creator?->name,
+                'created_at' => $addendum->created_at?->toISOString(),
+                '_sort' => ($addendum->created_at?->getTimestamp() ?? 0).'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT),
+            ];
+
+            if ($addendum->status === 'signed') {
+                $addSignedAt = $addendum->applied_at ?? $addendum->signed_date?->copy()->startOfDay() ?? $addendum->updated_at;
+                $items[] = [
+                    'id' => "add-signed-{$addendum->id}",
+                    'action' => 'psm_addendum_signed',
+                    'from_status' => null,
+                    'to_status' => 'signed',
+                    'metadata' => [
+                        'sequence_roman' => $addendum->roman_sequence,
+                        'addendum_number' => $addendum->addendum_number,
+                    ],
+                    'user_name' => $addendum->signedRecorder?->name,
+                    'created_at' => $addSignedAt?->toISOString(),
+                    '_sort' => ($addSignedAt?->getTimestamp() ?? 0).'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT),
+                ];
+
+                if ($addendum->applied_at) {
+                    $appliedAction = match ($addendum->change_type) {
+                        'perpanjangan_sewa' => 'psm_addendum_extended',
+                        'perubahan_badan_hukum' => 'psm_addendum_profile_applied',
+                        'pemberhentian_tenant' => 'psm_addendum_terminated',
+                        default => null,
+                    };
+                    if ($appliedAction) {
+                        $items[] = [
+                            'id' => "add-applied-{$addendum->id}",
+                            'action' => $appliedAction,
+                            'from_status' => null,
+                            'to_status' => null,
+                            'metadata' => [
+                                'sequence_roman' => $addendum->roman_sequence,
+                                'addendum_number' => $addendum->addendum_number,
+                            ],
+                            'user_name' => $addendum->signedRecorder?->name,
+                            'created_at' => $addendum->applied_at->toISOString(),
+                            '_sort' => $addendum->applied_at->getTimestamp().'-'.str_pad((string) $seq++, 4, '0', STR_PAD_LEFT),
+                        ];
+                    }
+                }
+            }
+        }
+
+        usort($items, fn (array $a, array $b) => strcmp($b['_sort'], $a['_sort']));
+
+        return array_map(function (array $item) {
+            unset($item['_sort']);
+
+            return $item;
+        }, array_slice($items, 0, 30));
     }
 
     private function permissionsPayload(User $user): array

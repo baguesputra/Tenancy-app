@@ -14,7 +14,9 @@ const HISTORY_LABELS = {
     psm_addendum_created: 'Adendum ditambahkan',
     psm_addendum_updated: 'Adendum diperbarui',
     psm_addendum_signed: 'Adendum ditandatangani',
+    psm_addendum_extended: 'Masa sewa diperbarui dari Adendum',
     psm_addendum_profile_applied: 'Profil tenant diperbarui dari Adendum',
+    psm_addendum_terminated: 'PSM diakhiri melalui Adendum',
     psm_addendum_deleted: 'Adendum dihapus',
 };
 
@@ -165,8 +167,15 @@ export default function Show({
                                         <li key={h.id} className="flex items-start gap-2.5 text-xs">
                                             <div className="w-2 h-2 rounded-full bg-[#1B365D] mt-1 shrink-0" aria-hidden="true" />
                                             <div className="min-w-0 flex-1">
-                                                <p className="text-slate-900 font-medium">{HISTORY_LABELS[h.action] ?? h.action}</p>
-                                                {h.to_status && <p className="text-[11px] text-slate-500">{h.from_status} → {h.to_status}</p>}
+                                                <p className="text-slate-900 font-medium">
+                                                    {HISTORY_LABELS[h.action] ?? h.action}
+                                                    {h.metadata?.sequence_roman ? (
+                                                        <span className="ml-1.5 text-[11px] font-semibold text-[#1B365D]">
+                                                            (Adendum {h.metadata.sequence_roman})
+                                                        </span>
+                                                    ) : null}
+                                                </p>
+                                                {h.to_status && <p className="text-[11px] text-slate-500">{h.from_status ? `${h.from_status} → ` : ''}{h.to_status}</p>}
                                                 <p className="text-[11px] text-slate-500 mt-0.5">
                                                     {h.created_at ? formatDateTimeShortID(h.created_at) : '—'}
                                                     {h.user_name ? ` · ${h.user_name}` : ''}

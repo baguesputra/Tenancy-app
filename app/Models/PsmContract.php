@@ -77,6 +77,23 @@ class PsmContract extends Model
         return $this->hasMany(PsmAddendum::class)->orderBy('sequence_no');
     }
 
+    public function latestAddendum()
+    {
+        return $this->hasOne(PsmAddendum::class)->latestOfMany('sequence_no');
+    }
+
+    public function openAddendum(): ?PsmAddendum
+    {
+        if ($this->relationLoaded('addendums')) {
+            return $this->addendums->first(fn (PsmAddendum $a) => $a->isOpen());
+        }
+
+        return $this->addendums()
+            ->whereIn('status', PsmAddendum::OPEN_STATUSES)
+            ->orderBy('sequence_no')
+            ->first();
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

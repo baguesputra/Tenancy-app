@@ -64,6 +64,32 @@
             font-weight: bold;
             color: #0F1E36;
         }
+        table.diff-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6pt 0 10pt;
+            font-size: 9pt;
+        }
+        table.diff-table th,
+        table.diff-table td {
+            border: 0.6pt solid #CBD5E1;
+            padding: 5pt 7pt;
+            text-align: left;
+            vertical-align: top;
+        }
+        table.diff-table th {
+            background: #F1F5F9;
+            font-weight: bold;
+            color: #0F1E36;
+        }
+        ul.extra-notes {
+            margin: 4pt 0 10pt;
+            padding-left: 16pt;
+            font-size: 9.3pt;
+        }
+        ul.extra-notes li {
+            margin-bottom: 3pt;
+        }
         table.signatures {
             width: 100%;
             border-collapse: collapse;
@@ -85,38 +111,92 @@
 
     <div class="header">
         <h1>ADENDUM KE-{{ $addendum->roman_sequence }}</h1>
-        <div class="sub">PERJANJIAN SEWA MENYEWA RUANG USAHA</div>
+        <div class="sub">
+            {{ ! empty($addendumExtras['is_termination']) ? 'PENGAKHIRAN PERJANJIAN SEWA MENYEWA RUANG USAHA' : 'PERJANJIAN SEWA MENYEWA RUANG USAHA' }}
+        </div>
         <div class="doc-no">No. {{ $addendum->addendum_number ?: 'DRAFT-ADD-'.$addendum->roman_sequence }}</div>
     </div>
 
     <div class="meta-box">
         <strong>Merujuk PSM Induk:</strong> {{ $ctx['psm_number'] }} ·
-        <strong>Brand / Tenant:</strong> {{ $ctx['brand_name'] }} ({{ $ctx['second_party_entity'] }}) ·
+        <strong>Brand / Tenant:</strong> {{ $ctx['brand_name'] }} ({{ $addendumExtras['opening_second_party_entity'] ?? $ctx['second_party_entity'] }}) ·
         <strong>Unit:</strong> {{ $ctx['unit_codes'] }}<br>
         <strong>Kategori Perubahan:</strong> {{ $addendum->changeTypeLabel() }} ·
         <strong>Perihal:</strong> {{ $addendum->title }}
     </div>
 
     <p class="body-text">
-        Pada tempat {{ $ctx['signing_city'] }}, PARA PIHAK yaitu <strong>{{ $ctx['first_party_company'] }}</strong> (selaku <strong>PIHAK PERTAMA</strong>) dan <strong>{{ $ctx['second_party_entity'] }}</strong> / {{ $ctx['brand_name'] }} (selaku <strong>PIHAK KEDUA</strong>), berdasarkan Perjanjian Sewa Menyewa Ruang Usaha No. <strong>{{ $ctx['psm_number'] }}</strong>, sepakat mengadakan perubahan/penambahan ketentuan ("Adendum ke-{{ $addendum->roman_sequence }}") dengan rincian sebagai berikut:
+        Bertempat di {{ $ctx['signing_city'] }}, PARA PIHAK yaitu <strong>{{ $ctx['first_party_company'] }}</strong> (selaku <strong>PIHAK PERTAMA</strong>) dan <strong>{{ $addendumExtras['opening_second_party_entity'] ?? $ctx['second_party_entity'] }}</strong> / {{ $ctx['brand_name'] }} (diwakili oleh {{ $addendumExtras['opening_second_party_name'] ?? $ctx['second_party_name'] }}, selaku <strong>PIHAK KEDUA</strong>), berdasarkan Perjanjian Sewa Menyewa Ruang Usaha No. <strong>{{ $ctx['psm_number'] }}</strong>{{ $addendumExtras['prior_chain_text'] ?? '' }}, sepakat mengadakan perubahan/pengaturan ketentuan ("Adendum ke-{{ $addendum->roman_sequence }}") dengan rincian sebagai berikut:
     </p>
 
     <div class="pasal-title">PASAL 1 — RINGKASAN PERUBAHAN</div>
     <p class="body-text">{!! nl2br(e($addendum->summary)) !!}</p>
 
-    @php $nextPasal = 2; @endphp
-    @if(trim((string) ($addendum->clause_details ?? '')) !== '')
-        <div class="pasal-title">PASAL 2 — REDAKSI PERUBAHAN KLAUSUL</div>
-        <p class="body-text">{!! nl2br(e($addendum->clause_details)) !!}</p>
-        @php $nextPasal = 3; @endphp
+    @php
+        $nextPasal = 2;
+        $detailRows = $addendumExtras['detail_rows'] ?? [];
+        $extraNotes = $addendumExtras['extra_notes'] ?? [];
+    @endphp
+
+    @if(! empty($detailRows) || ! empty($extraNotes))
+        <div class="pasal-title">PASAL {{ $nextPasal }} — RINCIAN PERUBAHAN</div>
+        @if(! empty($detailRows))
+            <table class="diff-table">
+                <thead>
+                    <tr>
+                        <th style="width: 28%;">Ketentuan</th>
+                        <th style="width: 36%;">Semula</th>
+                        <th style="width: 36%;">Menjadi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($detailRows as $row)
+                        <tr>
+                            <td><strong>{{ $row['label'] }}</strong></td>
+                            <td>{{ $row['before'] }}</td>
+                            <td><strong>{{ $row['after'] }}</strong></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+        @if(! empty($extraNotes))
+            <ul class="extra-notes">
+                @foreach($extraNotes as $noteItem)
+                    <li><strong>{{ $noteItem['label'] }}:</strong> {{ $noteItem['value'] }}</li>
+                @endforeach
+            </ul>
+        @endif
+        @php $nextPasal++; @endphp
     @endif
 
-    <div class="pasal-title">PASAL {{ $nextPasal }} — KEBERLAKUAN KLAUSUL LAINNYA</div>
-    <p class="body-text">
-        Adendum ke-{{ $addendum->roman_sequence }} ini berlaku efektif sejak
-        <strong>{{ $addendum->effective_date ? $addendum->effective_date->translatedFormat('d F Y') : 'tanggal penandatanganan Adendum ini' }}</strong>
-        dan menjadi bagian yang tidak terpisahkan dari Perjanjian Sewa Menyewa No. {{ $ctx['psm_number'] }}. Seluruh ketentuan lain dalam Perjanjian Induk yang tidak diubah oleh Adendum ini dinyatakan tetap berlaku penuh dan mengikat PARA PIHAK.
-    </p>
+    @if(trim((string) ($addendum->clause_details ?? '')) !== '')
+        <div class="pasal-title">PASAL {{ $nextPasal }} — REDAKSI PERUBAHAN KLAUSUL</div>
+        <p class="body-text">{!! nl2br(e($addendum->clause_details)) !!}</p>
+        @php $nextPasal++; @endphp
+    @endif
+
+    @php
+        $effectiveText = $addendum->effective_date
+            ? $addendum->effective_date->translatedFormat('d F Y')
+            : 'tanggal penandatanganan Adendum ini';
+    @endphp
+
+    @if(! empty($addendumExtras['is_termination']))
+        <div class="pasal-title">PASAL {{ $nextPasal }} — PENGAKHIRAN PERJANJIAN</div>
+        <p class="body-text">
+            Perjanjian Sewa Menyewa No. {{ $ctx['psm_number'] }}{{ $addendumExtras['prior_chain_text'] ?? '' }} dinyatakan berakhir efektif sejak
+            <strong>{{ $effectiveText }}</strong>,
+            kecuali hak dan kewajiban yang masih harus diselesaikan oleh PARA PIHAK hingga tuntas (termasuk penyelesaian tunggakan, jaminan sewa/deposit, serta serah terima dan pengosongan unit).
+        </p>
+    @else
+        <div class="pasal-title">PASAL {{ $nextPasal }} — KEBERLAKUAN KLAUSUL LAINNYA</div>
+        <p class="body-text">
+            Adendum ke-{{ $addendum->roman_sequence }} ini berlaku efektif sejak
+            <strong>{{ $effectiveText }}</strong>
+            dan menjadi bagian yang tidak terpisahkan dari Perjanjian Sewa Menyewa No. {{ $ctx['psm_number'] }}{{ $addendumExtras['prior_chain_text'] ?? '' }}. Seluruh ketentuan lain dalam Perjanjian Induk yang tidak diubah oleh Adendum ini dinyatakan tetap berlaku penuh dan mengikat PARA PIHAK.
+        </p>
+    @endif
 
     <p class="body-text" style="margin-top: 12pt;">
         {{ $ctx['signing_city'] }}, {{ ($addendum->signed_date ?: $addendum->effective_date ?: now()->timezone('Asia/Makassar'))->translatedFormat('d F Y') }}

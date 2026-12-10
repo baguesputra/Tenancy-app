@@ -56,13 +56,32 @@ return [
     ],
 
     'change_types' => [
+        'perpanjangan_sewa' => 'Perpanjangan Sewa',
+        'perubahan_badan_hukum' => 'Perubahan PT / Pemilik',
+        'pemberhentian_tenant' => 'Pemberhentian Tenant',
+        'perubahan_pasal_lainnya' => 'Lainnya',
+    ],
+
+    'legacy_change_type_labels' => [
         'penyesuaian_luas' => 'Penyesuaian Luas',
         'perubahan_harga' => 'Perubahan Harga / Biaya',
-        'perpanjangan_sewa' => 'Perpanjangan Masa Sewa',
         'perubahan_unit' => 'Perubahan / Tambah / Kurang Unit',
-        'perubahan_badan_hukum' => 'Perubahan Badan Hukum / Brand',
         'relaksasi_pembayaran' => 'Relaksasi / Perubahan Termin',
-        'perubahan_pasal_lainnya' => 'Perubahan Pasal Lainnya',
+    ],
+
+    'termination_reasons' => [
+        'kesepakatan_bersama' => 'Kesepakatan Bersama',
+        'permintaan_tenant' => 'Permintaan Tenant',
+        'wanprestasi' => 'Wanprestasi / Pelanggaran Kontrak',
+        'habis_masa_sewa' => 'Habis Masa Sewa / Tidak Diperpanjang',
+        'lainnya' => 'Lainnya',
+    ],
+
+    'transfer_types' => [
+        'perubahan_pt' => 'Perubahan Badan Hukum (PT/CV)',
+        'perubahan_pemilik' => 'Perubahan Pemilik / Penandatangan',
+        'perubahan_pt_dan_pemilik' => 'Perubahan PT & Pemilik',
+        'rebranding' => 'Perubahan Brand / Nama Dagang',
     ],
 
     'branch_defaults' => [

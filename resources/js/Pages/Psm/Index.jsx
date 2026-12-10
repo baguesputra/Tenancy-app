@@ -131,7 +131,7 @@ export default function Index({
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <PageHeader
                     eyebrow="Leasing · Legal"
-                    title="PSM"
+                    title="Perjanjian Sewa Menyewa"
                     description={`${num(summary.total)} PSM induk · ${num(summary.total_addendums)} adendum tercatat`}
                     actions={(
                         <>
@@ -311,6 +311,11 @@ export default function Index({
                                 <td className="px-4 py-3 align-top text-xs">
                                     <span className="font-mono font-semibold text-slate-800">{row.addendums_count}</span>
                                     <span className="text-slate-500"> adendum</span>
+                                    {row.latest_addendum && (
+                                        <p className="text-[11px] text-slate-500 mt-0.5">
+                                            Terakhir: Ad. {row.latest_addendum.roman_sequence} · {row.latest_addendum.change_type_label}
+                                        </p>
+                                    )}
                                     <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                                         {row.signed_preview_url ? (
                                             <button

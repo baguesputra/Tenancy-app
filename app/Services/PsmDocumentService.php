@@ -369,11 +369,13 @@ class PsmDocumentService
     {
         $psm = $addendum->contract;
         $ctx = $this->buildDocumentContext($psm);
+        $extras = $this->buildAddendumDocExtras($psm, $addendum, $ctx);
 
         return Pdf::loadView('pdf.psm-addendum-draft', [
             'psm' => $psm,
             'addendum' => $addendum,
             'ctx' => $ctx,
+            'addendumExtras' => $extras,
         ])->setPaper('a4', 'portrait');
     }
 
@@ -382,6 +384,7 @@ class PsmDocumentService
         Settings::setOutputEscapingEnabled(true);
         $psm = $addendum->contract;
         $ctx = $this->buildDocumentContext($psm);
+        $extras = $this->buildAddendumDocExtras($psm, $addendum, $ctx);
 
         $phpWord = new PhpWord;
         $phpWord->setDefaultFontName('Tahoma');
@@ -404,8 +407,12 @@ class PsmDocumentService
             $section->addText('DRAFT ADENDUM — BELUM DITANDATANGANI FINAL', ['bold' => true, 'size' => 9, 'color' => 'B45309'], ['alignment' => Jc::RIGHT, 'spaceAfter' => 60]);
         }
 
+        $subtitle = $extras['is_termination']
+            ? 'PENGAKHIRAN PERJANJIAN SEWA MENYEWA RUANG USAHA'
+            : 'PERJANJIAN SEWA MENYEWA RUANG USAHA';
+
         $section->addText("ADENDUM KE-{$addendum->roman_sequence}", ['bold' => true, 'size' => 14], $center);
-        $section->addText('PERJANJIAN SEWA MENYEWA RUANG USAHA', ['bold' => true, 'size' => 12], $center);
+        $section->addText($subtitle, ['bold' => true, 'size' => 12], $center);
         $section->addText(
             'No. '.($addendum->addendum_number ?: "DRAFT-ADD-{$addendum->roman_sequence}"),
             ['bold' => true, 'size' => 10.5],
@@ -414,32 +421,71 @@ class PsmDocumentService
 
         $addRefDate = $addendum->signed_date ?: ($addendum->effective_date ?: now()->timezone('Asia/Makassar'));
         $section->addText(
-            "Pada hari {$this->formatFullDateId($addRefDate)}, bertempat di {$ctx['signing_city']}, PARA PIHAK yaitu {$ctx['first_party_company']} (selaku PIHAK PERTAMA) dan {$ctx['second_party_entity']} / {$ctx['brand_name']} (selaku PIHAK KEDUA), berdasarkan Perjanjian Sewa Menyewa Ruang Usaha No. {$ctx['psm_number']}, sepakat mengadakan perubahan/penambahan ketentuan (\"Adendum ke-{$addendum->roman_sequence}\") atas kategori {$addendum->changeTypeLabel()} — {$addendum->title}:",
+            "Pada hari {$this->formatFullDateId($addRefDate)}, bertempat di {$ctx['signing_city']}, PARA PIHAK yaitu {$ctx['first_party_company']} (selaku PIHAK PERTAMA) dan {$extras['opening_second_party_entity']} / {$ctx['brand_name']} (diwakili oleh {$extras['opening_second_party_name']}, selaku PIHAK KEDUA), berdasarkan Perjanjian Sewa Menyewa Ruang Usaha No. {$ctx['psm_number']}{$extras['prior_chain_text']}, sepakat mengadakan perubahan/pengaturan ketentuan (\"Adendum ke-{$addendum->roman_sequence}\") atas kategori {$addendum->changeTypeLabel()} — {$addendum->title}:",
             ['size' => 10.5],
             $body
         );
 
         $section->addText('PASAL 1 — RINGKASAN PERUBAHAN', $heading, $headingPara);
         $section->addText($addendum->summary, ['size' => 10.5], $body);
+        $nextPasal = 2;
+
+        if ($extras['detail_rows'] !== [] || $extras['extra_notes'] !== []) {
+            $section->addText("PASAL {$nextPasal} — RINCIAN PERUBAHAN", $heading, $headingPara);
+            if ($extras['detail_rows'] !== []) {
+                $diffTable = $section->addTable([
+                    'borderSize' => 4,
+                    'borderColor' => 'CBD5E1',
+                    'cellMargin' => 70,
+                ]);
+                $headerRow = $diffTable->addRow();
+                $headerRow->addCell(2600, ['bgColor' => 'F1F5F9'])->addText('Ketentuan', ['bold' => true, 'size' => 9.5]);
+                $headerRow->addCell(3200, ['bgColor' => 'F1F5F9'])->addText('Semula', ['bold' => true, 'size' => 9.5]);
+                $headerRow->addCell(3200, ['bgColor' => 'F1F5F9'])->addText('Menjadi', ['bold' => true, 'size' => 9.5]);
+
+                foreach ($extras['detail_rows'] as $row) {
+                    $tr = $diffTable->addRow();
+                    $tr->addCell(2600)->addText($row['label'], ['bold' => true, 'size' => 9.5]);
+                    $tr->addCell(3200)->addText($row['before'], ['size' => 9.5]);
+                    $tr->addCell(3200)->addText($row['after'], ['bold' => true, 'size' => 9.5]);
+                }
+            }
+
+            foreach ($extras['extra_notes'] as $noteItem) {
+                $section->addText(
+                    "• {$noteItem['label']}: {$noteItem['value']}",
+                    ['size' => 10],
+                    ['alignment' => Jc::LEFT, 'spaceBefore' => 60, 'spaceAfter' => 40]
+                );
+            }
+            $nextPasal++;
+        }
 
         if (trim((string) ($addendum->clause_details ?? '')) !== '') {
-            $section->addText('PASAL 2 — REDAKSI PERUBAHAN KLAUSUL', $heading, $headingPara);
+            $section->addText("PASAL {$nextPasal} — REDAKSI PERUBAHAN KLAUSUL", $heading, $headingPara);
             $section->addText(trim((string) $addendum->clause_details), ['size' => 10.5], $body);
-            $nextPasal = 3;
-        } else {
-            $nextPasal = 2;
+            $nextPasal++;
         }
 
         $effectiveText = $addendum->effective_date
             ? $this->formatDateId($addendum->effective_date)
             : 'tanggal penandatanganan Adendum ini';
 
-        $section->addText("PASAL {$nextPasal} — KEBERLAKUAN KLAUSUL LAINNYA", $heading, $headingPara);
-        $section->addText(
-            "Adendum ini berlaku efektif sejak {$effectiveText} dan merupakan satu kesatuan yang tidak terpisahkan dari Perjanjian Sewa Menyewa No. {$ctx['psm_number']}. Ketentuan-ketentuan lain dalam Perjanjian Induk yang tidak diubah oleh Adendum ini dinyatakan tetap berlaku penuh dan mengikat PARA PIHAK.",
-            ['size' => 10.5],
-            $body
-        );
+        if ($extras['is_termination']) {
+            $section->addText("PASAL {$nextPasal} — PENGAKHIRAN PERJANJIAN", $heading, $headingPara);
+            $section->addText(
+                "Perjanjian Sewa Menyewa No. {$ctx['psm_number']}{$extras['prior_chain_text']} dinyatakan berakhir efektif sejak {$effectiveText}, kecuali hak dan kewajiban yang masih harus diselesaikan oleh PARA PIHAK hingga tuntas (termasuk penyelesaian tunggakan, jaminan sewa/deposit, serta serah terima dan pengosongan unit).",
+                ['size' => 10.5],
+                $body
+            );
+        } else {
+            $section->addText("PASAL {$nextPasal} — KEBERLAKUAN KLAUSUL LAINNYA", $heading, $headingPara);
+            $section->addText(
+                "Adendum ini berlaku efektif sejak {$effectiveText} dan merupakan satu kesatuan yang tidak terpisahkan dari Perjanjian Sewa Menyewa No. {$ctx['psm_number']}{$extras['prior_chain_text']}. Ketentuan-ketentuan lain dalam Perjanjian Induk yang tidak diubah oleh Adendum ini dinyatakan tetap berlaku penuh dan mengikat PARA PIHAK.",
+                ['size' => 10.5],
+                $body
+            );
+        }
 
         $section->addText(
             "{$ctx['signing_city']}, {$this->formatDateId($addRefDate)}",
@@ -450,6 +496,89 @@ class PsmDocumentService
         $this->addSignatures($section, $ctx);
 
         return $this->writeTempDocx($phpWord, "psm-addendum-{$addendum->id}");
+    }
+
+    /**
+     * @param  array<string, mixed>  $ctx
+     * @return array<string, mixed>
+     */
+    private function buildAddendumDocExtras(PsmContract $psm, PsmAddendum $addendum, array $ctx): array
+    {
+        $priorSigned = $psm->addendums
+            ->where('status', 'signed')
+            ->filter(fn (PsmAddendum $a) => (int) $a->sequence_no < (int) $addendum->sequence_no)
+            ->sortBy('sequence_no')
+            ->values();
+
+        $priorChainText = '';
+        if ($priorSigned->isNotEmpty()) {
+            $refs = $priorSigned->map(function (PsmAddendum $a) {
+                $no = $a->addendum_number ? " No. {$a->addendum_number}" : '';
+
+                return "Adendum ke-{$a->roman_sequence}{$no}";
+            })->all();
+
+            $priorChainText = ', sebagaimana telah diubah sebelumnya melalui '.implode(', ', $refs);
+        }
+
+        $tenant = $psm->tenant ?? $psm->loo?->tenant;
+        $rawDiffs = $addendum->resolveDiffs($psm, $tenant);
+        $detailRows = array_map(function (array $row) {
+            $before = $row['is_date'] && $row['before'] ? $this->formatDateId($row['before']) : ($row['before'] ?: '—');
+            $after = $row['is_date'] && $row['after'] ? $this->formatDateId($row['after']) : ($row['after'] ?: '—');
+
+            return [
+                'label' => $row['label'],
+                'before' => $before,
+                'after' => $after,
+            ];
+        }, $rawDiffs);
+
+        $payload = is_array($addendum->change_payload) ? $addendum->change_payload : [];
+        $extraNotes = [];
+        if (! empty($payload['duration_label'])) {
+            $extraNotes[] = ['label' => 'Durasi Perpanjangan', 'value' => (string) $payload['duration_label']];
+        }
+        if (! empty($payload['rent_notes'])) {
+            $extraNotes[] = ['label' => 'Catatan Ketentuan Sewa', 'value' => (string) $payload['rent_notes']];
+        }
+        if ($transferLabel = $addendum->transferTypeLabel()) {
+            $extraNotes[] = ['label' => 'Jenis Pengalihan', 'value' => $transferLabel];
+        }
+        if ($reasonLabel = $addendum->terminationReasonLabel()) {
+            $extraNotes[] = ['label' => 'Alasan Pemberhentian', 'value' => $reasonLabel];
+        }
+        if (! empty($payload['handover_notes'])) {
+            $extraNotes[] = ['label' => 'Catatan Penyelesaian / Handover', 'value' => (string) $payload['handover_notes']];
+        }
+
+        $legalDocLabels = [];
+        foreach (($addendum->profile_changes['legal_docs'] ?? []) as $docKey => $meta) {
+            $def = PsmAddendum::LEGAL_DOC_DEFINITIONS[$docKey] ?? null;
+            if ($def && is_array($meta) && ! empty($meta['path'])) {
+                $legalDocLabels[] = $def['label'];
+            }
+        }
+        if ($legalDocLabels !== []) {
+            $extraNotes[] = ['label' => 'Berkas Legalitas Pengganti', 'value' => implode(', ', $legalDocLabels)];
+        }
+
+        $snap = is_array($addendum->before_snapshot) ? $addendum->before_snapshot : [];
+        $openingEntity = $ctx['second_party_entity'];
+        $openingName = $ctx['second_party_name'];
+        if ($addendum->change_type === 'perubahan_badan_hukum' && $addendum->isApplied()) {
+            $openingEntity = ($snap['second_party_entity'] ?? $snap['legal_entity_name'] ?? null) ?: $openingEntity;
+            $openingName = ($snap['second_party_name'] ?? null) ?: $openingName;
+        }
+
+        return [
+            'prior_chain_text' => $priorChainText,
+            'detail_rows' => $detailRows,
+            'extra_notes' => $extraNotes,
+            'is_termination' => $addendum->change_type === 'pemberhentian_tenant',
+            'opening_second_party_entity' => $openingEntity,
+            'opening_second_party_name' => $openingName,
+        ];
     }
 
     private function addPartyBlock($section, array $rows): void

@@ -7,6 +7,7 @@ use App\Models\PsmAddendum;
 use App\Models\PsmContract;
 use App\Models\Tenancy;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -329,6 +330,15 @@ class PsmService
                 422,
                 'Adendum hanya dapat dibuat setelah PSM Induk berstatus Ditandatangani. Untuk perubahan sebelum TTD, perbarui Draft PSM.'
             );
+            $openAddendum = $lockedPsm->addendums()
+                ->whereIn('status', PsmAddendum::OPEN_STATUSES)
+                ->orderBy('sequence_no')
+                ->first();
+            abort_if(
+                $openAddendum !== null,
+                422,
+                "Masih ada Adendum {$openAddendum?->roman_sequence} ({$openAddendum?->statusLabel()}) yang belum selesai. Tandatangani atau batalkan terlebih dahulu sebelum membuat Adendum baru."
+            );
             $sequenceNo = (int) ($lockedPsm->addendums()->max('sequence_no') ?? 0) + 1;
 
             $status = $data['status'] ?? 'draft';
@@ -368,6 +378,10 @@ class PsmService
             if ($signed) {
                 $fileUpdates = array_merge($fileUpdates, $this->storePrivateFile($signed, "{$baseDir}/signed", 'signed', $actor));
             }
+            $changePayload = $this->buildChangePayload($addendum, $data);
+            if ($changePayload !== null) {
+                $fileUpdates['change_payload'] = $changePayload;
+            }
             $profileChanges = $this->buildProfileChangesPayload($lockedPsm, $addendum, $data, $legalDocFiles, $removeLegalDocs, $actor, true);
             if ($profileChanges !== null) {
                 $fileUpdates['profile_changes'] = $profileChanges;
@@ -376,7 +390,7 @@ class PsmService
                 $addendum->forceFill($fileUpdates)->save();
             }
 
-            $this->applyAddendumToTenant($addendum, $lockedPsm, $actor);
+            $this->applySignedAddendumEffects($addendum, $lockedPsm, $actor);
 
             if ($lockedPsm->loo_id && ($loo = $lockedPsm->loo)) {
                 $this->state->log($loo, $actor, 'psm_addendum_created', [], [
@@ -412,9 +426,58 @@ class PsmService
         array $removeLegalDocs = [],
     ): PsmAddendum {
         return DB::transaction(function () use ($addendum, $data, $actor, $draft, $signed, $removeDraft, $removeSigned, $legalDocFiles, $removeLegalDocs) {
-            $psm = $addendum->contract;
+            $psm = PsmContract::whereKey($addendum->psm_contract_id)->lockForUpdate()->firstOrFail();
+            $addendum = PsmAddendum::whereKey($addendum->id)->lockForUpdate()->firstOrFail();
             $oldStatus = $addendum->status;
+            $baseDir = "psm/{$psm->id}/addendums/{$addendum->id}";
+
+            if ($addendum->isSubstanceLocked()) {
+                $adminAttributes = [
+                    'archive_location' => array_key_exists('archive_location', $data) ? $data['archive_location'] : $addendum->archive_location,
+                    'notes' => array_key_exists('notes', $data) ? $data['notes'] : $addendum->notes,
+                    'updated_by' => $actor->id,
+                ];
+
+                if ($signed && empty($addendum->signed_file_path)) {
+                    $adminAttributes = array_merge($adminAttributes, $this->storePrivateFile($signed, "{$baseDir}/signed", 'signed', $actor));
+                }
+
+                $addendum->forceFill($adminAttributes)->save();
+
+                if ($psm->loo_id && ($loo = $psm->loo)) {
+                    $this->state->log($loo, $actor, 'psm_addendum_updated', [
+                        'from_status' => $oldStatus,
+                        'to_status' => $oldStatus,
+                    ], [
+                        'psm_id' => $psm->id,
+                        'addendum_id' => $addendum->id,
+                        'sequence_roman' => $addendum->roman_sequence,
+                        'addendum_number' => $addendum->addendum_number,
+                    ]);
+                }
+
+                return $addendum->fresh();
+            }
+
             $newStatus = $data['status'] ?? $oldStatus;
+
+            if ($oldStatus === 'cancelled' && $newStatus !== 'cancelled') {
+                abort_unless(
+                    $psm->canAcceptAddendum(),
+                    422,
+                    'PSM Induk tidak lagi berstatus Ditandatangani sehingga Adendum yang dibatalkan tidak dapat diaktifkan kembali.'
+                );
+                $otherOpen = $psm->addendums()
+                    ->where('id', '!=', $addendum->id)
+                    ->whereIn('status', PsmAddendum::OPEN_STATUSES)
+                    ->orderBy('sequence_no')
+                    ->first();
+                abort_if(
+                    $otherOpen !== null,
+                    422,
+                    "Masih ada Adendum {$otherOpen?->roman_sequence} ({$otherOpen?->statusLabel()}) yang belum selesai."
+                );
+            }
 
             $addendumNumber = trim((string) ($data['addendum_number'] ?? $addendum->addendum_number ?? ''));
             if ($addendumNumber === '') {
@@ -446,7 +509,6 @@ class PsmService
                 $attributes['signed_recorded_by'] = null;
             }
 
-            $baseDir = "psm/{$psm->id}/addendums/{$addendum->id}";
             if ($draft) {
                 $this->deletePrivatePath($addendum->draft_file_path);
                 $attributes = array_merge($attributes, $this->storePrivateFile($draft, "{$baseDir}/draft", 'draft', $actor));
@@ -463,6 +525,7 @@ class PsmService
                 $attributes = array_merge($attributes, $this->emptyFileMeta('signed'));
             }
 
+            $attributes['change_payload'] = $this->buildChangePayload($addendum, $data);
             $attributes['profile_changes'] = $this->buildProfileChangesPayload(
                 $psm,
                 $addendum,
@@ -475,7 +538,7 @@ class PsmService
 
             $addendum->forceFill($attributes)->save();
 
-            $this->applyAddendumToTenant($addendum, $psm, $actor);
+            $this->applySignedAddendumEffects($addendum, $psm, $actor);
 
             if ($psm->loo_id && ($loo = $psm->loo)) {
                 $action = ($newStatus === 'signed' && $oldStatus !== 'signed') ? 'psm_addendum_signed' : 'psm_addendum_updated';
@@ -538,7 +601,8 @@ class PsmService
         $psm->loadMissing([
             'branch:id,name,code',
             'loo:id,loo_number,prospective_tenant_name,status,tenant_id',
-            'tenant:id,name,legal_entity_name',
+            'loo.tenant:id,name,trade_name,legal_entity_name,entity_type,akta_date,akta_perubahan_date,legal_pic_name,legal_pic_phone,legal_pic_email,company_address',
+            'tenant:id,name,trade_name,legal_entity_name,entity_type,akta_date,akta_perubahan_date,legal_pic_name,legal_pic_phone,legal_pic_email,company_address',
             'creator:id,name',
             'updater:id,name',
             'signedRecorder:id,name',
@@ -549,6 +613,12 @@ class PsmService
             'addendums.draftUploader:id,name',
             'addendums.signedUploader:id,name',
         ]);
+
+        $openAddendum = $psm->addendums->first(fn (PsmAddendum $a) => $a->isOpen());
+        $signedAddendums = $psm->addendums->where('status', 'signed')->sortBy('sequence_no')->values();
+        $latestSigned = $signedAddendums->last();
+        $terminatingAddendum = $signedAddendums->firstWhere('change_type', 'pemberhentian_tenant');
+        $baseline = $this->resolveContractBaseline($psm, $signedAddendums);
 
         return [
             'exists' => true,
@@ -578,7 +648,30 @@ class PsmService
             'status' => $psm->status,
             'status_label' => $psm->statusLabel(),
             'is_substance_locked' => $psm->isSubstanceLocked(),
-            'can_add_addendum' => $psm->canAcceptAddendum(),
+            'can_add_addendum' => $psm->canAcceptAddendum() && $openAddendum === null,
+            'open_addendum' => $openAddendum ? [
+                'id' => $openAddendum->id,
+                'sequence_no' => $openAddendum->sequence_no,
+                'roman_sequence' => $openAddendum->roman_sequence,
+                'title' => $openAddendum->title,
+                'status' => $openAddendum->status,
+                'status_label' => $openAddendum->statusLabel(),
+            ] : null,
+            'latest_signed_addendum' => $latestSigned ? [
+                'id' => $latestSigned->id,
+                'sequence_no' => $latestSigned->sequence_no,
+                'roman_sequence' => $latestSigned->roman_sequence,
+                'change_type' => $latestSigned->change_type,
+                'change_type_label' => $latestSigned->changeTypeLabel(),
+                'signed_date' => $latestSigned->signed_date?->toDateString(),
+            ] : null,
+            'terminating_addendum' => $terminatingAddendum ? [
+                'id' => $terminatingAddendum->id,
+                'roman_sequence' => $terminatingAddendum->roman_sequence,
+                'addendum_number' => $terminatingAddendum->addendum_number,
+                'effective_date' => $terminatingAddendum->effective_date?->toDateString(),
+            ] : null,
+            'baseline' => $baseline,
             'allowed_statuses' => $psm->allowedNextStatuses(),
             'drafted_at' => $psm->drafted_at?->toDateString(),
             'sent_to_tenant_at' => $psm->sent_to_tenant_at?->toDateString(),
@@ -629,6 +722,8 @@ class PsmService
 
     public function serializeAddendum(PsmContract $psm, PsmAddendum $a): array
     {
+        $tenant = $psm->tenant ?? $psm->loo?->tenant;
+
         return [
             'id' => $a->id,
             'psm_contract_id' => $a->psm_contract_id,
@@ -642,11 +737,19 @@ class PsmService
             'clause_details' => $a->clause_details,
             'status' => $a->status,
             'status_label' => $a->statusLabel(),
+            'is_substance_locked' => $a->isSubstanceLocked(),
+            'is_applied' => $a->isApplied(),
             'effective_date' => $a->effective_date?->toDateString(),
             'signed_date' => $a->signed_date?->toDateString(),
             'archive_location' => $a->archive_location,
             'notes' => $a->notes,
+            'applied_at' => $a->applied_at?->toISOString(),
             'profile_applied_at' => $a->profile_applied_at?->toISOString(),
+            'change_payload' => $a->change_payload,
+            'before_snapshot' => $a->before_snapshot,
+            'termination_reason_label' => $a->terminationReasonLabel(),
+            'transfer_type_label' => $a->transferTypeLabel(),
+            'diffs' => $a->resolveDiffs($psm, $tenant),
             'has_profile_changes' => $a->hasProfileChanges(),
             'profile_changes' => $this->serializeAddendumProfileChanges($psm, $a),
             'draft_file' => $this->fileDescriptor(
@@ -731,6 +834,39 @@ class PsmService
         }
     }
 
+    private function buildChangePayload(PsmAddendum $addendum, array $data): ?array
+    {
+        $changeType = $data['change_type'] ?? $addendum->change_type;
+        $allowedKeys = match ($changeType) {
+            'perpanjangan_sewa' => ['new_end_date', 'duration_label', 'rent_notes'],
+            'perubahan_badan_hukum' => ['transfer_type'],
+            'pemberhentian_tenant' => ['termination_reason', 'handover_notes'],
+            default => [],
+        };
+
+        if ($allowedKeys === []) {
+            return null;
+        }
+
+        $existing = is_array($addendum->change_payload) ? $addendum->change_payload : [];
+        $incoming = array_key_exists('change_payload', $data) && is_array($data['change_payload'])
+            ? $data['change_payload']
+            : null;
+
+        $payload = [];
+        foreach ($allowedKeys as $key) {
+            $raw = $incoming !== null
+                ? ($incoming[$key] ?? null)
+                : ($changeType === $addendum->change_type ? ($existing[$key] ?? null) : null);
+            $val = trim((string) ($raw ?? ''));
+            if ($val !== '') {
+                $payload[$key] = $val;
+            }
+        }
+
+        return $payload === [] ? null : $payload;
+    }
+
     private function buildProfileChangesPayload(
         PsmContract $psm,
         PsmAddendum $addendum,
@@ -753,24 +889,12 @@ class PsmService
             return null;
         }
 
-        $scalarKeys = [
-            'brand_name',
-            'trade_name',
-            'legal_entity_name',
-            'entity_type',
-            'akta_date',
-            'akta_perubahan_date',
-            'legal_pic_name',
-            'legal_pic_phone',
-            'legal_pic_email',
-        ];
-
         $payload = [];
         $incomingChanges = array_key_exists('profile_changes', $data) && is_array($data['profile_changes'])
             ? $data['profile_changes']
             : null;
 
-        foreach ($scalarKeys as $key) {
+        foreach (PsmAddendum::PROFILE_SCALAR_KEYS as $key) {
             $raw = $incomingChanges !== null
                 ? ($incomingChanges[$key] ?? null)
                 : ($existing[$key] ?? null);
@@ -818,27 +942,98 @@ class PsmService
         return $payload === [] ? null : $payload;
     }
 
-    private function applyAddendumToTenant(PsmAddendum $addendum, PsmContract $psm, User $actor): void
+    private function applySignedAddendumEffects(PsmAddendum $addendum, PsmContract $psm, User $actor): void
     {
-        if (
-            $addendum->status !== 'signed'
-            || $addendum->change_type !== 'perubahan_badan_hukum'
-            || ! $addendum->hasProfileChanges()
-        ) {
+        if ($addendum->status !== 'signed' || $addendum->applied_at !== null) {
+            return;
+        }
+
+        if ($addendum->change_type === 'perpanjangan_sewa') {
+            $newEndDate = trim((string) ($addendum->change_payload['new_end_date'] ?? ''));
+            if ($newEndDate === '') {
+                return;
+            }
+
+            $oldEndDate = $psm->effective_end_date?->toDateString();
+
+            $psm->forceFill([
+                'effective_end_date' => $newEndDate,
+                'updated_by' => $actor->id,
+            ])->save();
+
+            $this->syncTenanciesFromPsm($psm->fresh());
+
+            $addendum->forceFill([
+                'before_snapshot' => ['effective_end_date' => $oldEndDate],
+                'applied_at' => now(),
+            ])->saveQuietly();
+
+            if ($psm->loo_id && ($loo = $psm->loo)) {
+                $this->state->log($loo, $actor, 'psm_addendum_extended', [], [
+                    'psm_id' => $psm->id,
+                    'addendum_id' => $addendum->id,
+                    'sequence_roman' => $addendum->roman_sequence,
+                    'old_end_date' => $oldEndDate,
+                    'new_end_date' => $newEndDate,
+                ]);
+            }
+
+            return;
+        }
+
+        if ($addendum->change_type === 'perubahan_badan_hukum') {
+            $this->applyLegalEntityAddendum($addendum, $psm, $actor);
+
+            return;
+        }
+
+        if ($addendum->change_type === 'pemberhentian_tenant') {
+            $terminationDate = $addendum->effective_date?->toDateString()
+                ?: ($addendum->signed_date?->toDateString() ?: now()->timezone('Asia/Makassar')->toDateString());
+
+            $beforeSnapshot = [
+                'status' => $psm->status,
+                'effective_end_date' => $psm->effective_end_date?->toDateString(),
+            ];
+
+            $psm->forceFill([
+                'status' => 'terminated',
+                'effective_end_date' => $terminationDate,
+                'updated_by' => $actor->id,
+            ])->save();
+
+            $this->syncTenanciesFromPsm($psm->fresh(), $terminationDate);
+
+            $addendum->forceFill([
+                'before_snapshot' => $beforeSnapshot,
+                'applied_at' => now(),
+            ])->saveQuietly();
+
+            if ($psm->loo_id && ($loo = $psm->loo)) {
+                $this->state->log($loo, $actor, 'psm_addendum_terminated', [], [
+                    'psm_id' => $psm->id,
+                    'addendum_id' => $addendum->id,
+                    'sequence_roman' => $addendum->roman_sequence,
+                    'termination_date' => $terminationDate,
+                    'termination_reason' => $addendum->change_payload['termination_reason'] ?? null,
+                ]);
+            }
+        }
+    }
+
+    private function applyLegalEntityAddendum(PsmAddendum $addendum, PsmContract $psm, User $actor): void
+    {
+        if ($addendum->profile_applied_at !== null || ! $addendum->hasProfileChanges()) {
             return;
         }
 
         $tenant = $psm->tenant ?? $psm->loo?->tenant;
-        if (! $tenant) {
-            return;
-        }
-
-        if (! $psm->tenant_id) {
+        if ($tenant && ! $psm->tenant_id) {
             $psm->forceFill(['tenant_id' => $tenant->id])->saveQuietly();
         }
 
         $changes = $addendum->profile_changes ?? [];
-        $scalarMap = [
+        $tenantScalarMap = [
             'brand_name' => 'name',
             'trade_name' => 'trade_name',
             'legal_entity_name' => 'legal_entity_name',
@@ -848,42 +1043,136 @@ class PsmService
             'legal_pic_name' => 'legal_pic_name',
             'legal_pic_phone' => 'legal_pic_phone',
             'legal_pic_email' => 'legal_pic_email',
+            'second_party_address' => 'company_address',
+        ];
+        $psmScalarMap = [
+            'legal_entity_name' => 'second_party_entity',
+            'second_party_name' => 'second_party_name',
+            'second_party_position' => 'second_party_position',
+            'second_party_address' => 'second_party_address',
         ];
 
-        $updates = [];
-        foreach ($scalarMap as $changeKey => $tenantCol) {
+        $tenantUpdates = [];
+        $psmUpdates = [];
+        $beforeSnapshot = [];
+
+        foreach ($tenantScalarMap as $changeKey => $tenantCol) {
             $val = trim((string) ($changes[$changeKey] ?? ''));
-            if ($val !== '') {
-                $updates[$tenantCol] = $val;
+            if ($val === '') {
+                continue;
+            }
+            if ($tenant) {
+                $tenantUpdates[$tenantCol] = $val;
+                $rawBefore = $tenant->{$tenantCol};
+                $beforeSnapshot[$changeKey] = $rawBefore instanceof CarbonInterface
+                    ? $rawBefore->toDateString()
+                    : (trim((string) ($rawBefore ?? '')) ?: null);
             }
         }
 
+        foreach ($psmScalarMap as $changeKey => $psmCol) {
+            $val = trim((string) ($changes[$changeKey] ?? ''));
+            if ($val === '') {
+                continue;
+            }
+            $psmUpdates[$psmCol] = $val;
+            $rawBefore = $psm->{$psmCol};
+            $beforeVal = trim((string) ($rawBefore ?? '')) ?: null;
+            $beforeSnapshot[$psmCol] = $beforeVal;
+            if (! array_key_exists($changeKey, $beforeSnapshot)) {
+                $beforeSnapshot[$changeKey] = $beforeVal;
+            }
+        }
+
+        $replacedDocs = [];
         foreach (($changes['legal_docs'] ?? []) as $docKey => $meta) {
             $def = PsmAddendum::LEGAL_DOC_DEFINITIONS[$docKey] ?? null;
             if ($def && is_array($meta) && ! empty($meta['path'])) {
-                $updates[$def['tenant_column']] = $meta['path'];
+                if ($tenant) {
+                    $oldPath = $tenant->{$def['tenant_column']};
+                    $replacedDocs[$docKey] = $oldPath ? basename((string) $oldPath) : null;
+                    $tenantUpdates[$def['tenant_column']] = $meta['path'];
+                }
             }
         }
+        if ($replacedDocs !== []) {
+            $beforeSnapshot['legal_docs'] = $replacedDocs;
+        }
 
-        if ($updates === []) {
+        if ($tenantUpdates === [] && $psmUpdates === []) {
             return;
         }
 
-        $tenant->forceFill([
-            ...$updates,
-            'last_legal_addendum_id' => $addendum->id,
-        ])->save();
+        if ($tenant && $tenantUpdates !== []) {
+            $tenant->forceFill([
+                ...$tenantUpdates,
+                'last_legal_addendum_id' => $addendum->id,
+            ])->save();
+        }
 
-        $addendum->forceFill(['profile_applied_at' => now()])->saveQuietly();
+        if ($psmUpdates !== []) {
+            $psm->forceFill([
+                ...$psmUpdates,
+                'updated_by' => $actor->id,
+            ])->save();
+        }
+
+        $now = now();
+        $addendum->forceFill([
+            'before_snapshot' => $beforeSnapshot !== [] ? $beforeSnapshot : null,
+            'applied_at' => $now,
+            'profile_applied_at' => ($tenant && $tenantUpdates !== []) ? $now : $addendum->profile_applied_at,
+        ])->saveQuietly();
 
         if ($psm->loo_id && ($loo = $psm->loo)) {
             $this->state->log($loo, $actor, 'psm_addendum_profile_applied', [], [
                 'psm_id' => $psm->id,
                 'addendum_id' => $addendum->id,
                 'sequence_roman' => $addendum->roman_sequence,
-                'applied_fields' => array_keys($updates),
+                'applied_fields' => array_values(array_unique(array_merge(array_keys($tenantUpdates), array_keys($psmUpdates)))),
             ]);
         }
+    }
+
+    /**
+     * @param  Collection<int, PsmAddendum>  $signedAddendums
+     * @return array{effective_start_date: ?string, effective_end_date: ?string, second_party_entity: ?string, second_party_name: ?string}
+     */
+    private function resolveContractBaseline(PsmContract $psm, Collection $signedAddendums): array
+    {
+        $baselineEndDate = $psm->effective_end_date?->toDateString();
+        foreach ($signedAddendums as $add) {
+            $snap = is_array($add->before_snapshot) ? $add->before_snapshot : [];
+            if (array_key_exists('effective_end_date', $snap)) {
+                $baselineEndDate = $snap['effective_end_date'] ?: null;
+                break;
+            }
+        }
+
+        $baselineEntity = $psm->second_party_entity;
+        foreach ($signedAddendums as $add) {
+            $snap = is_array($add->before_snapshot) ? $add->before_snapshot : [];
+            if (array_key_exists('second_party_entity', $snap) || array_key_exists('legal_entity_name', $snap)) {
+                $baselineEntity = ($snap['second_party_entity'] ?? $snap['legal_entity_name'] ?? null) ?: null;
+                break;
+            }
+        }
+
+        $baselinePartyName = $psm->second_party_name;
+        foreach ($signedAddendums as $add) {
+            $snap = is_array($add->before_snapshot) ? $add->before_snapshot : [];
+            if (array_key_exists('second_party_name', $snap)) {
+                $baselinePartyName = $snap['second_party_name'] ?: null;
+                break;
+            }
+        }
+
+        return [
+            'effective_start_date' => $psm->effective_start_date?->toDateString(),
+            'effective_end_date' => $baselineEndDate,
+            'second_party_entity' => $baselineEntity,
+            'second_party_name' => $baselinePartyName,
+        ];
     }
 
     private function serializeAddendumProfileChanges(PsmContract $psm, PsmAddendum $addendum): ?array
@@ -893,20 +1182,9 @@ class PsmService
         }
 
         $changes = $addendum->profile_changes ?? [];
-        $scalarKeys = [
-            'brand_name',
-            'trade_name',
-            'legal_entity_name',
-            'entity_type',
-            'akta_date',
-            'akta_perubahan_date',
-            'legal_pic_name',
-            'legal_pic_phone',
-            'legal_pic_email',
-        ];
 
         $out = [];
-        foreach ($scalarKeys as $key) {
+        foreach (PsmAddendum::PROFILE_SCALAR_KEYS as $key) {
             $val = trim((string) ($changes[$key] ?? ''));
             $out[$key] = $val !== '' ? $val : null;
         }
@@ -942,7 +1220,7 @@ class PsmService
      * Sinkronkan nomor kontrak, tanggal berlaku, atau pengakhiran hunian pada `tenancies`
      * ketika PSM induk mencapai status `signed`, `expired`, atau `terminated`.
      */
-    private function syncTenanciesFromPsm(PsmContract $psm): void
+    private function syncTenanciesFromPsm(PsmContract $psm, ?string $terminationDate = null): void
     {
         $psm->loadMissing('loo');
 
@@ -1013,7 +1291,9 @@ class PsmService
             }
 
             $patch = ['status' => 'terminated'];
-            if (! $tenancy->end_date || $tenancy->end_date->toDateString() > $today) {
+            if ($terminationDate !== null && $terminationDate !== '') {
+                $patch['end_date'] = $terminationDate;
+            } elseif (! $tenancy->end_date || $tenancy->end_date->toDateString() > $today) {
                 $patch['end_date'] = $today;
             }
 

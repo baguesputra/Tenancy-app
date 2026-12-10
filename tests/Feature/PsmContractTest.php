@@ -208,14 +208,20 @@ class PsmContractTest extends TestCase
         $this->assertSame($legal->id, $psm->signed_recorded_by);
         Storage::disk('local')->assertExists($psm->signed_file_path);
 
-        // Tambah 3 Adendum berturut-turut
-        foreach (['Penyesuaian Luas', 'Perubahan Masa Sewa', 'Relaksasi Termin'] as $idx => $title) {
+        // Tambah 3 Adendum berturut-turut (Ad. I signed, Ad. II cancelled, Ad. III draft sesuai aturan 1 antrean aktif)
+        foreach (['Ketentuan Operasional', 'Perubahan Tambahan', 'Catatan Final'] as $idx => $title) {
+            $status = match ($idx) {
+                0 => 'signed',
+                1 => 'cancelled',
+                default => 'draft',
+            };
+
             $this->actingAs($legal)
                 ->post("/psm-contracts/{$psm->id}/addendums", [
-                    'change_type' => $idx === 0 ? 'penyesuaian_luas' : 'perubahan_pasal_lainnya',
+                    'change_type' => 'perubahan_pasal_lainnya',
                     'title' => $title,
                     'summary' => "Ringkasan perubahan {$title}",
-                    'status' => $idx === 0 ? 'signed' : 'draft',
+                    'status' => $status,
                     'signed_file' => $idx === 0 ? UploadedFile::fake()->create('add1-signed.pdf', 90, 'application/pdf') : null,
                 ])
                 ->assertRedirect();
@@ -274,10 +280,14 @@ class PsmContractTest extends TestCase
             'psm_contract_id' => $psm->id,
             'sequence_no' => 1,
             'addendum_number' => '001 / ADD-I / PSM / XII / 26',
-            'change_type' => 'penyesuaian_luas',
-            'title' => 'Penyesuaian Luas Final',
-            'summary' => 'Luas unit disesuaikan menjadi 105 m² sesuai BA Pengukuran.',
-            'clause_details' => 'Pasal 1 diubah menjadi seluas 105 m².',
+            'change_type' => 'perpanjangan_sewa',
+            'title' => 'Perpanjangan Masa Sewa',
+            'summary' => 'Masa sewa diperpanjang 1 tahun.',
+            'clause_details' => 'Pasal 2 diubah berakhir 31 Desember 2030.',
+            'change_payload' => [
+                'new_end_date' => '2030-12-31',
+                'duration_label' => '1 Tahun',
+            ],
             'status' => 'draft',
             'created_by' => $legal->id,
         ]);
@@ -354,7 +364,7 @@ class PsmContractTest extends TestCase
         $this->actingAs($accounting)->post('/psm-contracts', ['loo_id' => $loo->id, 'status' => 'draft'])->assertStatus(403);
         $this->actingAs($gm)->post("/psm-contracts/{$psm->id}", ['status' => 'cancelled'])->assertStatus(403);
         $this->actingAs($accounting)->post("/psm-contracts/{$psm->id}/addendums", [
-            'change_type' => 'penyesuaian_luas',
+            'change_type' => 'perpanjangan_sewa',
             'title' => 'Test',
             'summary' => 'Test',
             'status' => 'draft',
@@ -470,7 +480,7 @@ class PsmContractTest extends TestCase
         $this->assertSame('088 / PSM / XII / 26', $tenancy->contract_number);
         $this->assertSame($tenant->id, $psm->fresh()->tenant_id);
 
-        // Tambah & tandatangani Adendum perpanjangan sewa -> sesuai Opsi 3A, tenancies.end_date TIDAK berubah otomatis
+        // Tambah & tandatangani Adendum perpanjangan sewa -> sesuai Opsi 2A, PSM & tenancies.end_date tersinkron otomatis dengan snapshot sebelum
         $originalEndDate = $tenancy->end_date->toDateString();
         $this->actingAs($legal)
             ->post("/psm-contracts/{$psm->id}/addendums", [
@@ -480,10 +490,18 @@ class PsmContractTest extends TestCase
                 'status' => 'signed',
                 'effective_date' => '2029-01-01',
                 'signed_date' => '2027-02-01',
+                'change_payload' => [
+                    'new_end_date' => '2030-12-31',
+                    'duration_label' => '1 Tahun',
+                ],
             ])
             ->assertRedirect();
 
-        $this->assertSame($originalEndDate, $tenancy->fresh()->end_date->toDateString());
+        $this->assertSame('2030-12-31', $psm->fresh()->effective_end_date?->toDateString());
+        $this->assertSame('2030-12-31', $tenancy->fresh()->end_date?->toDateString());
+        $signedExt = $psm->addendums()->latest('id')->firstOrFail();
+        $this->assertSame($originalEndDate, $signedExt->before_snapshot['effective_end_date'] ?? null);
+        $this->assertNotNull($signedExt->applied_at);
     }
 
     public function test_cancelled_loo_blocks_psm_mutation(): void
@@ -535,7 +553,7 @@ class PsmContractTest extends TestCase
 
             $this->actingAs($legal)
                 ->post("/psm-contracts/{$psm->id}/addendums", [
-                    'change_type' => 'penyesuaian_luas',
+                    'change_type' => 'perubahan_pasal_lainnya',
                     'title' => "Adendum saat {$nonSignedStatus}",
                     'summary' => 'Harus ditolak karena induk belum berstatus Ditandatangani.',
                     'status' => 'draft',
@@ -547,7 +565,7 @@ class PsmContractTest extends TestCase
 
         $this->actingAs($legal)
             ->post("/psm-contracts/{$psm->id}/addendums", [
-                'change_type' => 'penyesuaian_luas',
+                'change_type' => 'perubahan_pasal_lainnya',
                 'title' => 'Adendum Sah Pasca TTD',
                 'summary' => 'Diizinkan karena PSM induk sudah berstatus Ditandatangani.',
                 'status' => 'draft',
@@ -945,5 +963,355 @@ class PsmContractTest extends TestCase
 
         $this->assertSame('terminated', $tenancy2->fresh()->status);
         $this->assertFalse($unit2->fresh()->isOccupied());
+    }
+
+    public function test_change_type_hanya_menerima_empat_kategori_baru_dan_legacy_label_tetap_aman(): void
+    {
+        $branch = $this->makeBranch('LGC', 'Cabang Legacy');
+        $legal = $this->userWithRole('legal_legacy', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'psm_number' => '201 / PSM / XII / 26',
+            'second_party_entity' => 'PT Legacy Nusantara',
+            'status' => 'signed',
+            'signed_date' => '2026-01-01',
+            'created_by' => $legal->id,
+        ]);
+
+        foreach (['penyesuaian_luas', 'perubahan_harga', 'perubahan_unit', 'relaksasi_pembayaran'] as $deprecatedType) {
+            $this->actingAs($legal)
+                ->post("/psm-contracts/{$psm->id}/addendums", [
+                    'change_type' => $deprecatedType,
+                    'title' => 'Test Tipe Lama',
+                    'summary' => 'Harus ditolak oleh validasi baru.',
+                    'status' => 'draft',
+                ])
+                ->assertSessionHasErrors('change_type');
+        }
+
+        $legacyModel = new PsmAddendum(['change_type' => 'penyesuaian_luas']);
+        $this->assertSame('Penyesuaian Luas', $legacyModel->changeTypeLabel());
+    }
+
+    public function test_rantai_adendum_perpanjangan_perubahan_pemilik_pemberhentian_dan_kunci_pasca_ttd(): void
+    {
+        Storage::fake('local');
+
+        $branch = $this->makeBranch('CHN', 'Cabang Rantai Adendum');
+        $legal = $this->userWithRole('legal_chain', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $tc = TenantCategory::firstOrCreate(['name' => 'Tenant']);
+        $pc = ProductCategory::firstOrCreate(['name' => 'F&B']);
+
+        $unit1 = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => 'C1', 'unit_code' => 'CHN-01', 'size' => 80, 'is_active' => true,
+        ]);
+        $unit2 = Unit::create([
+            'branch_id' => $branch->id, 'floor' => '1', 'unit_number' => 'C2', 'unit_code' => 'CHN-02', 'size' => 70, 'is_active' => true,
+        ]);
+
+        $tenant = Tenant::create([
+            'name' => 'Kopi Awal',
+            'trade_name' => 'Kopi Awal',
+            'legal_entity_name' => 'PT Kopi Lama',
+            'entity_type' => 'PT',
+            'company_address' => 'Jl. Lama No. 1',
+            'branch_id' => $branch->id,
+            'tenant_category_id' => $tc->id,
+            'product_category_id' => $pc->id,
+            'is_active' => true,
+        ]);
+
+        $tenancy1 = Tenancy::create([
+            'unit_id' => $unit1->id,
+            'tenant_id' => $tenant->id,
+            'contract_number' => '301 / PSM / XII / 26',
+            'status' => 'active',
+            'start_date' => '2026-01-01',
+            'end_date' => '2027-12-31',
+        ]);
+        $tenancy2 = Tenancy::create([
+            'unit_id' => $unit2->id,
+            'tenant_id' => $tenant->id,
+            'contract_number' => '999 / PSM / XII / 26',
+            'status' => 'active',
+            'start_date' => '2026-02-01',
+            'end_date' => '2028-12-31',
+        ]);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'tenant_id' => $tenant->id,
+            'psm_number' => '301 / PSM / XII / 26',
+            'title' => 'PSM Kopi Awal',
+            'status' => 'signed',
+            'signed_date' => '2026-01-01',
+            'effective_start_date' => '2026-01-01',
+            'effective_end_date' => '2027-12-31',
+            'second_party_entity' => 'PT Kopi Lama',
+            'second_party_name' => 'Bapak Lama',
+            'second_party_position' => 'Direktur',
+            'second_party_address' => 'Jl. Lama No. 1',
+            'created_by' => $legal->id,
+        ]);
+
+        // 1. Validasi Perpanjangan Sewa: wajib new_end_date saat signed & harus > effective_end_date sekarang
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perpanjangan_sewa',
+                'title' => 'Perpanjangan Gagal',
+                'summary' => 'Tanpa tanggal baru saat TTD',
+                'status' => 'signed',
+            ])
+            ->assertSessionHasErrors('change_payload.new_end_date');
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perpanjangan_sewa',
+                'title' => 'Perpanjangan Mundur',
+                'summary' => 'Tanggal baru lebih kecil dari akhir kontrak',
+                'status' => 'draft',
+                'change_payload' => ['new_end_date' => '2027-06-30'],
+            ])
+            ->assertSessionHasErrors('change_payload.new_end_date');
+
+        // 2. Buat Adendum I sebagai draft -> aturan 3A memblokir Adendum II selama Adendum I masih terbuka
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perpanjangan_sewa',
+                'title' => 'Perpanjangan 2 Tahun',
+                'summary' => 'Perpanjangan masa sewa hingga 31 Desember 2029.',
+                'status' => 'draft',
+                'effective_date' => '2028-01-01',
+                'change_payload' => [
+                    'new_end_date' => '2029-12-31',
+                    'duration_label' => '2 Tahun',
+                    'rent_notes' => 'Tarif mengikuti eskalasi standar.',
+                ],
+            ])
+            ->assertRedirect();
+
+        $add1 = PsmAddendum::where('psm_contract_id', $psm->id)->where('sequence_no', 1)->firstOrFail();
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perubahan_pasal_lainnya',
+                'title' => 'Adendum Paralel Ditolak',
+                'summary' => 'Harus ditolak karena Adendum I belum selesai.',
+                'status' => 'draft',
+            ])
+            ->assertStatus(422);
+
+        // 3. Tandatangani Adendum I (body minimal tanpa mengirim ulang change_payload -> payload draft tetap terjaga)
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+                'change_type' => 'perpanjangan_sewa',
+                'title' => 'Perpanjangan 2 Tahun',
+                'summary' => 'Perpanjangan masa sewa hingga 31 Desember 2029.',
+                'status' => 'signed',
+                'signed_date' => '2027-11-15',
+            ])
+            ->assertRedirect();
+
+        $add1->refresh();
+        $psm->refresh();
+        $this->assertSame('2029-12-31', $psm->effective_end_date?->toDateString());
+        $this->assertSame('2029-12-31', $tenancy1->fresh()->end_date?->toDateString());
+        $this->assertSame('2028-12-31', $tenancy2->fresh()->end_date?->toDateString());
+        $this->assertSame('2027-12-31', $add1->before_snapshot['effective_end_date'] ?? null);
+        $this->assertNotNull($add1->applied_at);
+
+        // 4. Kunci substansi pasca-TTD pada Adendum I
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+            'status' => 'signed',
+            'title' => 'Ubah Judul Ilegal',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+            'status' => 'draft',
+        ])->assertStatus(422);
+
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+            'status' => 'signed',
+            'change_payload' => ['new_end_date' => '2035-01-01'],
+        ])->assertStatus(422);
+
+        // Diizinkan update arsip, catatan, & upload pertama scan TTD final
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+            'status' => 'signed',
+            'archive_location' => 'Ordner Legal 01',
+            'notes' => 'Sudah dibukukan',
+            'signed_file' => UploadedFile::fake()->create('add1-ttd.pdf', 80, 'application/pdf'),
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $add1->refresh();
+        $this->assertSame('Ordner Legal 01', $add1->archive_location);
+        $this->assertNotNull($add1->signed_file_path);
+
+        // Scan TTD kedua / hapus ditolak
+        $this->actingAs($legal)->post("/psm-contracts/{$psm->id}/addendums/{$add1->id}", [
+            'status' => 'signed',
+            'signed_file' => UploadedFile::fake()->create('add1-timpa.pdf', 80, 'application/pdf'),
+        ])->assertStatus(422);
+
+        // 5. Adendum II: Perubahan PT / Pemilik (menyinkronkan Tenant + psm.second_party_* sekaligus)
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perubahan_badan_hukum',
+                'title' => 'Pengalihan PT dan Pemilik Baru',
+                'summary' => 'Dialihkan ke PT Kopi Nusantara dengan penandatangan baru.',
+                'status' => 'signed',
+                'effective_date' => '2028-06-01',
+                'signed_date' => '2028-05-20',
+                'change_payload' => ['transfer_type' => 'perubahan_pt_dan_pemilik'],
+                'profile_changes' => [
+                    'legal_entity_name' => 'PT Kopi Nusantara',
+                    'second_party_name' => 'Ibu Pemilik Baru',
+                    'second_party_position' => 'Direktur Utama',
+                    'second_party_address' => 'Jl. Baru No. 88',
+                ],
+            ])
+            ->assertRedirect();
+
+        $add2 = PsmAddendum::where('psm_contract_id', $psm->id)->where('sequence_no', 2)->firstOrFail();
+        $psm->refresh();
+        $tenant->refresh();
+
+        $this->assertSame('PT Kopi Nusantara', $tenant->legal_entity_name);
+        $this->assertSame('Jl. Baru No. 88', $tenant->company_address);
+        $this->assertSame('PT Kopi Nusantara', $psm->second_party_entity);
+        $this->assertSame('Ibu Pemilik Baru', $psm->second_party_name);
+        $this->assertSame('Direktur Utama', $psm->second_party_position);
+        $this->assertSame('Jl. Baru No. 88', $psm->second_party_address);
+        $this->assertSame('PT Kopi Lama', $add2->before_snapshot['second_party_entity'] ?? null);
+        $this->assertSame('Bapak Lama', $add2->before_snapshot['second_party_name'] ?? null);
+
+        // 6. Generate DOCX & PDF Adendum II harus merujuk Adendum I
+        $pdfRes = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/addendums/{$add2->id}/generate/pdf");
+        $pdfRes->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdfRes->getContent());
+
+        // 7. Adendum III: Pemberhentian Tenant -> langsung terminated dengan effective_date & mengunci adendum baru
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'pemberhentian_tenant',
+                'title' => 'Pengakhiran Kontrak Tanpa Tanggal',
+                'summary' => 'Harus gagal karena effective_date wajib saat signed.',
+                'status' => 'signed',
+            ])
+            ->assertSessionHasErrors('effective_date');
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'pemberhentian_tenant',
+                'title' => 'Pengakhiran Sewa Lebih Awal',
+                'summary' => 'Para pihak sepakat mengakhiri sewa lebih awal.',
+                'status' => 'signed',
+                'effective_date' => '2028-10-31',
+                'signed_date' => '2028-10-01',
+                'change_payload' => [
+                    'termination_reason' => 'kesepakatan_bersama',
+                    'handover_notes' => 'BA Serah Terima unit selesai.',
+                ],
+            ])
+            ->assertRedirect();
+
+        $add3 = PsmAddendum::where('psm_contract_id', $psm->id)->where('sequence_no', 3)->firstOrFail();
+        $psm->refresh();
+        $this->assertSame('terminated', $psm->status);
+        $this->assertSame('2028-10-31', $psm->effective_end_date?->toDateString());
+        $this->assertSame('terminated', $tenancy1->fresh()->status);
+        $this->assertSame('2028-10-31', $tenancy1->fresh()->end_date?->toDateString());
+        $this->assertFalse($unit1->fresh()->isOccupied());
+        // Unit lain pada tenant multi-unit dan is_active tenant tidak ikut dimatikan
+        $this->assertSame('active', $tenancy2->fresh()->status);
+        $this->assertTrue($unit2->fresh()->isOccupied());
+        $this->assertTrue((bool) $tenant->fresh()->is_active);
+        $this->assertSame('signed', $add3->before_snapshot['status'] ?? null);
+        $this->assertSame('2029-12-31', $add3->before_snapshot['effective_end_date'] ?? null);
+
+        // Blade termination clause & DOCX generation
+        $bladeHtml = view('pdf.psm-addendum-draft', [
+            'psm' => $psm->fresh(),
+            'addendum' => $add3->fresh(),
+            'ctx' => app(\App\Services\PsmDocumentService::class)->buildDocumentContext($psm->fresh()),
+            'addendumExtras' => [
+                'prior_chain_text' => ', sebagaimana telah diubah sebelumnya melalui Adendum ke-I, Adendum ke-II',
+                'detail_rows' => $add3->resolveDiffs($psm, $tenant),
+                'extra_notes' => [['label' => 'Alasan Pemberhentian', 'value' => 'Kesepakatan Bersama']],
+                'is_termination' => true,
+            ],
+        ])->render();
+        $this->assertStringContainsString('PENGAKHIRAN PERJANJIAN', $bladeHtml);
+
+        $termDocx = $this->actingAs($legal)->get("/psm-contracts/{$psm->id}/addendums/{$add3->id}/generate/docx");
+        $termDocx->assertOk();
+
+        // Tidak boleh membuat Adendum IV setelah Pemberhentian
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums", [
+                'change_type' => 'perubahan_pasal_lainnya',
+                'title' => 'Adendum IV Ditolak',
+                'summary' => 'Kontrak sudah terminated.',
+                'status' => 'draft',
+            ])
+            ->assertStatus(422);
+
+        // Standalone PSM show tetap memiliki derived history & baseline
+        $this->actingAs($legal)
+            ->get("/psm-contracts/{$psm->id}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('contract.baseline.effective_end_date', '2027-12-31')
+                ->where('contract.baseline.second_party_entity', 'PT Kopi Lama')
+                ->where('contract.terminating_addendum.roman_sequence', 'III')
+                ->has('history')
+            );
+    }
+
+    public function test_cancelled_addendum_tidak_bisa_diaktifkan_jika_ada_draft_aktif_atau_induk_terminated(): void
+    {
+        $branch = $this->makeBranch('ACT', 'Cabang Reaktivasi');
+        $legal = $this->userWithRole('legal_reactivate', ['psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'psm_number' => '401 / PSM / XII / 26',
+            'second_party_entity' => 'PT Uji Reaktivasi',
+            'status' => 'signed',
+            'signed_date' => '2026-01-01',
+            'created_by' => $legal->id,
+        ]);
+
+        $cancelled = PsmAddendum::create([
+            'psm_contract_id' => $psm->id,
+            'sequence_no' => 1,
+            'addendum_number' => '401 / ADD-I / PSM / XII / 26',
+            'change_type' => 'perubahan_pasal_lainnya',
+            'title' => 'Adendum I Batal',
+            'summary' => 'Dibatalkan.',
+            'status' => 'cancelled',
+            'created_by' => $legal->id,
+        ]);
+
+        PsmAddendum::create([
+            'psm_contract_id' => $psm->id,
+            'sequence_no' => 2,
+            'addendum_number' => '402 / ADD-II / PSM / XII / 26',
+            'change_type' => 'perubahan_pasal_lainnya',
+            'title' => 'Adendum II Draft',
+            'summary' => 'Sedang berjalan.',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        $this->actingAs($legal)
+            ->post("/psm-contracts/{$psm->id}/addendums/{$cancelled->id}", [
+                'change_type' => 'perubahan_pasal_lainnya',
+                'title' => 'Adendum I Batal',
+                'summary' => 'Dibatalkan.',
+                'status' => 'draft',
+            ])
+            ->assertStatus(422);
     }
 }
