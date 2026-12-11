@@ -2,12 +2,12 @@ import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import { router } from '@inertiajs/react';
 import DateInput from '@/Components/Form/DateInput';
-import TimeInput from '@/Components/Form/TimeInput';
+import DateRangeInput, { buildDurationRangePresets } from '@/Components/Form/DateRangeInput';
 import Textarea from '@/Components/Form/Textarea';
 import TextInput from '@/Components/Form/TextInput';
 import FormField from '@/Components/Form/FormField';
 import Button from '@/Components/Form/Button';
-import { defaultPermitEndDate, getPermitDurationRule, maxPermitEndDate } from '@/utils/format';
+import { getPermitDurationRule } from '@/utils/format';
 
 const SPECIAL_ACTIVITY_TYPES = ['pameran', 'event', 'meeting_internal', 'stock_opname', 'training', 'langganan_parkir', 'customer_form'];
 
@@ -54,22 +54,6 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
     const isCustomer = (permit?.activity_types ?? []).includes('customer_form');
     const isLimited = !(permit?.activity_types ?? []).some((t) => SPECIAL_ACTIVITY_TYPES.includes(t));
     const durationRule = getPermitDurationRule(permit?.activity_types);
-
-    const handleStartDateChange = (value) => {
-        setForm((prev) => {
-            let end = prev.work_end_date;
-            if (isLimited) {
-                if (!end) {
-                    end = defaultPermitEndDate(value, permit?.activity_types) ?? '';
-                } else {
-                    const max = maxPermitEndDate(value, permit?.activity_types);
-                    if (max && end > max) end = max;
-                    else if (end < value) end = value;
-                }
-            }
-            return { ...prev, work_start_date: value, work_end_date: end };
-        });
-    };
 
     useEffect(() => {
         if (open && permit) {
@@ -146,40 +130,49 @@ export default function ReviseModal({ open, onClose, permit, postUrl }) {
                         </>
                     ) : (
                     <>
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <FormField compact label="Tgl mulai" required>
-                            <DateInput value={form.work_start_date} onChange={(e) => handleStartDateChange(e.target.value)} />
-                        </FormField>
-                        <FormField
-                            compact
-                            label="Tgl selesai"
-                            hint={
-                                !isLimited
-                                    ? undefined
-                                    : durationRule.maxDays
-                                        ? `Maks. ${durationRule.maxDays} hari`
-                                        : durationRule.defaultDays === 30
-                                            ? 'Fit Out · default 30 hari (ke depan bebas)'
-                                            : 'Pull Out · default 14 hari (ke depan bebas)'
-                            }
-                            required
-                        >
-                            <DateInput
-                                value={form.work_end_date}
-                                minDate={isLimited ? form.work_start_date || undefined : undefined}
-                                maxDate={isLimited ? maxPermitEndDate(form.work_start_date, permit?.activity_types) : undefined}
-                                onChange={(e) => setForm({ ...form, work_end_date: e.target.value })}
-                            />
-                        </FormField>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2.5">
-                        <FormField compact label="Jam selesai">
-                            <TimeInput value={form.work_end_time} onChange={(e) => setForm({ ...form, work_end_time: e.target.value })} />
-                        </FormField>
-                        <FormField compact label="Akses masuk/keluar">
-                            <TextInput value={form.access_route} onChange={(e) => setForm({ ...form, access_route: e.target.value })} placeholder="cth. Loading dock barat" />
-                        </FormField>
-                    </div>
+                    <FormField
+                        compact
+                        label="Periode & Jam Selesai Revisi"
+                        hint={
+                            !isLimited
+                                ? undefined
+                                : durationRule.maxDays
+                                    ? `Maks. ${durationRule.maxDays} hari`
+                                    : durationRule.defaultDays === 30
+                                        ? 'Fit Out · default 30 hari (ke depan bebas)'
+                                        : 'Pull Out · default 14 hari (ke depan bebas)'
+                        }
+                        required
+                    >
+                        <DateRangeInput
+                            showTime="end"
+                            startDate={form.work_start_date}
+                            endDate={form.work_end_date}
+                            endTime={form.work_end_time}
+                            endTimeLabel="Jam selesai"
+                            startPlaceholder="Tgl mulai"
+                            endPlaceholder="Tgl selesai"
+                            maxDays={isLimited ? durationRule.maxDays : null}
+                            presets={buildDurationRangePresets(
+                                isLimited && durationRule.maxDays === 7
+                                    ? [2, 3, 5, 7]
+                                    : durationRule.defaultDays === 30
+                                        ? [7, 14, 30]
+                                        : durationRule.defaultDays === 14
+                                            ? [3, 7, 14]
+                                            : [3, 7, 14, 30]
+                            )}
+                            onChange={({ start, end, endTime }) => setForm((prev) => ({
+                                ...prev,
+                                work_start_date: start,
+                                work_end_date: end,
+                                work_end_time: endTime,
+                            }))}
+                        />
+                    </FormField>
+                    <FormField compact label="Akses masuk/keluar">
+                        <TextInput value={form.access_route} onChange={(e) => setForm({ ...form, access_route: e.target.value })} placeholder="cth. Loading dock barat" />
+                    </FormField>
                     </>
                     )}
                     <FormField compact label="Alasan revisi" required hint="Min. 10 karakter, tampil ke BS & Security.">

@@ -5,6 +5,7 @@ import DataTable from '@/Components/DataTable';
 import EmptyState from '@/Components/EmptyState';
 import FilterBar, { FilterReset } from '@/Components/FilterBar';
 import Button from '@/Components/Form/Button';
+import DateRangeInput, { REPORT_RANGE_PRESETS } from '@/Components/Form/DateRangeInput';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Pagination from '@/Components/Pagination';
@@ -403,19 +404,19 @@ export default function Index({
                                         {activityTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                                     </SelectInput>
                                 )}
-                                <input
-                                    type="date"
-                                    value={filters.date_from ?? ''}
-                                    onChange={(e) => updateFilter('date_from', e.target.value)}
-                                    aria-label="Dari tanggal pengajuan"
-                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
-                                />
-                                <input
-                                    type="date"
-                                    value={filters.date_to ?? ''}
-                                    onChange={(e) => updateFilter('date_to', e.target.value)}
-                                    aria-label="Sampai tanggal pengajuan"
-                                    className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:border-[#1B365D] focus:outline-none focus:ring-2 focus:ring-[#1B365D]/10"
+                                <DateRangeInput
+                                    size="lg"
+                                    startDate={filters.date_from ?? ''}
+                                    endDate={filters.date_to ?? ''}
+                                    startPlaceholder="Dari pengajuan"
+                                    endPlaceholder="Sampai pengajuan"
+                                    presets={REPORT_RANGE_PRESETS}
+                                    className="w-full sm:w-64"
+                                    ariaLabel="Rentang tanggal pengajuan"
+                                    onChange={({ start, end }) => updateFilters({
+                                        date_from: start || undefined,
+                                        date_to: end || undefined,
+                                    })}
                                 />
                             </div>
                         )}

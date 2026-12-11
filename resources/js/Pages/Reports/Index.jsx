@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
-import DateInput from '@/Components/Form/DateInput';
+import DateRangeInput, { REPORT_RANGE_PRESETS } from '@/Components/Form/DateRangeInput';
 import SelectInput from '@/Components/Form/SelectInput';
 import { IconDownload, IconPrinter } from '@/Components/Icons';
 import PageHeader from '@/Components/Settings/PageHeader';
@@ -137,28 +137,22 @@ export default function Index({
 
                         <div className="flex flex-wrap items-center gap-2">
                             {filters.preset === 'custom' && (
-                                <div className="flex items-center gap-1.5">
-                                    <DateInput
-                                        value={customFrom}
-                                        onChange={(e) => setCustomFrom(e.target.value)}
-                                        className="!min-h-[34px] text-xs"
-                                        aria-label="Tanggal mulai"
-                                    />
-                                    <span className="text-xs text-slate-400">–</span>
-                                    <DateInput
-                                        value={customTo}
-                                        onChange={(e) => setCustomTo(e.target.value)}
-                                        className="!min-h-[34px] text-xs"
-                                        aria-label="Tanggal akhir"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => navigateWith({ preset: 'custom', date_from: customFrom, date_to: customTo })}
-                                        className="inline-flex min-h-[34px] items-center rounded-lg border border-[#1B365D] bg-[#1B365D] px-3 text-xs font-semibold text-white hover:bg-[#152B4A]"
-                                    >
-                                        Terapkan
-                                    </button>
-                                </div>
+                                <DateRangeInput
+                                    size="sm"
+                                    startDate={customFrom}
+                                    endDate={customTo}
+                                    presets={REPORT_RANGE_PRESETS}
+                                    clearable={false}
+                                    className="w-full sm:w-64"
+                                    ariaLabel="Rentang tanggal laporan"
+                                    onChange={({ start, end }) => {
+                                        setCustomFrom(start);
+                                        setCustomTo(end);
+                                        if (start && end) {
+                                            navigateWith({ preset: 'custom', date_from: start, date_to: end });
+                                        }
+                                    }}
+                                />
                             )}
 
                             {canSwitchBranch && branches.length > 0 && (

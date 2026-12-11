@@ -1,7 +1,7 @@
 import SettingsLayout from '@/Layouts/SettingsLayout';
 import { Head, useForm } from '@inertiajs/react';
 import Button from '@/Components/Form/Button';
-import TextInput from '@/Components/Form/TextInput';
+import TimeRangeInput from '@/Components/Form/TimeRangeInput';
 import Toggle from '@/Components/Form/Toggle';
 import Badge from '@/Components/Badge';
 import PageHeader from '@/Components/Settings/PageHeader';
@@ -13,10 +13,23 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
     });
 
     const setWindow = (day, field, value) => {
-        form.setData('windows', {
-            ...form.data.windows,
-            [day]: { ...form.data.windows[day], [field]: value },
-        });
+        form.setData((prev) => ({
+            ...prev,
+            windows: {
+                ...prev.windows,
+                [day]: { ...prev.windows[day], [field]: value },
+            },
+        }));
+    };
+
+    const setWindowRange = (day, open, close) => {
+        form.setData((prev) => ({
+            ...prev,
+            windows: {
+                ...prev.windows,
+                [day]: { ...prev.windows[day], open, close },
+            },
+        }));
     };
 
     const submit = (e) => {
@@ -49,11 +62,10 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
                         )}
                     </div>
 
-                    <div className="hidden grid-cols-[8rem_4rem_1fr_1fr] items-center gap-4 border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600 sm:grid sm:px-5">
+                    <div className="hidden grid-cols-[9rem_5rem_minmax(0,18rem)] items-center gap-4 border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 text-[11.5px] font-semibold tracking-[0.01em] text-slate-600 sm:grid sm:px-5">
                         <span>Hari</span>
                         <span>Aktif</span>
-                        <span>Buka</span>
-                        <span>Tutup</span>
+                        <span>Jam Akses QR</span>
                     </div>
 
                     <div className="divide-y divide-[#EDF2F7]">
@@ -62,7 +74,7 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
                             const active = form.data.enabled && window.enabled;
 
                             return (
-                                <div key={day} className="grid grid-cols-1 items-center gap-3 px-4 py-3 sm:grid-cols-[8rem_4rem_1fr_1fr] sm:gap-4 sm:px-5">
+                                <div key={day} className="grid grid-cols-1 items-center gap-3 px-4 py-3 sm:grid-cols-[9rem_5rem_minmax(0,18rem)] sm:gap-4 sm:px-5">
                                     <span className={`text-sm font-medium ${active ? 'text-slate-900' : 'text-slate-400'}`}>{label}</span>
                                     <span className="flex items-center gap-2">
                                         <Toggle
@@ -73,28 +85,16 @@ export default function Index({ setting = {}, dayLabels = {}, summary = null }) 
                                         />
                                         <span className="text-xs text-slate-500 sm:hidden">Aktif</span>
                                     </span>
-                                    <label className="flex items-center gap-2 text-xs text-slate-500">
-                                        <span className="w-10 shrink-0 sm:hidden">Buka</span>
-                                        <TextInput
-                                            type="time"
-                                            value={window.open ?? ''}
-                                            onChange={(e) => setWindow(day, 'open', e.target.value)}
-                                            disabled={!active}
-                                            className="w-32"
-                                            aria-label={`Jam buka ${label}`}
-                                        />
-                                    </label>
-                                    <label className="flex items-center gap-2 text-xs text-slate-500">
-                                        <span className="w-10 shrink-0 sm:hidden">Tutup</span>
-                                        <TextInput
-                                            type="time"
-                                            value={window.close ?? ''}
-                                            onChange={(e) => setWindow(day, 'close', e.target.value)}
-                                            disabled={!active}
-                                            className="w-32"
-                                            aria-label={`Jam tutup ${label}`}
-                                        />
-                                    </label>
+                                    <TimeRangeInput
+                                        size="sm"
+                                        startTime={window.open ?? ''}
+                                        endTime={window.close ?? ''}
+                                        startAriaLabel={`Jam buka ${label}`}
+                                        endAriaLabel={`Jam tutup ${label}`}
+                                        showOvernightBadge
+                                        disabled={!active}
+                                        onChange={({ start, end }) => setWindowRange(day, start, end)}
+                                    />
                                 </div>
                             );
                         })}

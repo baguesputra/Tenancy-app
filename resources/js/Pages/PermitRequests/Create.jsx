@@ -9,7 +9,7 @@ import TextInput from '@/Components/Form/TextInput';
 import Textarea from '@/Components/Form/Textarea';
 import SearchableSelect from '@/Components/Form/SearchableSelect';
 import DateInput from '@/Components/Form/DateInput';
-import TimeInput from '@/Components/Form/TimeInput';
+import DateRangeInput, { buildDurationRangePresets, PERMIT_TIME_PRESETS } from '@/Components/Form/DateRangeInput';
 import Checkbox from '@/Components/Form/Checkbox';
 import MultiSelect from '@/Components/Form/MultiSelect';
 import Button from '@/Components/Form/Button';
@@ -320,27 +320,6 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
     };
     const addExhibitionGood = (key) => setData(key, [...data[key], { description: '', quantity_note: '', unit: '' }]);
     const removeExhibitionGood = (key, idx) => setData(key, data[key].filter((_, i) => i !== idx));
-
-    // Form umum/kerja: Kerja biasa maks. 7 hari; Fit Out otomatis 30 hari & Pull Out otomatis 14 hari (ke depan bebas, sebelum mulai terkunci).
-    const handleWorkStartDateChange = (value) => {
-        setData((prev) => {
-            if (!value) {
-                return { ...prev, work_start_date: '', work_end_date: '' };
-            }
-            const autoEnd = defaultPermitEndDate(value, prev.activity_types);
-            const max = maxPermitEndDate(value, prev.activity_types);
-            let end = prev.work_end_date;
-
-            if (!end || !endDateCustomizedRef.current || end < value) {
-                end = autoEnd;
-            } else if (max && end > max) {
-                end = max;
-            }
-
-            return { ...prev, work_start_date: value, work_end_date: end };
-        });
-        setClientErrors((prev) => ({ ...prev, work_start_date: undefined, work_end_date: undefined }));
-    };
 
     const getStepErrors = (s) => {
         const errs = {};
@@ -987,22 +966,40 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                 )}
                                 {isKegiatan && step === 2 && (
                                     <FormSection title="Jadwal & Area" description="Waktu dan lokasi pelaksanaan kegiatan">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Tanggal Mulai" error={clientErrors.work_start_date || errors.work_start_date} required>
-                                                <DateInput value={data.work_start_date} onChange={(e) => setData('work_start_date', e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Tanggal Selesai" error={clientErrors.work_end_date || errors.work_end_date} required>
-                                                <DateInput value={data.work_end_date} onChange={(e) => setData('work_end_date', e.target.value)} />
-                                            </FormField>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Jam Mulai" error={errors.work_start_time}>
-                                                <TimeInput value={data.work_start_time} onChange={(e) => setData('work_start_time', e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Jam Selesai" error={errors.work_end_time}>
-                                                <TimeInput value={data.work_end_time} onChange={(e) => setData('work_end_time', e.target.value)} />
-                                            </FormField>
-                                        </div>
+                                        <FormField
+                                            label="Periode & Jam Kegiatan"
+                                            error={clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || errors.work_start_time || errors.work_end_time}
+                                            required
+                                        >
+                                            <DateRangeInput
+                                                showTime
+                                                startDate={data.work_start_date}
+                                                endDate={data.work_end_date}
+                                                startTime={data.work_start_time}
+                                                endTime={data.work_end_time}
+                                                timePresets={PERMIT_TIME_PRESETS}
+                                                startPlaceholder="Tanggal mulai"
+                                                endPlaceholder="Tanggal selesai"
+                                                presets={buildDurationRangePresets([1, 2, 3, 7, 14])}
+                                                error={Boolean(clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || errors.work_start_time || errors.work_end_time)}
+                                                onChange={({ start, end, startTime, endTime }) => {
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: start,
+                                                        work_end_date: end,
+                                                        work_start_time: startTime,
+                                                        work_end_time: endTime,
+                                                    }));
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: undefined,
+                                                        work_end_date: undefined,
+                                                        work_start_time: undefined,
+                                                        work_end_time: undefined,
+                                                    }));
+                                                }}
+                                            />
+                                        </FormField>
                                         <FormField label="Area Event" error={clientErrors.event_area || errors.event_area} required hint="cth. Atrium utama lantai GF">
                                             <TextInput value={data.event_area} onChange={(e) => setData('event_area', e.target.value)} placeholder="cth. Atrium utama lantai GF" />
                                         </FormField>
@@ -1138,22 +1135,44 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
 
                                 {isPameran && step === 2 && (
                                     <FormSection title="Jadwal Pameran" description="Periode pelaksanaan + jam bongkar muat">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Periode Mulai" error={clientErrors.work_start_date || errors.work_start_date} required>
-                                                <DateInput value={data.work_start_date} onChange={(e) => setData('work_start_date', e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Periode Selesai" error={clientErrors.work_end_date || errors.work_end_date} required>
-                                                <DateInput value={data.work_end_date} onChange={(e) => setData('work_end_date', e.target.value)} />
-                                            </FormField>
-                                        </div>
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Jam Masuk Barang" error={errors.work_start_time} required>
-                                                <TimeInput value={data.work_start_time} onChange={(e) => setData('work_start_time', e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Jam Keluar Barang" error={errors.work_end_time} required>
-                                                <TimeInput value={data.work_end_time} onChange={(e) => setData('work_end_time', e.target.value)} />
-                                            </FormField>
-                                        </div>
+                                        <FormField
+                                            label="Periode & Jam Bongkar Muat"
+                                            hint="Pilih rentang tanggal beserta jam masuk dan keluar barang."
+                                            error={clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || errors.work_start_time || errors.work_end_time}
+                                            required
+                                        >
+                                            <DateRangeInput
+                                                showTime
+                                                timeRequired
+                                                startDate={data.work_start_date}
+                                                endDate={data.work_end_date}
+                                                startTime={data.work_start_time}
+                                                endTime={data.work_end_time}
+                                                startTimeLabel="Jam masuk barang"
+                                                endTimeLabel="Jam keluar barang"
+                                                timePresets={PERMIT_TIME_PRESETS}
+                                                startPlaceholder="Periode mulai"
+                                                endPlaceholder="Periode selesai"
+                                                presets={buildDurationRangePresets([3, 7, 14, 30])}
+                                                error={Boolean(clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || errors.work_start_time || errors.work_end_time)}
+                                                onChange={({ start, end, startTime, endTime }) => {
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: start,
+                                                        work_end_date: end,
+                                                        work_start_time: startTime,
+                                                        work_end_time: endTime,
+                                                    }));
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: undefined,
+                                                        work_end_date: undefined,
+                                                        work_start_time: undefined,
+                                                        work_end_time: undefined,
+                                                    }));
+                                                }}
+                                            />
+                                        </FormField>
                                         <FormField label="Akses Masuk / Keluar" error={errors.access_route} hint="cth. Loading dock barat via koridor LG">
                                             <Textarea value={data.access_route} onChange={(e) => setData('access_route', e.target.value)} rows={2} />
                                         </FormField>
@@ -1199,47 +1218,59 @@ export default function Create({ tenants, tenantPools = null, departments, isMar
                                             <TextInput value={data.job_type} onChange={(e) => setData('job_type', e.target.value)} />
                                         </FormField>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Tanggal Mulai" error={clientErrors.work_start_date} required>
-                                                <DateInput
-                                                    value={data.work_start_date}
-                                                    minDate={prefillDate && prefillDate < today ? prefillDate : today}
-                                                    onChange={(e) => handleWorkStartDateChange(e.target.value)}
-                                                />
-                                            </FormField>
-                                            <FormField
-                                                label="Tanggal Selesai"
-                                                error={clientErrors.work_end_date}
-                                                hint={
-                                                    durationRule.defaultDays === 30
-                                                        ? 'Otomatis 30 hari ke depan (Fit Out — tanggal sebelum mulai terkunci, ke depan bebas).'
-                                                        : durationRule.defaultDays === 14
-                                                            ? 'Otomatis 14 hari ke depan (Pull Out — tanggal sebelum mulai terkunci, ke depan bebas).'
-                                                            : 'Otomatis 7 hari — maksimal 7 hari dari tanggal mulai.'
-                                                }
-                                                required
-                                            >
-                                                <DateInput
-                                                    key={`work-end-${durationRule.maxDays ?? 'open'}`}
-                                                    value={data.work_end_date}
-                                                    minDate={data.work_start_date || today}
-                                                    maxDate={maxPermitEndDate(data.work_start_date, data.activity_types)}
-                                                    onChange={(e) => {
-                                                        endDateCustomizedRef.current = true;
-                                                        setData('work_end_date', e.target.value);
-                                                    }}
-                                                />
-                                            </FormField>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                            <FormField label="Jam Mulai" error={errors.work_start_time}>
-                                                <TimeInput value={data.work_start_time} onChange={(e) => setData('work_start_time', e.target.value)} />
-                                            </FormField>
-                                            <FormField label="Jam Selesai" error={errors.work_end_time}>
-                                                <TimeInput value={data.work_end_time} onChange={(e) => setData('work_end_time', e.target.value)} />
-                                            </FormField>
-                                        </div>
+                                        <FormField
+                                            label="Periode & Jam Pekerjaan"
+                                            error={clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || errors.work_start_time || errors.work_end_time}
+                                            hint={
+                                                durationRule.defaultDays === 30
+                                                    ? 'Otomatis 30 hari ke depan (Fit Out — tanggal sebelum mulai terkunci, ke depan bebas).'
+                                                    : durationRule.defaultDays === 14
+                                                        ? 'Otomatis 14 hari ke depan (Pull Out — tanggal sebelum mulai terkunci, ke depan bebas).'
+                                                        : 'Otomatis 7 hari — maksimal 7 hari dari tanggal mulai.'
+                                            }
+                                            required
+                                        >
+                                            <DateRangeInput
+                                                key={`work-range-${durationRule.maxDays ?? 'open'}`}
+                                                showTime
+                                                startDate={data.work_start_date}
+                                                endDate={data.work_end_date}
+                                                startTime={data.work_start_time}
+                                                endTime={data.work_end_time}
+                                                timePresets={PERMIT_TIME_PRESETS}
+                                                startPlaceholder="Tanggal mulai"
+                                                endPlaceholder="Tanggal selesai"
+                                                minDate={prefillDate && prefillDate < today ? prefillDate : today}
+                                                maxDays={durationRule.maxDays}
+                                                presets={buildDurationRangePresets(
+                                                    durationRule.maxDays === 7
+                                                        ? [2, 3, 5, 7]
+                                                        : durationRule.defaultDays === 30
+                                                            ? [7, 14, 30]
+                                                            : durationRule.defaultDays === 14
+                                                                ? [3, 7, 14]
+                                                                : [3, 7, 14, 30]
+                                                )}
+                                                error={Boolean(clientErrors.work_start_date || errors.work_start_date || clientErrors.work_end_date || errors.work_end_date || clientErrors.work_start_time || errors.work_end_time)}
+                                                onChange={({ start, end, startTime, endTime }) => {
+                                                    endDateCustomizedRef.current = Boolean(end);
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: start,
+                                                        work_end_date: end,
+                                                        work_start_time: startTime,
+                                                        work_end_time: endTime,
+                                                    }));
+                                                    setClientErrors((prev) => ({
+                                                        ...prev,
+                                                        work_start_date: undefined,
+                                                        work_end_date: undefined,
+                                                        work_start_time: undefined,
+                                                        work_end_time: undefined,
+                                                    }));
+                                                }}
+                                            />
+                                        </FormField>
 
                                         <FormField label="Akses Masuk/Keluar" error={errors.access_route}>
                                             <Textarea value={data.access_route} onChange={(e) => setData('access_route', e.target.value)} rows={2} />

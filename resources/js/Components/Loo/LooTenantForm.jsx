@@ -8,6 +8,7 @@ import MultiSelect from '@/Components/Form/MultiSelect';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Textarea from '@/Components/Form/Textarea';
+import TimeRangeInput from '@/Components/Form/TimeRangeInput';
 import { formatDateID } from '@/utils/format';
 
 const TENANT_FIELD_KEYS = [
@@ -588,23 +589,20 @@ export default function LooTenantForm({
                         className="mb-0"
                         error={hoursError}
                     >
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-                            <TextInput
-                                type="time"
-                                aria-label="Jam Operasional Mulai"
-                                value={data.operating_hours_start ?? ''}
-                                onChange={(e) => setField('operating_hours_start', e.target.value)}
-                                error={errors.operating_hours_start}
-                            />
-                            <span className="text-xs font-medium text-slate-400 select-none">–</span>
-                            <TextInput
-                                type="time"
-                                aria-label="Jam Operasional Selesai"
-                                value={data.operating_hours_end ?? ''}
-                                onChange={(e) => setField('operating_hours_end', e.target.value)}
-                                error={errors.operating_hours_end}
-                            />
-                        </div>
+                        <TimeRangeInput
+                            startTime={data.operating_hours_start ?? ''}
+                            endTime={data.operating_hours_end ?? ''}
+                            startAriaLabel="Jam Operasional Mulai"
+                            endAriaLabel="Jam Operasional Selesai"
+                            clearable
+                            disabled={readOnly}
+                            error={Boolean(hoursError)}
+                            onChange={({ start, end }) => setData((prev) => ({
+                                ...prev,
+                                operating_hours_start: start,
+                                operating_hours_end: end,
+                            }))}
+                        />
                     </FormField>
                 </div>
             </div>

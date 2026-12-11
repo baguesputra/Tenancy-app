@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import Button from '@/Components/Form/Button';
 import DateInput from '@/Components/Form/DateInput';
+import DateRangeInput, { CONTRACT_RANGE_PRESETS } from '@/Components/Form/DateRangeInput';
 import FileInput from '@/Components/Form/FileInput';
 import FormField from '@/Components/Form/FormField';
 import SelectInput from '@/Components/Form/SelectInput';
@@ -364,14 +365,26 @@ export default function PsmFormModal({
                             </FormField>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <FormField label="Mulai Berlaku" error={errors.effective_start_date} compact>
-                                <DateInput value={form.effective_start_date ?? ''} onChange={(e) => setField('effective_start_date', e.target.value)} disabled={isSubstanceLocked} />
-                            </FormField>
-                            <FormField label="Berakhir Berlaku" error={errors.effective_end_date} compact>
-                                <DateInput value={form.effective_end_date ?? ''} onChange={(e) => setField('effective_end_date', e.target.value)} disabled={isSubstanceLocked} />
-                            </FormField>
-                        </div>
+                        <FormField
+                            label="Periode Berlaku"
+                            error={errors.effective_start_date || errors.effective_end_date}
+                            compact
+                        >
+                            <DateRangeInput
+                                startDate={form.effective_start_date ?? ''}
+                                endDate={form.effective_end_date ?? ''}
+                                startPlaceholder="Mulai berlaku"
+                                endPlaceholder="Berakhir berlaku"
+                                presets={CONTRACT_RANGE_PRESETS}
+                                disabled={isSubstanceLocked}
+                                error={Boolean(errors.effective_start_date || errors.effective_end_date)}
+                                onChange={({ start, end }) => setForm((prev) => ({
+                                    ...prev,
+                                    effective_start_date: start,
+                                    effective_end_date: end,
+                                }))}
+                            />
+                        </FormField>
                     </div>
                 </section>
 

@@ -1,10 +1,9 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '@/Components/Form/Button';
-import DateInput from '@/Components/Form/DateInput';
+import DateRangeInput, { buildDurationRangePresets, PERMIT_TIME_PRESETS } from '@/Components/Form/DateRangeInput';
 import FormField from '@/Components/Form/FormField';
 import Textarea from '@/Components/Form/Textarea';
-import TimeInput from '@/Components/Form/TimeInput';
 import { IconRefresh } from '@/Components/Icons';
 import Modal from '@/Components/Modal';
 import { addDaysISO, formatDateID, getPermitDurationRule, todayISO } from '@/utils/format';
@@ -47,24 +46,7 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
         });
     }, [open, permit, defaults]);
 
-    const maxEndDate = useMemo(() => {
-        if (!form.work_start_date || !maxDays) return undefined;
-        return addDaysISO(form.work_start_date, maxDays - 1);
-    }, [form.work_start_date, maxDays]);
-
     const durationDays = diffDaysInclusive(form.work_start_date, form.work_end_date);
-
-    const handleStartDateChange = (nextStart) => {
-        setForm((prev) => {
-            if (!nextStart) return { ...prev, work_start_date: '' };
-            const prevDays = diffDaysInclusive(prev.work_start_date, prev.work_end_date);
-            const targetDays = prevDays && prevDays >= 1
-                ? (maxDays ? Math.min(prevDays, maxDays) : prevDays)
-                : defaultDays;
-            const nextEnd = addDaysISO(nextStart, targetDays - 1);
-            return { ...prev, work_start_date: nextStart, work_end_date: nextEnd };
-        });
-    };
 
     const applyDurationPreset = (days) => {
         if (!form.work_start_date) return;
@@ -156,37 +138,53 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                 </div>
 
                 <div className="space-y-2">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <FormField compact label="Tanggal Mulai Baru" required error={serverErrors.work_start_date}>
-                            <DateInput
-                                value={form.work_start_date}
-                                minDate={defaults?.work_start_date && defaults.work_start_date < today ? defaults.work_start_date : today}
-                                onChange={(e) => handleStartDateChange(e.target.value)}
-                            />
-                        </FormField>
-                        <FormField
-                            compact
-                            label="Tanggal Selesai Baru"
-                            required
-                            hint={
-                                maxDays
-                                    ? `Default ${defaultDays} hari, maks. ${maxDays} hari`
+                    <FormField
+                        compact
+                        label="Periode & Jam Perpanjangan Baru"
+                        required
+                        hint={
+                            maxDays
+                                ? `Default ${defaultDays} hari, maks. ${maxDays} hari (jam opsional)`
+                                : defaultDays === 30
+                                    ? 'Otomatis 30 hari (Fit Out · tanggal sebelum mulai terkunci, ke depan bebas)'
+                                    : defaultDays === 14
+                                        ? 'Otomatis 14 hari (Pull Out · tanggal sebelum mulai terkunci, ke depan bebas)'
+                                        : 'Default 1 minggu (tanggal sebelum mulai terkunci, ke depan bebas)'
+                        }
+                        error={serverErrors.work_start_date || serverErrors.work_end_date || serverErrors.work_start_time || serverErrors.work_end_time}
+                    >
+                        <DateRangeInput
+                            showTime
+                            startDate={form.work_start_date}
+                            endDate={form.work_end_date}
+                            startTime={form.work_start_time}
+                            endTime={form.work_end_time}
+                            startTimeLabel="Jam mulai (opsional)"
+                            endTimeLabel="Jam selesai (opsional)"
+                            timePresets={PERMIT_TIME_PRESETS}
+                            startPlaceholder="Tanggal mulai baru"
+                            endPlaceholder="Tanggal selesai baru"
+                            minDate={defaults?.work_start_date && defaults.work_start_date < today ? defaults.work_start_date : today}
+                            maxDays={maxDays}
+                            presets={buildDurationRangePresets(
+                                maxDays === 7
+                                    ? [2, 3, 5, 7]
                                     : defaultDays === 30
-                                        ? 'Otomatis 30 hari (Fit Out · tanggal sebelum mulai terkunci, ke depan bebas)'
+                                        ? [7, 14, 30]
                                         : defaultDays === 14
-                                            ? 'Otomatis 14 hari (Pull Out · tanggal sebelum mulai terkunci, ke depan bebas)'
-                                            : 'Default 1 minggu (tanggal sebelum mulai terkunci, ke depan bebas)'
-                            }
-                            error={serverErrors.work_end_date}
-                        >
-                            <DateInput
-                                value={form.work_end_date}
-                                minDate={form.work_start_date || today}
-                                maxDate={maxEndDate}
-                                onChange={(e) => setForm({ ...form, work_end_date: e.target.value })}
-                            />
-                        </FormField>
-                    </div>
+                                            ? [3, 7, 14]
+                                            : [3, 7, 14, 30]
+                            )}
+                            error={Boolean(serverErrors.work_start_date || serverErrors.work_end_date || serverErrors.work_start_time || serverErrors.work_end_time)}
+                            onChange={({ start, end, startTime, endTime }) => setForm((prev) => ({
+                                ...prev,
+                                work_start_date: start,
+                                work_end_date: end,
+                                work_start_time: startTime,
+                                work_end_time: endTime,
+                            }))}
+                        />
+                    </FormField>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -240,21 +238,6 @@ export default function ExtendPermitModal({ open, onClose, permit, defaults }) {
                             </span>
                         )}
                     </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                    <FormField compact label="Jam Mulai (Opsional)" error={serverErrors.work_start_time}>
-                        <TimeInput
-                            value={form.work_start_time}
-                            onChange={(e) => setForm({ ...form, work_start_time: e.target.value })}
-                        />
-                    </FormField>
-                    <FormField compact label="Jam Selesai (Opsional)" error={serverErrors.work_end_time}>
-                        <TimeInput
-                            value={form.work_end_time}
-                            onChange={(e) => setForm({ ...form, work_end_time: e.target.value })}
-                        />
-                    </FormField>
                 </div>
 
                 <FormField

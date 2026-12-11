@@ -9,6 +9,7 @@ import FormSection from '@/Components/Form/FormSection';
 import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Textarea from '@/Components/Form/Textarea';
+import TimeRangeInput from '@/Components/Form/TimeRangeInput';
 import { IconEdit, IconExternalLink, IconLock, IconPlus, IconTrash } from '@/Components/Icons';
 import SlideOver from '@/Components/SlideOver';
 import initials from '@/utils/initials';
@@ -256,22 +257,21 @@ export default function TenantEditSlideOver({
                                         onChange={(e) => setData('is_active', e.target.checked)}
                                     />
                                 </div>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    <FormField compact label="Jam Operasional Mulai" error={errors.operating_hours_start} className="mb-0">
-                                        <TextInput
-                                            type="time"
-                                            value={data.operating_hours_start}
-                                            onChange={(e) => setData('operating_hours_start', e.target.value)}
-                                        />
-                                    </FormField>
-                                    <FormField compact label="Jam Operasional Selesai" error={errors.operating_hours_end} className="mb-0">
-                                        <TextInput
-                                            type="time"
-                                            value={data.operating_hours_end}
-                                            onChange={(e) => setData('operating_hours_end', e.target.value)}
-                                        />
-                                    </FormField>
-                                </div>
+                                <FormField compact label="Jam Operasional" error={errors.operating_hours_start || errors.operating_hours_end} className="mb-0">
+                                    <TimeRangeInput
+                                        startTime={data.operating_hours_start ?? ''}
+                                        endTime={data.operating_hours_end ?? ''}
+                                        startAriaLabel="Jam Operasional Mulai"
+                                        endAriaLabel="Jam Operasional Selesai"
+                                        clearable
+                                        error={Boolean(errors.operating_hours_start || errors.operating_hours_end)}
+                                        onChange={({ start, end }) => setData((prev) => ({
+                                            ...prev,
+                                            operating_hours_start: start,
+                                            operating_hours_end: end,
+                                        }))}
+                                    />
+                                </FormField>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <FormField compact label="Telepon Perusahaan" error={errors.company_phone} className="mb-0">
                                         <TextInput
@@ -411,22 +411,21 @@ export default function TenantEditSlideOver({
 
                         <FormSection variant="drawer" title="Jam & Kontak Operasional" description="Jam operasional & kanal korespondensi toko">
                             <div className="space-y-3">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    <FormField compact label="Jam Operasional Mulai" error={errors.operating_hours_start} className="mb-0">
-                                        <TextInput
-                                            type="time"
-                                            value={data.operating_hours_start}
-                                            onChange={(e) => setData('operating_hours_start', e.target.value)}
-                                        />
-                                    </FormField>
-                                    <FormField compact label="Jam Operasional Selesai" error={errors.operating_hours_end} className="mb-0">
-                                        <TextInput
-                                            type="time"
-                                            value={data.operating_hours_end}
-                                            onChange={(e) => setData('operating_hours_end', e.target.value)}
-                                        />
-                                    </FormField>
-                                </div>
+                                <FormField compact label="Jam Operasional" error={errors.operating_hours_start || errors.operating_hours_end} className="mb-0">
+                                    <TimeRangeInput
+                                        startTime={data.operating_hours_start ?? ''}
+                                        endTime={data.operating_hours_end ?? ''}
+                                        startAriaLabel="Jam Operasional Mulai"
+                                        endAriaLabel="Jam Operasional Selesai"
+                                        clearable
+                                        error={Boolean(errors.operating_hours_start || errors.operating_hours_end)}
+                                        onChange={({ start, end }) => setData((prev) => ({
+                                            ...prev,
+                                            operating_hours_start: start,
+                                            operating_hours_end: end,
+                                        }))}
+                                    />
+                                </FormField>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                     <FormField compact label="Telepon" error={errors.company_phone} className="mb-0">
                                         <TextInput

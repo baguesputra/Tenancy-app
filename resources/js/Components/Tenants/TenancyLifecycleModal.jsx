@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import Modal from '@/Components/Modal';
 import Button from '@/Components/Form/Button';
 import DateInput from '@/Components/Form/DateInput';
+import DateRangeInput, { CONTRACT_RANGE_PRESETS } from '@/Components/Form/DateRangeInput';
 import FormField from '@/Components/Form/FormField';
 import SelectInput from '@/Components/Form/SelectInput';
 import Textarea from '@/Components/Form/Textarea';
@@ -133,22 +134,22 @@ export default function TenancyLifecycleModal({
                         />
                     </FormField>
                 ) : (
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <FormField compact label="Tanggal Mulai" error={errors.start_date} required>
-                            <DateInput
-                                value={data.start_date}
-                                onChange={(e) => setData('start_date', e.target.value)}
-                                error={errors.start_date}
-                            />
-                        </FormField>
-                        <FormField compact label="Tanggal Berakhir" error={errors.end_date}>
-                            <DateInput
-                                value={data.end_date}
-                                onChange={(e) => setData('end_date', e.target.value)}
-                                error={errors.end_date}
-                            />
-                        </FormField>
-                    </div>
+                    <FormField compact label="Periode Sewa" error={errors.start_date || errors.end_date} required>
+                        <DateRangeInput
+                            startDate={data.start_date ?? ''}
+                            endDate={data.end_date ?? ''}
+                            startPlaceholder="Tanggal mulai"
+                            endPlaceholder="Tanggal berakhir"
+                            presets={CONTRACT_RANGE_PRESETS}
+                            allowOpenEnd
+                            error={Boolean(errors.start_date || errors.end_date)}
+                            onChange={({ start, end }) => setData((prev) => ({
+                                ...prev,
+                                start_date: start,
+                                end_date: end,
+                            }))}
+                        />
+                    </FormField>
                 )}
 
                 <FormField compact label="Catatan Hunian" error={errors.notes}>

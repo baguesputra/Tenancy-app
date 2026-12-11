@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, usePage } from '@inertiajs/react';
 import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
-import DateInput from '@/Components/Form/DateInput';
+import DateRangeInput, { CONTRACT_RANGE_PRESETS } from '@/Components/Form/DateRangeInput';
 import FormField from '@/Components/Form/FormField';
 import Textarea from '@/Components/Form/Textarea';
 import { IconDownload, IconFileText, IconPlus, IconRefresh } from '@/Components/Icons';
@@ -1168,22 +1168,26 @@ export default function LooAccountingForm({
                                 </span>
                             )}
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
-                            <FormField label="Tgl Mulai Kontrak" error={errors.contract_start_date} compact>
-                                <DateInput
-                                    value={data.contract_start_date ?? ''}
-                                    onChange={(e) => setField('contract_start_date', e.target.value)}
-                                    error={errors.contract_start_date}
-                                />
-                            </FormField>
-                            <FormField label="Tgl Akhir Kontrak" error={errors.contract_end_date} compact>
-                                <DateInput
-                                    value={data.contract_end_date ?? ''}
-                                    onChange={(e) => setField('contract_end_date', e.target.value)}
-                                    error={errors.contract_end_date}
-                                />
-                            </FormField>
-                        </div>
+                        <FormField
+                            label="Periode Kontrak"
+                            error={errors.contract_start_date || errors.contract_end_date}
+                            compact
+                        >
+                            <DateRangeInput
+                                startDate={data.contract_start_date ?? ''}
+                                endDate={data.contract_end_date ?? ''}
+                                startPlaceholder="Tgl mulai kontrak"
+                                endPlaceholder="Tgl akhir kontrak"
+                                presets={CONTRACT_RANGE_PRESETS}
+                                disabled={readOnly}
+                                error={Boolean(errors.contract_start_date || errors.contract_end_date)}
+                                onChange={({ start, end }) => setData((prev) => ({
+                                    ...prev,
+                                    contract_start_date: start,
+                                    contract_end_date: end,
+                                }))}
+                            />
+                        </FormField>
                         <FormField label="Catatan Accounting" error={errors.accounting_notes} compact>
                             <Textarea
                                 value={data.accounting_notes ?? ''}
