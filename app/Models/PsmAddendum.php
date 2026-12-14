@@ -17,8 +17,10 @@ class PsmAddendum extends Model
         'trade_name',
         'legal_entity_name',
         'entity_type',
+        'akta_pendirian_date',
         'akta_date',
         'akta_perubahan_date',
+        'sk_akta_perubahan_date',
         'legal_pic_name',
         'legal_pic_phone',
         'legal_pic_email',
@@ -30,14 +32,26 @@ class PsmAddendum extends Model
     public const LEGAL_DOC_DEFINITIONS = [
         'npwp' => ['label' => 'NPWP', 'tenant_column' => 'npwp_file_path', 'date_key' => null],
         'nib' => ['label' => 'NIB', 'tenant_column' => 'nib_file_path', 'date_key' => null],
+        'akta_pendirian' => ['label' => 'Akta Pendirian', 'tenant_column' => 'akta_pendirian_file_path', 'date_key' => 'tgl_akta_pendirian', 'tenant_date_column' => 'akta_pendirian_date'],
         'sk_pendirian' => ['label' => 'SK Pendirian', 'tenant_column' => 'akta_file_path', 'date_key' => 'tgl_sk_pendirian', 'tenant_date_column' => 'akta_date'],
         'akta_perubahan_terakhir' => ['label' => 'Akta Perubahan Terakhir', 'tenant_column' => 'akta_perubahan_file_path', 'date_key' => 'tgl_akta_terakhir', 'tenant_date_column' => 'akta_perubahan_date'],
-        'surat_kuasa' => ['label' => 'Surat Kuasa', 'tenant_column' => 'power_of_attorney_file_path', 'date_key' => null],
+        'sk_akta_perubahan' => ['label' => 'SK Akta Perubahan', 'tenant_column' => 'sk_akta_perubahan_file_path', 'date_key' => 'tgl_sk_akta_perubahan', 'tenant_date_column' => 'sk_akta_perubahan_date'],
         'ktp' => ['label' => 'KTP', 'tenant_column' => 'ktp_file_path', 'date_key' => null],
+        'surat_kuasa' => ['label' => 'Surat Kuasa', 'tenant_column' => 'power_of_attorney_file_path', 'date_key' => null],
         'ktp_badan_hukum' => ['label' => 'KTP Penerima Kuasa', 'tenant_column' => 'ktp_badan_hukum_file_path', 'date_key' => null],
     ];
 
-    public const LEGAL_DOC_KEYS = ['npwp', 'nib', 'sk_pendirian', 'akta_perubahan_terakhir', 'surat_kuasa', 'ktp', 'ktp_badan_hukum'];
+    public const LEGAL_DOC_KEYS = [
+        'npwp',
+        'nib',
+        'akta_pendirian',
+        'sk_pendirian',
+        'akta_perubahan_terakhir',
+        'sk_akta_perubahan',
+        'ktp',
+        'surat_kuasa',
+        'ktp_badan_hukum',
+    ];
 
     protected $fillable = [
         'psm_contract_id',
@@ -228,8 +242,10 @@ class PsmAddendum extends Model
                 'trade_name' => ['label' => 'Nama Dagang', 'is_date' => false, 'live' => fn () => $tenant?->trade_name],
                 'legal_entity_name' => ['label' => 'Badan Hukum', 'is_date' => false, 'live' => fn () => $tenant?->legal_entity_name ?? $psm->second_party_entity],
                 'entity_type' => ['label' => 'Jenis Badan Hukum', 'is_date' => false, 'live' => fn () => $tenant?->entity_type],
+                'akta_pendirian_date' => ['label' => 'Tgl Akta Pendirian', 'is_date' => true, 'live' => fn () => $tenant?->akta_pendirian_date],
                 'akta_date' => ['label' => 'Tgl SK Pendirian', 'is_date' => true, 'live' => fn () => $tenant?->akta_date],
                 'akta_perubahan_date' => ['label' => 'Tgl Akta Perubahan', 'is_date' => true, 'live' => fn () => $tenant?->akta_perubahan_date],
+                'sk_akta_perubahan_date' => ['label' => 'Tgl SK Akta Perubahan', 'is_date' => true, 'live' => fn () => $tenant?->sk_akta_perubahan_date],
                 'legal_pic_name' => ['label' => 'PIC Legal', 'is_date' => false, 'live' => fn () => $tenant?->legal_pic_name],
                 'legal_pic_phone' => ['label' => 'Telp PIC Legal', 'is_date' => false, 'live' => fn () => $tenant?->legal_pic_phone],
                 'legal_pic_email' => ['label' => 'Email PIC Legal', 'is_date' => false, 'live' => fn () => $tenant?->legal_pic_email],

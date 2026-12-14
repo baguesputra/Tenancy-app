@@ -375,8 +375,10 @@ class TenantProfileController extends Controller
             ])
             + [
                 'opening_target_date' => $tenant->opening_target_date?->toDateString(),
+                'akta_pendirian_date' => $tenant->akta_pendirian_date?->toDateString(),
                 'akta_date' => $tenant->akta_date?->toDateString(),
                 'akta_perubahan_date' => $tenant->akta_perubahan_date?->toDateString(),
+                'sk_akta_perubahan_date' => $tenant->sk_akta_perubahan_date?->toDateString(),
                 'legal_notes' => $hasFullLegal ? $tenant->legal_notes : null,
                 'is_loo_backed' => $isLooBacked,
                 'has_loo' => $isLooBacked || $relatedLoos->isNotEmpty(),
@@ -709,10 +711,12 @@ class TenantProfileController extends Controller
             }
 
             $date = null;
-            if ($docKey === 'sk_pendirian') {
-                $date = $tenant->akta_date?->toDateString() ?? ($secData['tgl_sk_pendirian'] ?? null);
-            } elseif ($docKey === 'akta_perubahan_terakhir') {
-                $date = $tenant->akta_perubahan_date?->toDateString() ?? ($secData['tgl_akta_terakhir'] ?? null);
+            if (! empty($def['tenant_date_column']) || ! empty($def['date_key'])) {
+                $tenantDateCol = $def['tenant_date_column'] ?? null;
+                $secDateKey = $def['date_key'] ?? null;
+                $tenantDateVal = $tenantDateCol ? $tenant->{$tenantDateCol} : null;
+                $date = ($tenantDateVal instanceof \Carbon\CarbonInterface ? $tenantDateVal->toDateString() : ($tenantDateVal ?: null))
+                    ?? ($secDateKey ? ($secData[$secDateKey] ?? null) : null);
             }
 
             $hasFile = is_string($resolvedPath) && $resolvedPath !== '';

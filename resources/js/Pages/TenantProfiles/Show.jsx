@@ -41,12 +41,6 @@ const permitLabel = { pending: 'Antre Persetujuan', completed: 'Selesai', reject
 const psmStatusColor = { draft: 'gray', review: 'blue', ready_to_sign: 'amber', signed: 'green', expired: 'amber', terminated: 'red', cancelled: 'gray' };
 const psmStatusLabel = { draft: 'Draft', review: 'Review', ready_to_sign: 'Siap TTD', signed: 'Ditandatangani', expired: 'Berakhir', terminated: 'Diakhiri', cancelled: 'Dibatalkan' };
 
-const LEGAL_DOC_GROUPS = [
-    { key: 'identitas_usaha', title: 'Identitas Usaha', keys: ['npwp', 'nib'] },
-    { key: 'akta_pendirian', title: 'Akta & Pendirian', keys: ['sk_pendirian', 'akta_perubahan_terakhir'] },
-    { key: 'penandatangan_kuasa', title: 'Penandatangan & Kuasa', keys: ['ktp', 'surat_kuasa', 'ktp_badan_hukum'] },
-];
-
 const rupiah = (v) => (v === null || v === undefined || v === '' ? '—' : `Rp ${Number(v).toLocaleString('id-ID')}`);
 
 function daysLabel(days) {
@@ -1064,8 +1058,14 @@ export default function Show({
                                             </div>
                                         )}
 
-                                        {!isRestrictedLegalView && (tenant.akta_date || tenant.akta_perubahan_date || tenant.legal_notes) && (
+                                        {!isRestrictedLegalView && (tenant.akta_pendirian_date || tenant.akta_date || tenant.akta_perubahan_date || tenant.sk_akta_perubahan_date || tenant.legal_notes) && (
                                             <div className="border-b border-[#ECECEF] bg-white px-5 py-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                                {tenant.akta_pendirian_date && (
+                                                    <div>
+                                                        <span className="text-slate-500">Tgl Akta Pendirian:</span>{' '}
+                                                        <span className="font-medium text-slate-900">{formatDateID(tenant.akta_pendirian_date)}</span>
+                                                    </div>
+                                                )}
                                                 {tenant.akta_date && (
                                                     <div>
                                                         <span className="text-slate-500">Tgl SK Pendirian:</span>{' '}
@@ -1078,6 +1078,12 @@ export default function Show({
                                                         <span className="font-medium text-slate-900">{formatDateID(tenant.akta_perubahan_date)}</span>
                                                     </div>
                                                 )}
+                                                {tenant.sk_akta_perubahan_date && (
+                                                    <div>
+                                                        <span className="text-slate-500">Tgl SK Akta Perubahan:</span>{' '}
+                                                        <span className="font-medium text-slate-900">{formatDateID(tenant.sk_akta_perubahan_date)}</span>
+                                                    </div>
+                                                )}
                                                 {tenant.legal_notes && (
                                                     <div className="sm:col-span-2">
                                                         <span className="text-slate-500">Catatan Legal:</span>{' '}
@@ -1087,82 +1093,66 @@ export default function Show({
                                             </div>
                                         )}
 
-                                        <div className="divide-y divide-[#ECECEF] bg-white">
-                                            {LEGAL_DOC_GROUPS.map((group) => {
-                                                const items = group.keys
-                                                    .map((key) => legalDocs.find((d) => d.key === key))
-                                                    .filter(Boolean);
-                                                if (items.length === 0) return null;
-
-                                                return (
-                                                    <div key={group.key}>
-                                                        <div className="border-b border-[#ECECEF] bg-white px-5 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-                                                            {group.title}
+                                        <div className="divide-y divide-slate-100 bg-white">
+                                            {legalDocs.map((doc) => (
+                                                <div key={doc.key} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span
+                                                                className={`h-2 w-2 rounded-full shrink-0 ${doc.has_file ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                                                                aria-hidden="true"
+                                                            />
+                                                            <span className="font-semibold text-slate-900">{doc.label}</span>
+                                                            {doc.date && (
+                                                                <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                                                                    Tgl {formatDateID(doc.date)}
+                                                                </span>
+                                                            )}
+                                                            {doc.has_file && doc.source_label && (
+                                                                <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                                                                    {doc.source_label}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        <div className="divide-y divide-slate-100">
-                                                            {items.map((doc) => (
-                                                                <div key={doc.key} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 text-xs">
-                                                                    <div className="min-w-0 space-y-0.5">
-                                                                        <div className="flex flex-wrap items-center gap-2">
-                                                                            <span
-                                                                                className={`h-2 w-2 rounded-full shrink-0 ${doc.has_file ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                                                                                aria-hidden="true"
-                                                                            />
-                                                                            <span className="font-semibold text-slate-900">{doc.label}</span>
-                                                                            {doc.date && (
-                                                                                <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
-                                                                                    Tgl {formatDateID(doc.date)}
-                                                                                </span>
-                                                                            )}
-                                                                            {doc.has_file && doc.source_label && (
-                                                                                <span className="rounded border border-[#E4E4E7] bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                                                                                    {doc.source_label}
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                        {doc.has_file ? (
-                                                                            <p className="truncate pl-4 text-[11px] text-slate-500">
-                                                                                {doc.filename}
-                                                                            </p>
-                                                                        ) : (
-                                                                            <p className="pl-4 text-[11px] italic text-slate-400">
-                                                                                Belum diunggah
-                                                                            </p>
-                                                                        )}
-                                                                    </div>
-
-                                                                    {doc.has_file && (
-                                                                        <div className="flex items-center gap-1.5 shrink-0 pl-4 sm:pl-0">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => setLegalPreview({
-                                                                                    label: `${doc.label} — ${tenant.name}`,
-                                                                                    subtitle: doc.filename,
-                                                                                    url: doc.url,
-                                                                                    downloadUrl: doc.download_url ?? doc.url,
-                                                                                    type: doc.is_pdf ? 'pdf' : 'image',
-                                                                                })}
-                                                                                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
-                                                                            >
-                                                                                <IconFileText className="h-3 w-3" aria-hidden="true" />
-                                                                                <span>Preview</span>
-                                                                            </button>
-                                                                            <a
-                                                                                href={doc.download_url ?? doc.url}
-                                                                                download={doc.filename}
-                                                                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-[#A1A1AA] hover:text-slate-900 transition-colors"
-                                                                            >
-                                                                                <IconDownload className="h-3 w-3" aria-hidden="true" />
-                                                                                <span>Unduh</span>
-                                                                            </a>
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            ))}
-                                                        </div>
+                                                        {doc.has_file ? (
+                                                            <p className="truncate pl-4 text-[11px] text-slate-500">
+                                                                {doc.filename}
+                                                            </p>
+                                                        ) : (
+                                                            <p className="pl-4 text-[11px] italic text-slate-400">
+                                                                Belum diunggah
+                                                            </p>
+                                                        )}
                                                     </div>
-                                                );
-                                            })}
+
+                                                    {doc.has_file && (
+                                                        <div className="flex items-center gap-1.5 shrink-0 pl-4 sm:pl-0">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setLegalPreview({
+                                                                    label: `${doc.label} — ${tenant.name}`,
+                                                                    subtitle: doc.filename,
+                                                                    url: doc.url,
+                                                                    downloadUrl: doc.download_url ?? doc.url,
+                                                                    type: doc.is_pdf ? 'pdf' : 'image',
+                                                                })}
+                                                                className="inline-flex items-center gap-1 rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                                                            >
+                                                                <IconFileText className="h-3 w-3" aria-hidden="true" />
+                                                                <span>Preview</span>
+                                                            </button>
+                                                            <a
+                                                                href={doc.download_url ?? doc.url}
+                                                                download={doc.filename}
+                                                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-[#A1A1AA] hover:text-slate-900 transition-colors"
+                                                            >
+                                                                <IconDownload className="h-3 w-3" aria-hidden="true" />
+                                                                <span>Unduh</span>
+                                                            </a>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
                                         </div>
                                     </section>
                                 )}

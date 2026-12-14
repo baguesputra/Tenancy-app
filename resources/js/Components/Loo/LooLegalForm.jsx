@@ -21,12 +21,16 @@ const LEGAL_FIELD_KEYS = [
     'entity_type',
     'npwp',
     'nib',
+    'akta_pendirian',
+    'tgl_akta_pendirian',
     'sk_pendirian',
     'tgl_sk_pendirian',
     'akta_perubahan_terakhir',
     'tgl_akta_terakhir',
-    'surat_kuasa',
+    'sk_akta_perubahan',
+    'tgl_sk_akta_perubahan',
     'ktp',
+    'surat_kuasa',
     'ktp_badan_hukum',
     'pic_legal_name',
     'pic_legal_phone',
@@ -34,47 +38,41 @@ const LEGAL_FIELD_KEYS = [
     'legal_notes',
 ];
 
-const DOC_GROUPS = [
+const ALL_DOCS = [
+    { name: 'npwp', label: 'NPWP' },
+    { name: 'nib', label: 'NIB' },
     {
-        key: 'identitas_usaha',
-        title: 'Identitas Usaha',
-        items: [
-            { name: 'npwp', label: 'NPWP' },
-            { name: 'nib', label: 'NIB' },
-        ],
+        name: 'akta_pendirian',
+        label: 'Akta Pendirian',
+        dateField: 'tgl_akta_pendirian',
+        dateLabel: 'Tgl Akta Pendirian',
+        shortDateLabel: 'Tgl Akta Pendirian',
     },
     {
-        key: 'akta_pendirian',
-        title: 'Akta & Pendirian',
-        items: [
-            {
-                name: 'sk_pendirian',
-                label: 'SK Pendirian',
-                dateField: 'tgl_sk_pendirian',
-                dateLabel: 'Tgl SK Pendirian',
-                shortDateLabel: 'Tgl SK',
-            },
-            {
-                name: 'akta_perubahan_terakhir',
-                label: 'Akta Perubahan Terakhir',
-                dateField: 'tgl_akta_terakhir',
-                dateLabel: 'Tgl Akta Terakhir',
-                shortDateLabel: 'Tgl Akta',
-            },
-        ],
+        name: 'sk_pendirian',
+        label: 'SK Pendirian',
+        dateField: 'tgl_sk_pendirian',
+        dateLabel: 'Tgl SK Pendirian',
+        shortDateLabel: 'Tgl SK Pendirian',
     },
     {
-        key: 'penandatangan_kuasa',
-        title: 'Penandatangan & Kuasa',
-        items: [
-            { name: 'ktp', label: 'KTP' },
-            { name: 'surat_kuasa', label: 'Surat Kuasa', optionalNote: 'Opsional · jika diwakilkan' },
-            { name: 'ktp_badan_hukum', label: 'KTP Penerima Kuasa', optionalNote: 'Opsional · jika diwakilkan' },
-        ],
+        name: 'akta_perubahan_terakhir',
+        label: 'Akta Perubahan Terakhir',
+        dateField: 'tgl_akta_terakhir',
+        dateLabel: 'Tgl Akta Perubahan',
+        shortDateLabel: 'Tgl Akta Perubahan',
     },
+    {
+        name: 'sk_akta_perubahan',
+        label: 'SK Akta Perubahan',
+        dateField: 'tgl_sk_akta_perubahan',
+        dateLabel: 'Tgl SK Akta Perubahan',
+        shortDateLabel: 'Tgl SK Perubahan',
+    },
+    { name: 'ktp', label: 'KTP' },
+    { name: 'surat_kuasa', label: 'Surat Kuasa', optionalNote: 'Opsional · jika diwakilkan' },
+    { name: 'ktp_badan_hukum', label: 'KTP Penerima Kuasa', optionalNote: 'Opsional · jika diwakilkan' },
 ];
-
-const ALL_DOCS = DOC_GROUPS.flatMap((g) => g.items);
 
 function filePreviewType(path) {
     return /\.pdf$/i.test(String(path)) ? 'pdf' : 'image';
@@ -494,7 +492,7 @@ export default function LooLegalForm({
                     <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                         <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex items-center justify-between gap-2">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                                Dokumen Legalitas
+                                Legalitas
                             </p>
                             <span className="text-[11px] text-slate-500">Akses baca</span>
                         </div>
@@ -603,66 +601,57 @@ export default function LooLegalForm({
                 <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                     <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex items-center justify-between gap-2">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            Berkas Legalitas
+                            Legalitas
                         </p>
                         <Badge color={uploadedDocCount === ALL_DOCS.length ? 'green' : uploadedDocCount > 0 ? 'blue' : 'gray'} size="sm">
                             <span className="font-mono tabular-nums">{uploadedDocCount}/{ALL_DOCS.length}</span> terunggah
                         </Badge>
                     </div>
                     <div className="divide-y divide-slate-100">
-                        {DOC_GROUPS.map((group) => (
-                            <div key={group.key}>
-                                <div className="bg-white px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 border-b border-[#ECECEF]">
-                                    {group.title}
+                        {ALL_DOCS.map((doc) => {
+                            const path = typeof initial[doc.name] === 'string' && initial[doc.name] !== ''
+                                ? initial[doc.name]
+                                : null;
+                            const dateVal = doc.dateField ? initial[doc.dateField] : null;
+                            return (
+                                <div key={doc.name} className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                        <span
+                                            className={`w-2 h-2 rounded-full shrink-0 ${path ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="font-semibold text-slate-800">{doc.label}</span>
+                                        {doc.dateField && (
+                                            <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
+                                                {doc.shortDateLabel}: {dateVal ? formatDateID(dateVal) : '—'}
+                                            </span>
+                                        )}
+                                        {doc.optionalNote && !path && (
+                                            <span className="text-[11px] text-slate-400">Opsional</span>
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0 max-w-full">
+                                        {path ? (
+                                            <>
+                                                <span className="text-[11px] text-slate-500 truncate max-w-[180px] sm:max-w-[260px]">
+                                                    {path.split('/').pop()}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openPreview(doc.label, null, path)}
+                                                    className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                                                >
+                                                    <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
+                                                    <span>Preview</span>
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <span className="text-[11px] text-slate-400">Belum diunggah</span>
+                                        )}
+                                    </div>
                                 </div>
-                                <div className="divide-y divide-slate-100">
-                                    {group.items.map((doc) => {
-                                        const path = typeof initial[doc.name] === 'string' && initial[doc.name] !== ''
-                                            ? initial[doc.name]
-                                            : null;
-                                        const dateVal = doc.dateField ? initial[doc.dateField] : null;
-                                        return (
-                                            <div key={doc.name} className="px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                                <div className="flex flex-wrap items-center gap-2 min-w-0">
-                                                    <span
-                                                        className={`w-2 h-2 rounded-full shrink-0 ${path ? 'bg-emerald-500' : 'bg-slate-300'}`}
-                                                        aria-hidden="true"
-                                                    />
-                                                    <span className="font-semibold text-slate-800">{doc.label}</span>
-                                                    {doc.dateField && (
-                                                        <span className="inline-flex items-center rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 tabular-nums">
-                                                            {doc.shortDateLabel}: {dateVal ? formatDateID(dateVal) : '—'}
-                                                        </span>
-                                                    )}
-                                                    {doc.optionalNote && !path && (
-                                                        <span className="text-[11px] text-slate-400">Opsional</span>
-                                                    )}
-                                                </div>
-                                                <div className="flex items-center gap-2 shrink-0 max-w-full">
-                                                    {path ? (
-                                                        <>
-                                                            <span className="text-[11px] text-slate-500 truncate max-w-[180px] sm:max-w-[260px]">
-                                                                {path.split('/').pop()}
-                                                            </span>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openPreview(doc.label, null, path)}
-                                                                className="inline-flex items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
-                                                            >
-                                                                <IconFileText className="w-3.5 h-3.5" aria-hidden="true" />
-                                                                <span>Preview</span>
-                                                            </button>
-                                                        </>
-                                                    ) : (
-                                                        <span className="text-[11px] text-slate-400">Belum diunggah</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -790,12 +779,12 @@ export default function LooLegalForm({
                 </div>
             </div>
 
-            {/* Blok 2: Checklist & Unggah Berkas Legalitas (Opsi 1A + Opsi 3A) */}
+            {/* Blok 2: Checklist & Unggah Berkas Legalitas (tanpa sub-judul grup) */}
             <div className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
                 <div className="border-b-[1.5px] border-[#D4D4D8] bg-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                            Berkas Legalitas
+                            Legalitas
                         </p>
                         <p className="text-[11px] text-slate-500 mt-0.5">
                             Format PDF, JPG, JPEG, PNG · Maks. 5 MB per berkas
@@ -806,31 +795,22 @@ export default function LooLegalForm({
                     </Badge>
                 </div>
 
-                <div>
-                    {DOC_GROUPS.map((group) => (
-                        <div key={group.key}>
-                            <div className="bg-white px-4 py-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 border-y border-[#ECECEF] first:border-t-0">
-                                {group.title}
-                            </div>
-                            <div className="divide-y divide-slate-100">
-                                {group.items.map((doc) => (
-                                    <LegalDocRow
-                                        key={doc.name}
-                                        doc={doc}
-                                        looId={looId}
-                                        data={data}
-                                        initial={initial}
-                                        errors={errors}
-                                        fileClientErrors={fileClientErrors}
-                                        onSelectFile={selectSingleFile}
-                                        onRemoveFile={removeSingleFile}
-                                        onUndoRemoveFile={undoRemoveSingleFile}
-                                        onFieldChange={setField}
-                                        onPreviewFile={openPreview}
-                                    />
-                                ))}
-                            </div>
-                        </div>
+                <div className="divide-y divide-slate-100">
+                    {ALL_DOCS.map((doc) => (
+                        <LegalDocRow
+                            key={doc.name}
+                            doc={doc}
+                            looId={looId}
+                            data={data}
+                            initial={initial}
+                            errors={errors}
+                            fileClientErrors={fileClientErrors}
+                            onSelectFile={selectSingleFile}
+                            onRemoveFile={removeSingleFile}
+                            onUndoRemoveFile={undoRemoveSingleFile}
+                            onFieldChange={setField}
+                            onPreviewFile={openPreview}
+                        />
                     ))}
                 </div>
             </div>

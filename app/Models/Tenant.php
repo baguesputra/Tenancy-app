@@ -81,14 +81,18 @@ class Tenant extends Model
         // NIB
         'nib_file_path',
 
-        // Akte Pendirian
+        // Akte Pendirian & Perubahan
         'akta_number',
+        'akta_pendirian_date',
         'akta_date',
         'akta_perubahan_date',
+        'sk_akta_perubahan_date',
         'akta_kemenkeh_number',
         'notaris_name',
+        'akta_pendirian_file_path',
         'akta_file_path',
         'akta_perubahan_file_path',
+        'sk_akta_perubahan_file_path',
         'power_of_attorney_file_path',
 
         // Domisili
@@ -110,8 +114,10 @@ class Tenant extends Model
             'opening_target_date' => 'date',
             'siup_expired_date' => 'date',
             'tdp_expired_date' => 'date',
+            'akta_pendirian_date' => 'date',
             'akta_date' => 'date',
             'akta_perubahan_date' => 'date',
+            'sk_akta_perubahan_date' => 'date',
             'domisili_expired_date' => 'date',
         ];
     }

@@ -23,8 +23,10 @@ const EMPTY_PROFILE_CHANGES = {
     trade_name: '',
     legal_entity_name: '',
     entity_type: '',
+    akta_pendirian_date: '',
     akta_date: '',
     akta_perubahan_date: '',
+    sk_akta_perubahan_date: '',
     legal_pic_name: '',
     legal_pic_phone: '',
     legal_pic_email: '',
@@ -45,10 +47,12 @@ const EMPTY_CHANGE_PAYLOAD = {
 const LEGAL_DOC_SLOTS = [
     { key: 'npwp', label: 'NPWP' },
     { key: 'nib', label: 'NIB' },
+    { key: 'akta_pendirian', label: 'Akta Pendirian' },
     { key: 'sk_pendirian', label: 'SK Pendirian' },
     { key: 'akta_perubahan_terakhir', label: 'Akta Perubahan Terakhir' },
-    { key: 'surat_kuasa', label: 'Surat Kuasa' },
+    { key: 'sk_akta_perubahan', label: 'SK Akta Perubahan' },
     { key: 'ktp', label: 'KTP' },
+    { key: 'surat_kuasa', label: 'Surat Kuasa' },
     { key: 'ktp_badan_hukum', label: 'KTP Penerima Kuasa' },
 ];
 
@@ -136,8 +140,10 @@ export default function PsmAddendumModal({
                 trade_name: pc.trade_name ?? '',
                 legal_entity_name: pc.legal_entity_name ?? '',
                 entity_type: pc.entity_type ?? '',
+                akta_pendirian_date: pc.akta_pendirian_date ?? '',
                 akta_date: pc.akta_date ?? '',
                 akta_perubahan_date: pc.akta_perubahan_date ?? '',
+                sk_akta_perubahan_date: pc.sk_akta_perubahan_date ?? '',
                 legal_pic_name: pc.legal_pic_name ?? '',
                 legal_pic_phone: pc.legal_pic_phone ?? '',
                 legal_pic_email: pc.legal_pic_email ?? '',
@@ -523,6 +529,13 @@ export default function PsmAddendumModal({
                                     <option value="Perorangan">Perorangan</option>
                                 </SelectInput>
                             </FormField>
+                            <FormField compact label="Tgl Akta Pendirian" error={errors['profile_changes.akta_pendirian_date']} className="mb-0">
+                                <DateInput
+                                    value={profileChanges.akta_pendirian_date}
+                                    disabled={isSignedLocked}
+                                    onChange={(e) => setProfileField('akta_pendirian_date', e.target.value)}
+                                />
+                            </FormField>
                             <FormField compact label="Tgl SK Pendirian" error={errors['profile_changes.akta_date']} className="mb-0">
                                 <DateInput
                                     value={profileChanges.akta_date}
@@ -535,6 +548,13 @@ export default function PsmAddendumModal({
                                     value={profileChanges.akta_perubahan_date}
                                     disabled={isSignedLocked}
                                     onChange={(e) => setProfileField('akta_perubahan_date', e.target.value)}
+                                />
+                            </FormField>
+                            <FormField compact label="Tgl SK Akta Perubahan" error={errors['profile_changes.sk_akta_perubahan_date']} className="mb-0">
+                                <DateInput
+                                    value={profileChanges.sk_akta_perubahan_date}
+                                    disabled={isSignedLocked}
+                                    onChange={(e) => setProfileField('sk_akta_perubahan_date', e.target.value)}
                                 />
                             </FormField>
                         </div>

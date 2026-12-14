@@ -77,9 +77,13 @@ class LooTenantSyncTest extends TestCase
             'entity_type' => 'PT',
             'npwp' => 'loos/1/sections/npwp.pdf',
             'nib' => 'loos/1/sections/nib.pdf',
+            'akta_pendirian' => 'loos/1/sections/akta-pendirian.pdf',
+            'tgl_akta_pendirian' => '2020-01-10',
             'sk_pendirian' => 'loos/1/sections/sk.pdf',
             'tgl_sk_pendirian' => '2020-01-15',
             'akta_perubahan_terakhir' => 'loos/1/sections/akta-perubahan.pdf',
+            'sk_akta_perubahan' => 'loos/1/sections/sk-perubahan.pdf',
+            'tgl_sk_akta_perubahan' => '2024-03-20',
             'surat_kuasa' => 'loos/1/sections/surat-kuasa.pdf',
             'ktp' => 'loos/1/sections/ktp.pdf',
             'ktp_badan_hukum' => 'loos/1/sections/ktp-badan-hukum.pdf',
@@ -170,8 +174,12 @@ class LooTenantSyncTest extends TestCase
         $this->assertSame('PT Senja Abadi', $tenant->legal_entity_name);
         $this->assertSame('loos/1/sections/npwp.pdf', $tenant->npwp_file_path);
         $this->assertSame('loos/1/sections/nib.pdf', $tenant->nib_file_path);
+        $this->assertSame('loos/1/sections/akta-pendirian.pdf', $tenant->akta_pendirian_file_path);
+        $this->assertSame('2020-01-10', $tenant->akta_pendirian_date?->toDateString());
         $this->assertSame('loos/1/sections/sk.pdf', $tenant->akta_file_path);
         $this->assertSame('loos/1/sections/akta-perubahan.pdf', $tenant->akta_perubahan_file_path);
+        $this->assertSame('loos/1/sections/sk-perubahan.pdf', $tenant->sk_akta_perubahan_file_path);
+        $this->assertSame('2024-03-20', $tenant->sk_akta_perubahan_date?->toDateString());
         $this->assertSame('loos/1/sections/surat-kuasa.pdf', $tenant->power_of_attorney_file_path);
         $this->assertSame('loos/1/sections/ktp.pdf', $tenant->ktp_file_path);
         $this->assertSame('loos/1/sections/ktp-badan-hukum.pdf', $tenant->ktp_badan_hukum_file_path);

@@ -785,10 +785,14 @@ class PsmContractTest extends TestCase
                     'brand_name' => 'Brand Baru',
                     'legal_entity_name' => 'PT Baru Sejahtera',
                     'entity_type' => 'PT',
+                    'akta_pendirian_date' => '2026-11-10',
+                    'sk_akta_perubahan_date' => '2026-12-01',
                     'legal_pic_name' => 'Bapak Legal Baru',
                 ],
                 'legal_doc_files' => [
                     'npwp' => UploadedFile::fake()->create('npwp-baru.pdf', 120, 'application/pdf'),
+                    'akta_pendirian' => UploadedFile::fake()->create('akta-pendirian-baru.pdf', 120, 'application/pdf'),
+                    'sk_akta_perubahan' => UploadedFile::fake()->create('sk-perubahan-baru.pdf', 120, 'application/pdf'),
                 ],
             ])
             ->assertRedirect();
@@ -821,9 +825,13 @@ class PsmContractTest extends TestCase
         $this->assertSame('Brand Baru', $tenant->name);
         $this->assertSame('PT Baru Sejahtera', $tenant->legal_entity_name);
         $this->assertSame('PT', $tenant->entity_type);
+        $this->assertSame('2026-11-10', $tenant->akta_pendirian_date?->toDateString());
+        $this->assertSame('2026-12-01', $tenant->sk_akta_perubahan_date?->toDateString());
         $this->assertSame('Bapak Legal Baru', $tenant->legal_pic_name);
         $this->assertSame($addendum->id, $tenant->last_legal_addendum_id);
         $this->assertNotSame($oldNpwpPath, $tenant->npwp_file_path);
+        $this->assertNotNull($tenant->akta_pendirian_file_path);
+        $this->assertNotNull($tenant->sk_akta_perubahan_file_path);
         $this->assertSame($oldNpwpPath, $legalSection->data['npwp'], 'Arsip LOO awal tidak boleh tertimpa');
 
         $this->actingAs($legal)
@@ -835,10 +843,22 @@ class PsmContractTest extends TestCase
                 ->where('legalDocs.0.key', 'npwp')
                 ->where('legalDocs.0.source', 'addendum')
                 ->where('legalDocs.0.filename', 'npwp-baru.pdf')
+                ->where('legalDocs.2.key', 'akta_pendirian')
+                ->where('legalDocs.2.source', 'addendum')
+                ->where('legalDocs.2.filename', 'akta-pendirian-baru.pdf')
+                ->where('legalDocs.5.key', 'sk_akta_perubahan')
+                ->where('legalDocs.5.source', 'addendum')
+                ->where('legalDocs.5.filename', 'sk-perubahan-baru.pdf')
             );
 
         $this->actingAs($legal)
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
+            ->assertOk();
+        $this->actingAs($legal)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/akta_pendirian")
+            ->assertOk();
+        $this->actingAs($legal)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_akta_perubahan")
             ->assertOk();
     }
 

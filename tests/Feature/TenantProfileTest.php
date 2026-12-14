@@ -298,7 +298,9 @@ class TenantProfileTest extends TestCase
         ]);
 
         Storage::disk('public')->put("loos/{$loo->id}/sections/npwp.pdf", '%PDF-1.4 npwp');
+        Storage::disk('public')->put("loos/{$loo->id}/sections/akta-pendirian.pdf", '%PDF-1.4 akta pendirian');
         Storage::disk('public')->put("loos/{$loo->id}/sections/sk.pdf", '%PDF-1.4 sk');
+        Storage::disk('public')->put("loos/{$loo->id}/sections/sk-perubahan.pdf", '%PDF-1.4 sk perubahan');
 
         LooSection::create([
             'loo_id' => $loo->id,
@@ -308,8 +310,12 @@ class TenantProfileTest extends TestCase
                 'entity_name' => 'PT Kopi LOO',
                 'entity_type' => 'PT',
                 'npwp' => "loos/{$loo->id}/sections/npwp.pdf",
+                'tgl_akta_pendirian' => '2022-05-01',
+                'akta_pendirian' => "loos/{$loo->id}/sections/akta-pendirian.pdf",
                 'tgl_sk_pendirian' => '2022-05-10',
                 'sk_pendirian' => "loos/{$loo->id}/sections/sk.pdf",
+                'tgl_sk_akta_perubahan' => '2024-06-15',
+                'sk_akta_perubahan' => "loos/{$loo->id}/sections/sk-perubahan.pdf",
             ],
             'is_submitted' => true,
             'submitted_at' => now(),
@@ -336,7 +342,7 @@ class TenantProfileTest extends TestCase
             'created_by' => $legalUser->id,
         ]);
 
-        // Role dengan izin legalitas + PSM melihat sumber LOO, PSM, dan seluruh 7 slot berkas legal
+        // Role dengan izin legalitas + PSM melihat sumber LOO, PSM, dan seluruh 9 slot berkas legal
         $this->actingAs($legalUser)
             ->get("/tenant-profiles/{$tenant->id}/detail")
             ->assertOk()
@@ -351,20 +357,32 @@ class TenantProfileTest extends TestCase
                 ->where('psmContracts.0.psm_number', 'PSM/LGL/2026/001')
                 ->where('canViewLegalDocs', true)
                 ->where('isRestrictedLegalView', false)
-                ->has('legalDocs', 7)
+                ->has('legalDocs', 9)
                 ->where('legalDocs.0.key', 'npwp')
                 ->where('legalDocs.0.has_file', true)
                 ->where('legalDocs.1.key', 'nib')
                 ->where('legalDocs.1.has_file', false)
-                ->where('legalDocs.2.key', 'sk_pendirian')
+                ->where('legalDocs.2.key', 'akta_pendirian')
                 ->where('legalDocs.2.has_file', true)
+                ->where('legalDocs.2.date', '2022-05-01')
+                ->where('legalDocs.3.key', 'sk_pendirian')
+                ->where('legalDocs.3.has_file', true)
+                ->where('legalDocs.5.key', 'sk_akta_perubahan')
+                ->where('legalDocs.5.has_file', true)
+                ->where('legalDocs.5.date', '2024-06-15')
             );
 
         $this->actingAs($legalUser)
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
             ->assertOk();
         $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/akta_pendirian")
+            ->assertOk();
+        $this->actingAs($legalUser)
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_pendirian")
+            ->assertOk();
+        $this->actingAs($legalUser)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_akta_perubahan")
             ->assertOk();
 
         // Divisi tenancy melihat read-only hanya NPWP & NIB (selaras config/loo.php), ditolak untuk berkas privat lain
@@ -383,7 +401,13 @@ class TenantProfileTest extends TestCase
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/npwp")
             ->assertOk();
         $this->actingAs($tenancyViewer)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/akta_pendirian")
+            ->assertForbidden();
+        $this->actingAs($tenancyViewer)
             ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_pendirian")
+            ->assertForbidden();
+        $this->actingAs($tenancyViewer)
+            ->get("/tenant-profiles/{$tenant->id}/legal-docs/sk_akta_perubahan")
             ->assertForbidden();
 
         // Role operasional biasa tidak boleh melihat PSM maupun berkas legalitas
@@ -607,7 +631,7 @@ class TenantProfileTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('canViewLegalDocs', true)
                 ->where('isRestrictedLegalView', false)
-                ->has('legalDocs', 7)
+                ->has('legalDocs', 9)
                 ->where('legalDocs.0.has_file', false)
             );
 
