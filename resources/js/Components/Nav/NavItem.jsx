@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { matchNavItem } from './navConfig';
 
 /**
- * Satu baris navigasi sidebar (Midnight Sapphire `#11284B → #193866`, Konsep B4 + Hover Konsep A Architectural Left Rail + Active Konsep 1 Frosted Glass Pill + Top Specular Bevel).
+ * Satu baris navigasi sidebar Modern Corporate Enterprise (Executive Sapphire Descent 1A + Crisp Ivory Active Pill 2B + Micro-Polish 4A).
  *
- * - Rest: teks `13px font-normal text-white/72`, ikon `text-white/52`.
- * - Hover (Konsep A): tint halus `bg-white/[0.05]` + hairline `ring-white/[0.09]` + rel preview kiri `2px` (`h-3.5 bg-white/50`).
- * - Active (Konsep 1): kapsul kaca beku (`bg-white/[0.13]`) dengan hairline keliling (`ring-white/[0.18]`), bevel specular 1px di tepi atas, serta ikon `#93C5FD` + teks `font-semibold text-white` agar selaras dengan kartu identitas H1.
- * - Rail ciut: kotak ikon simetris `40×40px` (`bg-white/[0.14]`) dengan bevel specular & ring yang sama + tooltip `fixed` horizontal.
+ * - Rest: teks `13px font-medium text-white/78`, ikon `text-white/60`.
+ * - Hover (Tenang): elevasi bersih `bg-white/[0.075]` (collapsed `bg-white/[0.08]`) tanpa border/bar samping, teks `text-white`.
+ * - Active (2B Crisp Ivory Active Pill): kapsul putih gading `#F8FAFC` dengan teks `#0F2547 font-semibold`, ikon `#1B3F73`, serta badge kontras tinggi di atas permukaan terang.
+ * - Rail ciut: kotak ikon `40×40px` + Dark Midnight tooltip.
  */
 export default function NavItem({
     item,
@@ -38,36 +38,36 @@ export default function NavItem({
     const hideTip = () => setTipTop(null);
 
     const rowClass = collapsed
-        ? `justify-center h-10 w-10 mx-auto rounded-lg ${
+        ? `justify-center h-10 w-10 mx-auto rounded-[7px] ${
             isActive
-                ? 'bg-white/[0.14] text-white ring-1 ring-inset ring-white/[0.20] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_6px_rgba(6,16,36,0.28)]'
-                : 'text-white/70 ring-1 ring-inset ring-transparent hover:bg-white/[0.06] hover:ring-white/[0.12] hover:text-white'
+                ? 'bg-[#F8FAFC] text-[#0F2547] shadow-[0_2px_10px_-1px_rgba(4,12,28,0.36),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                : 'text-white/68 hover:bg-white/[0.08] hover:text-white'
         }`
-        : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-lg text-[13px] tracking-[-0.01em] leading-snug ${
+        : `gap-2.5 px-2.5 py-2 min-h-[38px] rounded-[7px] text-[13px] tracking-[-0.01em] leading-snug ${
             isActive
-                ? 'bg-white/[0.13] text-white font-semibold ring-1 ring-inset ring-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_6px_rgba(6,16,36,0.28)]'
-                : 'text-white/72 font-normal ring-1 ring-inset ring-transparent hover:bg-white/[0.05] hover:ring-white/[0.09] hover:text-white'
+                ? 'bg-[#F8FAFC] text-[#0F2547] font-semibold shadow-[0_2px_10px_-1px_rgba(4,12,28,0.34),inset_0_1px_0_rgba(255,255,255,0.9)]'
+                : 'text-white/78 font-medium hover:bg-white/[0.075] hover:text-white'
         }`;
 
     const badgeText = badge?.count > 99 ? '99+' : badge?.count;
 
     const expandedBadgeClass = isActive
         ? (badge?.tone === 'urgent'
-            ? 'bg-[#FF6B6B]/30 text-white ring-1 ring-inset ring-[#FF8A8A]/60'
+            ? 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200'
             : badge?.tone === 'live'
-                ? 'bg-emerald-400/25 text-emerald-50 ring-1 ring-inset ring-emerald-300/50'
-                : 'bg-white/20 text-white ring-1 ring-inset ring-white/25')
+                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200'
+                : 'bg-[#0F2547]/[0.09] text-[#0F2547] ring-1 ring-inset ring-[#0F2547]/15')
         : (badge?.tone === 'urgent'
-            ? 'bg-[#FF6B6B]/25 text-white ring-1 ring-inset ring-[#FF6B6B]/50'
+            ? 'bg-[#EF4444]/22 text-[#FCA5A5] ring-1 ring-inset ring-[#F87171]/35'
             : badge?.tone === 'live'
-                ? 'bg-emerald-400/25 text-white ring-1 ring-inset ring-emerald-300/40'
-                : 'bg-white/15 text-white/90');
+                ? 'bg-emerald-400/18 text-emerald-200 ring-1 ring-inset ring-emerald-400/30'
+                : 'bg-white/[0.10] text-white/82 ring-1 ring-inset ring-white/[0.08]');
 
     const collapsedDotClass = badge?.liveDot
-        ? 'bg-emerald-400 animate-pulse motion-reduce:animate-none'
+        ? (isActive ? 'bg-emerald-500 animate-pulse motion-reduce:animate-none' : 'bg-emerald-400 animate-pulse motion-reduce:animate-none')
         : badge?.tone === 'urgent'
-            ? 'bg-[#FF6B6B]'
-            : 'bg-white';
+            ? (isActive ? 'bg-red-500' : 'bg-[#FF6B6B]')
+            : (isActive ? 'bg-[#1B3F73]' : 'bg-white');
 
     return (
         <Link
@@ -79,20 +79,13 @@ export default function NavItem({
             onMouseLeave={collapsed ? hideTip : undefined}
             onFocus={collapsed ? showTip : undefined}
             onBlur={collapsed ? hideTip : undefined}
-            className={`group relative flex items-center transition-[background-color,color,box-shadow] duration-100 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${rowClass}`}
+            className={`group relative flex items-center transition-[background-color,color,box-shadow] duration-100 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 ${isActive ? 'focus-visible:outline-[#93C5FD]' : 'focus-visible:outline-white'} ${rowClass}`}
         >
-            {!isActive && (
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-3.5 w-[2px] rounded-r-full bg-white/50 origin-center scale-y-50 opacity-0 transition-[opacity,transform] duration-100 ease-out motion-reduce:transition-none group-hover:opacity-100 group-hover:scale-y-100 group-focus-visible:opacity-100 group-focus-visible:scale-y-100"
-                />
-            )}
-
             {item.icon && (
                 <span
                     className={`shrink-0 transition-colors duration-100 ${collapsed
-                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#93C5FD] [&>svg]:[stroke-width:2.1]' : 'text-white/62 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`
-                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#93C5FD] [&>svg]:[stroke-width:2.1]' : 'text-white/52 group-hover:text-white [&>svg]:[stroke-width:1.8]'}`}`}
+                        ? `[&>svg]:h-[19px] [&>svg]:w-[19px] ${isActive ? 'text-[#1B3F73] [&>svg]:[stroke-width:2.1]' : 'text-white/65 group-hover:text-white [&>svg]:[stroke-width:1.75]'}`
+                        : `[&>svg]:h-[18px] [&>svg]:w-[18px] ${isActive ? 'text-[#1B3F73] [&>svg]:[stroke-width:2.1]' : 'text-white/60 group-hover:text-white/92 [&>svg]:[stroke-width:1.75]'}`}`}
                     aria-hidden="true"
                 >
                     {item.icon}
@@ -102,7 +95,7 @@ export default function NavItem({
             {collapsed && badge && (
                 <span
                     aria-hidden="true"
-                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-[#2B4F86]' : 'ring-[#153059]'} ${collapsedDotClass}`}
+                    className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ${isActive ? 'ring-[#F8FAFC]' : 'ring-[#102546]'} ${collapsedDotClass}`}
                 />
             )}
 
@@ -115,12 +108,12 @@ export default function NavItem({
                 >
                     {badge.liveDot && (
                         <span
-                            className="h-1.5 w-1.5 rounded-full bg-emerald-300 animate-pulse motion-reduce:animate-none"
+                            className={`h-1.5 w-1.5 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-emerald-300'} animate-pulse motion-reduce:animate-none`}
                             aria-hidden="true"
                         />
                     )}
                     <span
-                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono font-semibold tabular-nums leading-none ${expandedBadgeClass}`}
+                        className={`rounded-[5px] min-w-[20px] text-center px-1.5 py-[3px] text-[10.5px] font-mono font-semibold tabular-nums leading-none ${expandedBadgeClass}`}
                     >
                         {badgeText}
                     </span>
@@ -131,12 +124,12 @@ export default function NavItem({
                 <span
                     aria-hidden="true"
                     style={{ top: tipTop }}
-                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#11284B] shadow-[0_4px_12px_-2px_rgba(15,23,42,0.14)] animate-[railTipIn_110ms_ease-out]"
+                    className="pointer-events-none fixed left-full z-50 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/12 bg-[#081529] px-2.5 py-1.5 text-[11.5px] font-medium text-white shadow-[0_8px_20px_-4px_rgba(4,12,28,0.45)] animate-[railTipIn_110ms_ease-out]"
                 >
                     <span className="flex items-center gap-2">
                         <span>{label}</span>
                         {badge && (
-                            <span className="rounded bg-[#11284B]/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-[#11284B]">
+                            <span className="rounded-[4px] bg-white/12 px-1.5 py-0.5 text-[10px] font-mono font-semibold tabular-nums text-white/90">
                                 {badgeText}
                             </span>
                         )}
