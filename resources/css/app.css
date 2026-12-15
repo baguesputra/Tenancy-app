@@ -159,12 +159,19 @@ samp,
   display: none;
 }
 
-/* Konsep A1+T1 (Crisp White Ultra-Clean Corporate Sidebar) + True Neutral Zinc Hairlines (#FAFAFA) & Crisp White Surfaces */
+/* Konsep B4 (Architectural Layered Edge) + Brand Primary Navy (#1B365D) Sidebar + True Neutral Zinc Hairlines (#FAFAFA) & Crisp White Surfaces */
 @layer components {
-  /* Sidebar Modern Corporate Enterprise (A1+T1: Crisp White Full-Height) */
+  /* Sidebar Modern Corporate Enterprise (Brand Primary Navy #1B365D → #152B4A selaras tombol + Buat LOO) */
   .sidebar-corporate-surface {
-    background-color: #ffffff;
-    border-right: 1px solid #e4e4e7;
+    background-color: #1b365d;
+    background-image:
+      radial-gradient(120% 55% at 0% 0%, rgba(255, 255, 255, 0.06) 0%, transparent 65%),
+      linear-gradient(180deg, #214270 0%, #1b365d 38%, #172f52 74%, #152b4a 100%);
+    border-right: 1px solid #122540;
+    box-shadow:
+      4px 0 24px -4px rgba(21, 43, 74, 0.24),
+      1px 0 6px -1px rgba(21, 43, 74, 0.14),
+      inset -1px 0 0 rgba(255, 255, 255, 0.10);
   }
   .app-shell-frame,
   .app-workspace,
