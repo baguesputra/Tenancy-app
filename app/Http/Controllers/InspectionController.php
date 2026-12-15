@@ -9,18 +9,18 @@ use App\Models\InspectionPhoto;
 use App\Models\ScannableCode;
 use App\Services\InspectionFindingService;
 use App\Services\InspectionService;
+use App\Services\QrCodeService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class InspectionController extends Controller
 {
     public function __construct(
         private InspectionService $inspectionService,
         private InspectionFindingService $findingService,
+        private QrCodeService $qrCode,
     ) {}
 
     public function show(Inspection $inspection, Request $request)
@@ -139,15 +139,12 @@ class InspectionController extends Controller
             ]));
         }
 
+        $inspection->loadMissing('tenant');
         $url = $inspection->scanUrl;
 
         return [
             'url' => $url,
-            'qr' => Cache::remember(
-                'inspection-qr.'.md5($url),
-                3600,
-                fn () => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::size(200)->generate($url))
-            ),
+            'qr' => $this->qrCode->forTenant($url, $inspection->tenant, 400),
         ];
     }
 

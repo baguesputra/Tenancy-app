@@ -60,8 +60,8 @@
             <div class="content">
                 <div class="qr-wrap">
                     <div class="qr-box">
-                        @if ($unit->scanUrl)
-                            <img src="data:image/svg+xml;base64,{{ base64_encode((string) QrCode::size(220)->generate($unit->scanUrl)) }}" alt="QR {{ $unit->unit_code }}">
+                        @if (! empty($qrs[$unit->id] ?? null))
+                            <img src="{{ $qrs[$unit->id] }}" alt="QR {{ $unit->unit_code }}">
                         @endif
                     </div>
                 </div>

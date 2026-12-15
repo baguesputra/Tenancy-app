@@ -15,6 +15,7 @@ use App\Services\DepartmentResolver;
 use App\Services\PermitRequestService;
 use App\Services\PermitRequestVisibilityService;
 use App\Services\PermitScanWindowService;
+use App\Services\QrCodeService;
 use App\Services\TenantScopeService;
 use App\Support\PermitActivityQuery;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -25,7 +26,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 use Spatie\Permission\Models\Role;
 
 class PermitRequestController extends Controller
@@ -35,6 +35,7 @@ class PermitRequestController extends Controller
         private TenantScopeService $tenantScope,
         private PermitRequestVisibilityService $visibility,
         private DepartmentResolver $departments,
+        private QrCodeService $qrCode,
     ) {}
 
     private const PRIVILEGED_ROLES = ['manager', 'admin', 'super_admin'];
@@ -746,7 +747,7 @@ class PermitRequestController extends Controller
      */
     private function publicShare(PermitRequest $permitRequest): ?array
     {
-        $permitRequest->loadMissing(['approvals' => fn ($q) => $q->orderBy('order')]);
+        $permitRequest->loadMissing(['tenant', 'approvals' => fn ($q) => $q->orderBy('order')]);
 
         $isInactive = in_array($permitRequest->status, ['rejected', 'cancelled', 'expired', 'closed'], true);
         $bsStep = $permitRequest->approvals->firstWhere('step_key', 'bs');
@@ -760,7 +761,7 @@ class PermitRequestController extends Controller
 
         return [
             'url' => $permitRequest->scan_url,
-            'qr' => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::size(200)->generate($permitRequest->scan_url)),
+            'qr' => $this->qrCode->forTenant($permitRequest->scan_url, $permitRequest->tenant, 440),
             'scan_window' => $permitRequest->isScanWindowLimited()
                 ? app(PermitScanWindowService::class)->summary()
                 : null,
@@ -808,6 +809,9 @@ class PermitRequestController extends Controller
             'expiresLabel' => $permitRequest->expires_at?->translatedFormat('d M Y, H:i').' WITA',
             'isGoods' => $permitRequest->is_goods_permit,
             'logoData' => $logoData,
+            'qrDataUri' => $permitRequest->scanUrl
+                ? $this->qrCode->forTenant($permitRequest->scanUrl, $permitRequest->tenant, 440)
+                : null,
             'scanWindowSummary' => $permitRequest->isScanWindowLimited() ? $scanWindow->summary() : null,
         ])->setPaper('a6');
 

@@ -1780,13 +1780,13 @@ export default function Show({
                         <div className="mt-6 flex w-full items-center gap-2.5">
                             <a
                                 href={unitQr}
-                                download={`QR-Unit-${unitCode}-${tenant.name}.svg`}
+                                download={`QR-Unit-${unitCode}-${tenant.name}.png`}
                                 className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#1B365D] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#142A4A] focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                             >
                                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                                 </svg>
-                                Unduh File SVG
+                                Unduh Gambar PNG
                             </a>
 
                             <button

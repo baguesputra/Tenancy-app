@@ -7,17 +7,17 @@ use App\Models\Unit;
 use App\Models\UnitAssignment;
 use App\Services\BranchScopeService;
 use App\Services\DepartmentResolver;
+use App\Services\QrCodeService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class UnitController extends Controller
 {
     public function __construct(
         private BranchScopeService $branchScope,
         private DepartmentResolver $departments,
+        private QrCodeService $qrCode,
     ) {}
 
     public function index(Request $request)
@@ -27,7 +27,7 @@ class UnitController extends Controller
             'activeTenancy.tenant',
             'activeAssignment.department',
             'assignments.department',
-            'group.activeTenancy',
+            'group.activeTenancy.tenant',
             'scannableCode',
         ])
             ->when($request->search, fn ($q) => $q->where(function ($qq) use ($request) {
@@ -107,8 +107,9 @@ class UnitController extends Controller
             $unit->scan_url = $unit->scanUrl;
             $unit->has_polygon = is_array($unit->polygon_points) && count($unit->polygon_points) >= 3;
             $token = $unit->scannableCode?->token;
+            $qrTenant = $unit->activeTenancy?->tenant ?? $unit->group->first()?->activeTenancy?->tenant;
             $unit->qr_image = $token
-                ? Cache::rememberForever('unit-qr.'.$token, fn () => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::size(220)->generate($unit->scanUrl)))
+                ? $this->qrCode->forTenant($unit->scanUrl, $qrTenant, 440)
                 : null;
 
             return $unit;

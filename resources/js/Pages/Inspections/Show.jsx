@@ -294,7 +294,7 @@ export default function Show({ inspection, checklistSnapshot, findings = [], sha
                                     </button>
                                     <a
                                         href={share.qr}
-                                        download={`qr-sidak-${inspection.tenant?.name ?? inspection.id}.svg`}
+                                        download={`qr-sidak-${inspection.tenant?.name ?? inspection.id}.png`}
                                         className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50"
                                     >
                                         Unduh QR

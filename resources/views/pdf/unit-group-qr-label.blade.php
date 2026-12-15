@@ -9,7 +9,8 @@
         .page { border: 1px solid #E2E5EA; border-radius: 16px; overflow: hidden; page-break-after: always; }
         .page:last-child { page-break-after: auto; }
         .header { background: #0F1E36; color: #ffffff; text-align: center; padding: 18px 16px 16px; }
-        .brand { font-size: 17px; font-weight: bold; letter-spacing: 3px; }
+        .logo { width: 48px; height: 48px; background: #ffffff; border-radius: 24px; }
+        .brand { font-size: 17px; font-weight: bold; letter-spacing: 3px; margin-top: 8px; }
         .sub { font-size: 9px; color: #B9C2D0; letter-spacing: 2px; margin-top: 2px; }
         .tag { display: inline-block; font-size: 9px; font-weight: bold; letter-spacing: 1.5px; color: #ffffff; background: #0EA5A4; border-radius: 12px; padding: 5px 14px; margin-top: 10px; }
         .hero { background: #F7F8FA; border-bottom: 1px solid #E2E5EA; padding: 14px 16px 12px; text-align: center; }
@@ -41,6 +42,9 @@
         @endphp
         <div class="page">
             <div class="header">
+                @if (! empty($logos[$group->id] ?? null))
+                    <img class="logo" src="{{ $logos[$group->id] }}" alt="Logo tenant"><br>
+                @endif
                 <div class="brand">DUTA MALL</div>
                 <div class="sub">MANAJEMEN TENANT</div>
                 <div><span class="tag">QR AREA GABUNGAN</span></div>
@@ -54,8 +58,8 @@
             <div class="content">
                 <div class="qr-wrap">
                     <div class="qr-box">
-                        @if ($group->scanUrl)
-                            <img src="data:image/svg+xml;base64,{{ base64_encode((string) QrCode::size(220)->generate($group->scanUrl)) }}" alt="QR {{ $group->name }}">
+                        @if (! empty($qrs[$group->id] ?? null))
+                            <img src="{{ $qrs[$group->id] }}" alt="QR {{ $group->name }}">
                         @endif
                     </div>
                 </div>

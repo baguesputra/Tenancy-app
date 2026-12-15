@@ -3,30 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Models\ScannableCode;
+use App\Models\Tenant;
 use App\Models\Unit;
 use App\Models\UnitGroup;
+use App\Services\QrCodeService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class UnitQrController extends Controller
 {
+    public function __construct(
+        private QrCodeService $qrCode,
+    ) {}
+
     public function single($id, Request $request)
     {
-        $unit = Unit::with(['branch', 'activeTenancy.tenant', 'scannableCode'])->findOrFail($id);
+        $unit = Unit::with(['branch', 'activeTenancy.tenant', 'group.activeTenancy.tenant', 'scannableCode'])->findOrFail($id);
         $user = $request->user();
         abort_unless($unit->branch_id === $user->branch_id || $user->canViewAllBranches(), 403);
         $this->ensureCodes(collect([$unit]));
 
-        $pdf = Pdf::loadView('pdf.unit-qr-label', ['units' => collect([$unit]), 'logos' => $this->logos(collect([$unit]))])
-            ->setPaper('a4');
+        $units = collect([$unit]);
+        $resolveTenant = fn (Unit $u): ?Tenant => $u->activeTenancy?->tenant ?? $u->group->first()?->activeTenancy?->tenant;
+
+        $pdf = Pdf::loadView('pdf.unit-qr-label', [
+            'units' => $units,
+            'logos' => $this->logos($units, $resolveTenant),
+            'qrs' => $this->qrImages($units, $resolveTenant),
+        ])->setPaper('a4');
 
         return $pdf->download("QR-Unit-{$unit->unit_code}.pdf");
     }
 
     public function bulk(Request $request)
     {
-        $query = Unit::with(['branch', 'activeTenancy.tenant', 'scannableCode'])
+        $query = Unit::with(['branch', 'activeTenancy.tenant', 'group.activeTenancy.tenant', 'scannableCode'])
             ->when($request->search, fn ($q) => $q->where(function ($qq) use ($request) {
                 $qq->where('unit_code', 'like', "%{$request->search}%")
                     ->orWhere('floor', 'like', "%{$request->search}%")
@@ -51,9 +63,13 @@ class UnitQrController extends Controller
         // ponytail: cap 50 per PDF, queue jika butuh semua sekaligus
         $units = $query->orderBy('unit_code')->limit(50)->get();
         $this->ensureCodes($units);
+        $resolveTenant = fn (Unit $u): ?Tenant => $u->activeTenancy?->tenant ?? $u->group->first()?->activeTenancy?->tenant;
 
-        $pdf = Pdf::loadView('pdf.unit-qr-label', ['units' => $units, 'logos' => $this->logos($units)])
-            ->setPaper('a4');
+        $pdf = Pdf::loadView('pdf.unit-qr-label', [
+            'units' => $units,
+            'logos' => $this->logos($units, $resolveTenant),
+            'qrs' => $this->qrImages($units, $resolveTenant),
+        ])->setPaper('a4');
 
         return $pdf->download('QR-Semua-Unit.pdf');
     }
@@ -65,34 +81,51 @@ class UnitQrController extends Controller
         abort_unless($group->branch_id === $user->branch_id || $user->canViewAllBranches(), 403);
         $this->ensureGroupCodes(collect([$group]));
 
-        $pdf = Pdf::loadView('pdf.unit-group-qr-label', ['groups' => collect([$group])])
-            ->setPaper('a4');
+        $groups = collect([$group]);
+        $resolveTenant = fn (UnitGroup $g): ?Tenant => $g->activeTenancy?->tenant;
+
+        $pdf = Pdf::loadView('pdf.unit-group-qr-label', [
+            'groups' => $groups,
+            'logos' => $this->logos($groups, $resolveTenant),
+            'qrs' => $this->qrImages($groups, $resolveTenant),
+        ])->setPaper('a4');
 
         return $pdf->download("QR-Area-{$group->name}.pdf");
     }
 
-    private function logos($units): array
+    private function qrImages($items, callable $resolveTenant): array
     {
         $out = [];
-        $paths = [];
-        foreach ($units as $unit) {
-            $path = $unit->activeTenancy?->tenant?->logo_path;
-            if ($path) {
-                $paths[$unit->id] = $path;
+        foreach ($items as $item) {
+            if ($item->scanUrl) {
+                $out[$item->id] = $this->qrCode->forTenant($item->scanUrl, $resolveTenant($item), 480);
             }
         }
 
-        return \Cache::remember('unit-qr-logos.'.md5((string) json_encode($paths)), 3600, function () use ($units, $paths) {
+        return $out;
+    }
+
+    private function logos($items, callable $resolveTenant): array
+    {
+        $paths = [];
+        foreach ($items as $item) {
+            $path = $resolveTenant($item)?->logo_path;
+            if ($path) {
+                $paths[$item->id] = $path;
+            }
+        }
+
+        return \Cache::remember('unit-qr-logos.'.md5((string) json_encode($paths)), 3600, function () use ($items, $paths) {
             $out = [];
-            foreach ($units as $unit) {
-                $path = $paths[$unit->id] ?? null;
+            foreach ($items as $item) {
+                $path = $paths[$item->id] ?? null;
                 if ($path && \Storage::disk('public')->exists($path)) {
                     $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
                         'png' => 'image/png',
                         'webp' => 'image/webp',
                         default => 'image/jpeg',
                     };
-                    $out[$unit->id] = 'data:'.$mime.';base64,'.base64_encode(\Storage::disk('public')->get($path));
+                    $out[$item->id] = 'data:'.$mime.';base64,'.base64_encode(\Storage::disk('public')->get($path));
                 }
             }
 

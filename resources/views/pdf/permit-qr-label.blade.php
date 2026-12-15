@@ -51,8 +51,8 @@
     </div>
 
     <div class="qr">
-        @if ($permit->scanUrl)
-            <img src="data:image/svg+xml;base64,{{ base64_encode((string) QrCode::size(220)->generate($permit->scanUrl)) }}" alt="QR {{ $permit->permit_number }}">
+        @if (! empty($qrDataUri))
+            <img src="{{ $qrDataUri }}" alt="QR {{ $permit->permit_number }}">
         @endif
     </div>
 

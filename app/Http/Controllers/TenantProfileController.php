@@ -14,14 +14,13 @@ use App\Models\User;
 use App\Services\BranchScopeService;
 use App\Services\InspectionFindingService;
 use App\Services\PermitRequestVisibilityService;
+use App\Services\QrCodeService;
 use App\Services\TenantScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class TenantProfileController extends Controller
 {
@@ -30,6 +29,7 @@ class TenantProfileController extends Controller
         private TenantScopeService $tenantScope,
         private PermitRequestVisibilityService $permitVisibility,
         private InspectionFindingService $findingService,
+        private QrCodeService $qrCode,
     ) {}
 
     public function index(Request $request)
@@ -349,9 +349,8 @@ class TenantProfileController extends Controller
 
         $activeUnit = $tenant->activeTenancy?->unit;
         $scanUrl = $activeUnit?->scanUrl;
-        // ponytail: QR svg ~2.4KB tapi generate P50 42ms — cache 60m per scanUrl
         $unitQr = $scanUrl
-            ? Cache::remember('tenant-qr.'.md5($scanUrl), 3600, fn () => 'data:image/svg+xml;base64,'.base64_encode((string) QrCode::size(220)->generate($scanUrl)))
+            ? $this->qrCode->forTenant($scanUrl, $tenant, 520)
             : null;
 
         $contactsByType = $tenant->contacts->groupBy(fn ($c) => $c->type ?: 'Umum')->map->values();
