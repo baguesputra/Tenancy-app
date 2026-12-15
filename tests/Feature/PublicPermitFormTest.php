@@ -344,12 +344,27 @@ class PublicPermitFormTest extends TestCase
         $this->get("/formulir/konter/{$counter->public_token}/parkir")->assertStatus(403);
         $this->get("/formulir/konter/{$counter->public_token}/customer")->assertStatus(403);
 
-        // Poster PDF preview & download
+        // Poster PDF preview & download (single + combined 1-page)
         $previewPoster = $this->actingAs($staff)
             ->get("/permit-requests/public-forms/poster/parkir?branch_id={$branch->id}&preview=1")
             ->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $previewPoster->headers->get('Content-Type'));
         $this->assertStringContainsString('inline', (string) $previewPoster->headers->get('Content-Disposition'));
+
+        $combinedPoster = $this->actingAs($staff)
+            ->get("/permit-requests/public-forms/poster/all?branch_id={$branch->id}&preview=1")
+            ->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $combinedPoster->headers->get('Content-Type'));
+        $this->assertStringContainsString('Poster-QR-Form-Publik-', (string) $combinedPoster->headers->get('Content-Disposition'));
+        $this->assertSame(1, preg_match_all('/\/Type\s*\/Page\b(?!s)/', (string) $combinedPoster->getContent()));
+
+        // Hub counter QRs & invites return embedded-logo PNG data URIs
+        $hub = $this->actingAs($staff)
+            ->get("/permit-requests/public-forms?branch_id={$branch->id}")
+            ->assertOk();
+        $hubCounter = $hub->viewData('page')['props']['counter'];
+        $this->assertStringStartsWith('data:image/png;base64,', $hubCounter['parkir_qr']);
+        $this->assertStringStartsWith('data:image/png;base64,', $hubCounter['customer_qr']);
     }
 
     public function test_bot_replay_sqli_formula_injection_and_duplicate_defenses(): void

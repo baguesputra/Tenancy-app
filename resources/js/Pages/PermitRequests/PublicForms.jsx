@@ -106,11 +106,16 @@ export default function PublicForms({
         }
     };
 
-    const openPoster = (type) => {
-        const label = type === 'parkir' ? 'Poster QR Formulir Langganan Parkir' : 'Poster QR Customer Isi Form';
+    const openPoster = (type = 'all') => {
+        const label =
+            type === 'all'
+                ? 'Poster QR Form Publik (Parkir & Customer)'
+                : type === 'parkir'
+                ? 'Poster QR Formulir Langganan Parkir'
+                : 'Poster QR Customer Isi Form';
         setPosterPreview({
             title: label,
-            subtitle: `${activeBranch?.name} · QR Konter Harian`,
+            subtitle: `${activeBranch?.name} · QR Konter Harian (1 Halaman)`,
             url: `/permit-requests/public-forms/poster/${type}?branch_id=${activeBranch?.id}`,
             openedAt: Date.now(),
         });
@@ -162,18 +167,28 @@ export default function PublicForms({
                                 Poster QR bisa dicetak permanen di konter; tenant wajib memasukkan kode harian ini agar form tidak bisa disalahgunakan dari luar konter.
                             </p>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => setConfirmState({ type: 'toggle' })}
-                            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
-                                counter.is_enabled
-                                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            }`}
-                        >
-                            <IconShieldCheck className="h-4 w-4" aria-hidden="true" />
-                            <span>{counter.is_enabled ? 'Nonaktifkan Semua Form Publik' : 'Aktifkan Kembali Form Publik'}</span>
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => openPoster('all')}
+                                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#1B365D] px-3.5 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
+                            >
+                                <IconPrinter className="h-4 w-4" aria-hidden="true" />
+                                <span>Cetak Poster QR (1 Halaman)</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmState({ type: 'toggle' })}
+                                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                                    counter.is_enabled
+                                        ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                        : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                }`}
+                            >
+                                <IconShieldCheck className="h-4 w-4" aria-hidden="true" />
+                                <span>{counter.is_enabled ? 'Nonaktifkan Semua Form Publik' : 'Aktifkan Kembali Form Publik'}</span>
+                            </button>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-12">
@@ -250,26 +265,19 @@ export default function PublicForms({
                                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
                                         <button
                                             type="button"
-                                            onClick={() => openPoster(card.key)}
-                                            className="inline-flex flex-1 min-h-[34px] items-center justify-center gap-1.5 rounded-lg bg-[#1B365D] px-3 text-xs font-semibold text-white hover:bg-[#142A4A] transition-colors"
-                                        >
-                                            <IconPrinter className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Poster QR</span>
-                                        </button>
-                                        <button
-                                            type="button"
                                             onClick={() => copyText(`url-${card.key}`, card.url)}
-                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
+                                            className="inline-flex flex-1 min-h-[34px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                         >
-                                            {copiedKey === `url-${card.key}` ? 'Tersalin' : 'Salin Link'}
+                                            {copiedKey === `url-${card.key}` ? 'Link Tersalin' : 'Salin Link'}
                                         </button>
                                         <a
                                             href={card.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex min-h-[34px] items-center justify-center rounded-lg border border-[#E4E4E7] bg-white px-2.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
+                                            className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D]"
                                             title="Buka halaman form di tab baru"
                                         >
+                                            <span>Buka Form</span>
                                             <IconExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                         </a>
                                     </div>
@@ -448,6 +456,13 @@ export default function PublicForms({
                             <span className="mt-2 text-[11px] text-slate-500 text-center">
                                 Pindai QR ini untuk mengisi formulir tanpa login.
                             </span>
+                            <a
+                                href={inviteModal.qr_svg}
+                                download={`QR-Undangan-${inviteModal.form_type}-${(inviteModal.tenant_name || 'Customer-Umum').replace(/[^A-Za-z0-9\-]+/g, '-')}.png`}
+                                className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1B365D] hover:underline"
+                            >
+                                Unduh Gambar QR (PNG)
+                            </a>
                         </div>
 
                         <div className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] px-3 py-2 text-[11px] font-mono text-slate-600 break-all">

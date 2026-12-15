@@ -6,7 +6,7 @@
         @page { size: A4; margin: 16mm 15mm; }
         * { box-sizing: border-box; }
         body { font-family: sans-serif; color: #0F172A; margin: 0; }
-        .sheet { border: 2px solid #1B365D; padding: 26px 28px; text-align: center; height: 260mm; }
+        .sheet { border: 2px solid #1B365D; padding: 26px 28px; text-align: center; }
         .kop { margin-bottom: 18px; }
         .kop img { width: 170px; }
         .branch { display: inline-block; padding: 5px 14px; border: 1px solid #CBD7E6; border-radius: 999px; font-size: 11px; font-weight: bold; letter-spacing: 1px; color: #1B365D; background: #F7F9FC; margin-bottom: 14px; }

@@ -7,16 +7,17 @@ use App\Models\PublicFormCounter;
 use App\Models\PublicFormInvite;
 use App\Models\Tenant;
 use App\Services\PermitRequestVisibilityService;
+use App\Services\QrCodeService;
 use App\Support\PublicInputSanitizer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
 
 class PermitPublicFormController extends Controller
 {
     public function __construct(
         private PermitRequestVisibilityService $visibility,
+        private QrCodeService $qrCode,
     ) {}
 
     public function index(Request $request)
@@ -36,13 +37,16 @@ class PermitPublicFormController extends Controller
         $parkirUrl = url("/formulir/konter/{$counter->public_token}/parkir");
         $customerUrl = url("/formulir/konter/{$counter->public_token}/customer");
 
-        $invites = PublicFormInvite::with(['tenant:id,name', 'createdBy:id,name'])
+        $invites = PublicFormInvite::with(['tenant:id,name,logo_path', 'createdBy:id,name'])
             ->where('branch_id', $activeBranch->id)
             ->latest('created_at')
             ->limit(25)
             ->get()
             ->map(function (PublicFormInvite $invite) {
                 $inviteUrl = url("/formulir/undangan/{$invite->token}");
+                $qrDataUri = $invite->tenant
+                    ? $this->qrCode->forTenant($inviteUrl, $invite->tenant, 440)
+                    : $this->qrCode->publicForm($inviteUrl, 440);
 
                 return [
                     'id' => $invite->id,
@@ -57,7 +61,7 @@ class PermitPublicFormController extends Controller
                     'created_at' => $invite->created_at?->toIso8601String(),
                     'created_by_name' => $invite->createdBy?->name ?? '—',
                     'url' => $inviteUrl,
-                    'qr_svg' => $this->qrSvgDataUri($inviteUrl, 220),
+                    'qr_svg' => $qrDataUri,
                 ];
             })
             ->values();
@@ -98,9 +102,9 @@ class PermitPublicFormController extends Controller
                 'rotated_by_name' => $counter->rotatedBy?->name,
                 'rotated_at' => $counter->rotated_at?->toIso8601String(),
                 'parkir_url' => $parkirUrl,
-                'parkir_qr' => $this->qrSvgDataUri($parkirUrl, 240),
+                'parkir_qr' => $this->qrCode->publicForm($parkirUrl, 440),
                 'customer_url' => $customerUrl,
-                'customer_qr' => $this->qrSvgDataUri($customerUrl, 240),
+                'customer_qr' => $this->qrCode->publicForm($customerUrl, 440),
             ],
             'invites' => $invites,
             'tenants' => $tenants,
@@ -143,7 +147,7 @@ class PermitPublicFormController extends Controller
 
     public function posterPdf(string $type, Request $request)
     {
-        if (! in_array($type, ['parkir', 'customer'], true)) {
+        if (! in_array($type, ['all', 'parkir', 'customer'], true)) {
             abort(404);
         }
 
@@ -153,30 +157,46 @@ class PermitPublicFormController extends Controller
         $branch = $this->resolveTargetBranch($user, $request->query('branch_id'));
         $counter = PublicFormCounter::forBranch((int) $branch->id);
 
-        $url = url("/formulir/konter/{$counter->public_token}/{$type}");
-        $qrDataUri = $this->qrSvgDataUri($url, 320);
-
         $logoPath = public_path('images/logo.png');
         $logoData = is_file($logoPath)
             ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath))
             : null;
-
-        $title = $type === 'parkir' ? 'FORMULIR LANGGANAN PARKIR' : 'FORMULIR DATA CUSTOMER';
-        $subtitle = $type === 'parkir'
-            ? 'Pendaftaran & Pengajuan Langganan Parkir Tenant'
-            : 'Pengisian Data Administrasi Customer / Penagihan';
-
-        $pdf = Pdf::loadView('pdf.public-form-poster', [
-            'branchName' => strtoupper($branch->name),
-            'title' => $title,
-            'subtitle' => $subtitle,
-            'qrDataUri' => $qrDataUri,
-            'logoData' => $logoData,
-            'printedAt' => now('Asia/Makassar')->locale('id')->translatedFormat('d F Y, H:i').' WITA',
-        ])->setPaper('a4');
-
+        $printedAt = now('Asia/Makassar')->locale('id')->translatedFormat('d F Y, H:i').' WITA';
         $safeBranch = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) $branch->code) ?: 'DM';
-        $filename = 'Poster-QR-'.ucfirst($type)."-{$safeBranch}.pdf";
+
+        if ($type === 'all') {
+            $parkirUrl = url("/formulir/konter/{$counter->public_token}/parkir");
+            $customerUrl = url("/formulir/konter/{$counter->public_token}/customer");
+
+            $pdf = Pdf::loadView('pdf.public-form-poster-combined', [
+                'branchName' => strtoupper($branch->name),
+                'parkirQr' => $this->qrCode->publicForm($parkirUrl, 520),
+                'customerQr' => $this->qrCode->publicForm($customerUrl, 520),
+                'logoData' => $logoData,
+                'printedAt' => $printedAt,
+            ])->setPaper('a4', 'portrait');
+
+            $filename = "Poster-QR-Form-Publik-{$safeBranch}.pdf";
+        } else {
+            $url = url("/formulir/konter/{$counter->public_token}/{$type}");
+            $qrDataUri = $this->qrCode->publicForm($url, 520);
+
+            $title = $type === 'parkir' ? 'FORMULIR LANGGANAN PARKIR' : 'FORMULIR DATA CUSTOMER';
+            $subtitle = $type === 'parkir'
+                ? 'Pendaftaran & Pengajuan Langganan Parkir Tenant'
+                : 'Pengisian Data Administrasi Customer / Penagihan';
+
+            $pdf = Pdf::loadView('pdf.public-form-poster', [
+                'branchName' => strtoupper($branch->name),
+                'title' => $title,
+                'subtitle' => $subtitle,
+                'qrDataUri' => $qrDataUri,
+                'logoData' => $logoData,
+                'printedAt' => $printedAt,
+            ])->setPaper('a4', 'portrait');
+
+            $filename = 'Poster-QR-'.ucfirst($type)."-{$safeBranch}.pdf";
+        }
 
         if ($request->boolean('preview')) {
             return $pdf->stream($filename)
@@ -275,12 +295,5 @@ class PermitPublicFormController extends Controller
         }
 
         return $branches->first();
-    }
-
-    private function qrSvgDataUri(string $url, int $size = 240): string
-    {
-        $svg = (string) QrCode::size($size)->margin(1)->generate($url);
-
-        return 'data:image/svg+xml;base64,'.base64_encode($svg);
     }
 }
