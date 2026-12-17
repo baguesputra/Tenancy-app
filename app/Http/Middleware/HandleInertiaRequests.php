@@ -21,6 +21,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
+            'name' => config('app.name'),
             'auth' => [
                 'user' => $webUser ? function () use ($webUser) {
                     $webUser->loadMissing(['branch:id,name', 'department:id,name']);

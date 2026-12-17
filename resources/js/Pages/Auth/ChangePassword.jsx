@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import AppLogo from '@/Components/AppLogo';
 import Button from '@/Components/Form/Button';
 import FormField from '@/Components/Form/FormField';
 import TextInput from '@/Components/Form/TextInput';
@@ -44,9 +45,8 @@ export default function ChangePassword() {
             <Head title="Ubah Kata Sandi" />
 
             <div className="w-full max-w-md">
-                <div className="text-center mb-6">
-                    <img src="/images/logo.png" alt="Tenant App" className="h-10 w-auto mx-auto mb-3" />
-                    <h1 className="text-lg font-bold tracking-tight text-slate-900">Sistem Manajemen Tenant</h1>
+                <div className="flex justify-center mb-6">
+                    <AppLogo variant="surface" subtitle="Tenant Management System" />
                 </div>
 
                 <form

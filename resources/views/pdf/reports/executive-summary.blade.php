@@ -85,7 +85,7 @@
     <table class="header-table">
         <tr>
             <td>
-                <div class="eyebrow">Tenant Management System · Laporan Manajemen</div>
+                <div class="eyebrow">ISAT 2.0 · Laporan Manajemen</div>
                 <div class="title">Ringkasan Eksekutif Operasional &amp; Leasing</div>
                 <div class="meta">
                     Cabang: <strong>{{ $filter['branch_label'] }}</strong> &nbsp;|&nbsp;
@@ -249,7 +249,7 @@
 @endif
 
 <div class="footer">
-    Dokumen dihasilkan otomatis dari Tenant Management System · Data bersifat rahasia internal manajemen.
+    Dokumen dihasilkan otomatis dari ISAT 2.0 (Tenant Management System) · Data bersifat rahasia internal manajemen.
 </div>
 </body>
 </html>

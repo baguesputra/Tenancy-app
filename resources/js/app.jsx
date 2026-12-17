@@ -5,7 +5,10 @@ import { Component } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
+import { BrandMark, resolveBrandName } from './Components/AppLogo';
 import AppLayout from './Layouts/AppLayout';
+
+const appName = resolveBrandName(import.meta.env.VITE_APP_NAME);
 
 class ErrorBoundary extends Component {
     constructor(props) {
@@ -22,10 +25,8 @@ class ErrorBoundary extends Component {
             return (
                 <div className="h-screen w-screen overflow-hidden bg-white flex flex-col items-center justify-start pt-12 sm:pt-20 p-6 text-center select-none">
                     <div className="flex flex-col items-center justify-start text-center max-w-2xl">
-                        <a href="/" className="inline-flex items-center gap-3 mb-4 hover:opacity-85 transition-opacity">
-                            <img src="/images/logo.png" alt="Duta Mall" className="h-9 w-auto object-contain" onError={(e) => { e.target.style.display = 'none'; }} />
-                            <div className="h-5 w-px bg-slate-300" />
-                            <span className="text-sm font-extrabold text-[#1B365D] uppercase tracking-wider">Tenant Management System</span>
+                        <a href="/" className="inline-flex items-center mb-4 hover:opacity-85 transition-opacity">
+                            <BrandMark variant="surface" name={appName} subtitle="Tenant Management System" />
                         </a>
 
                         <div
@@ -60,7 +61,7 @@ router.on('httpException', (event) => {
 });
 
 createInertiaApp({
-    title: (title) => (title ? `${title} · Tenant Management` : 'Tenant Management'),
+    title: (title) => (title ? `${title} · ${appName}` : appName),
     progress: {
         color: '#1B365D',
         showSpinner: false,

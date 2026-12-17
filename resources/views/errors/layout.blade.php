@@ -7,7 +7,13 @@
     <meta name="referrer" content="no-referrer">
     <link rel="icon" href="/favicon.ico">
     <link rel="icon" type="image/png" href="/images/ikon.png">
-    <title>@yield('error_label', 'Error ' . $__env->yieldContent('code')) — {{ config('app.name', 'Tenant Management System') }}</title>
+    @php
+        $rawAppTitle = trim((string) config('app.name', 'ISAT 2.0'));
+        $appTitle = $rawAppTitle === '' || preg_match('/^(laravel|tenant(\s+app|\s+management(\s+system)?)?|tenancy|tms)$/i', $rawAppTitle)
+            ? 'ISAT 2.0'
+            : $rawAppTitle;
+    @endphp
+    <title>@yield('error_label', 'Error ' . $__env->yieldContent('code')) — {{ $appTitle }}</title>
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -75,6 +81,20 @@
             color: #0F1E36;
             letter-spacing: 0.08em;
             text-transform: uppercase;
+        }
+
+        .brand-version {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.15rem 0.45rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(27, 54, 93, 0.2);
+            background: rgba(27, 54, 93, 0.07);
+            color: #1B365D;
+            font-size: 0.6875rem;
+            font-weight: 700;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            line-height: 1;
         }
 
         /* Illustration Hero Stage */
@@ -148,15 +168,17 @@
 </head>
 <body>
     <div class="error-wrapper">
-        <!-- Header: Duta Mall Tenant Management System -->
+        <!-- Header: ISAT 2.0 (Tenant Management System) -->
         <a href="{{ auth()->check() ? route('dashboard') : url('/') }}" class="brand-bar" title="Kembali ke Dashboard">
             @php
                 $logoPath = public_path('images/logo.png');
             @endphp
             @if(is_file($logoPath))
-                <img src="/images/logo.png" alt="Duta Mall" class="brand-logo">
+                <img src="/images/logo.png" alt="ISAT 2.0" class="brand-logo">
+                <span class="brand-divider"></span>
             @endif
-            <span class="brand-name">Tenant Management System</span>
+            <span class="brand-name">ISAT</span>
+            <span class="brand-version">2.0</span>
         </a>
 
         <!-- Hero Stage: Enlarged Illustration + Overlaid Formal 3D Code -->

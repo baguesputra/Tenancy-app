@@ -229,14 +229,14 @@ export default function Index() {
                         <div className="flex min-w-0 items-center gap-2">
                             <img
                                 src="/images/logo.png"
-                                alt="Logo"
+                                alt="ISAT 2.0"
                                 className="hidden h-5 w-auto object-contain sm:block"
                                 onError={(event) => {
                                     event.currentTarget.style.display = 'none';
                                 }}
                             />
                             <span className="truncate text-sm font-semibold tracking-tight text-slate-900">
-                                Dokumentasi API
+                                ISAT 2.0 · Dokumentasi API
                             </span>
                             <span className="rounded-md bg-[#1B365D]/8 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#1B365D]">
                                 v1
@@ -318,7 +318,7 @@ export default function Index() {
                             <div className="relative max-w-2xl">
                                 <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-200">
                                     <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B6B]" aria-hidden="true" />
-                                    Referensi Pengembang · API v1
+                                    ISAT 2.0 · Referensi Pengembang · API v1
                                 </p>
                                 <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                                     Integrasi Operasional Tenant, Sidak &amp; Security

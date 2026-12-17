@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import AppLogo from '@/Components/AppLogo';
 import TextInput from '@/Components/Form/TextInput';
 import FormField from '@/Components/Form/FormField';
 
@@ -27,13 +28,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
             <Head title="Masuk" />
             <main className="flex items-center justify-center px-6 pt-8 pb-4 sm:px-12 sm:py-10 lg:px-16 animate-stagger-in order-1">
                 <div className="w-full max-w-sm">
-                    <div className="flex items-center gap-2.5">
-                        <img src="/images/logo.png" alt="Duta Mall" className="h-10 w-auto" />
-                        <span className="leading-tight">
-                            <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Sistem Manajemen Tenant</span>
-                            <span className="block text-sm font-semibold text-slate-900">Akses Internal</span>
-                        </span>
-                    </div>
+                    <AppLogo variant="surface" subtitle="Tenant Management System" />
 
                     <h1 className="mt-8 text-2xl font-bold tracking-tight text-slate-900">Masuk</h1>
                     <p className="text-sm text-slate-500 mt-1">Masuk menggunakan akun perusahaan (SSO) atau kredensial karyawan.</p>
@@ -134,7 +129,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                 </div>
             </main>
 
-            <section aria-label="Tentang aplikasi" className="bg-[#1B365D] text-white relative overflow-hidden mx-3 mb-8 rounded-3xl px-6 py-7 sm:px-10 lg:m-0 lg:rounded-none lg:px-16 lg:py-16 flex flex-col animate-stagger-in order-2" style={{ animationDelay: '80ms' }}>
+            <section aria-label="Tentang ISAT 2.0" className="bg-[#1B365D] text-white relative overflow-hidden mx-3 mb-8 rounded-3xl px-6 py-7 sm:px-10 lg:m-0 lg:rounded-none lg:px-16 lg:py-16 flex flex-col animate-stagger-in order-2" style={{ animationDelay: '80ms' }}>
                 <div
                     className="absolute inset-0 opacity-[0.12]"
                     aria-hidden="true"
@@ -149,7 +144,7 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                 <div className="relative flex-1 flex flex-col max-w-xl">
                     <p className="inline-flex w-fit items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60 border border-white/15 rounded-full px-3 py-1.5">
                         <span className="w-1.5 h-1.5 bg-[#FF6B6B]" aria-hidden="true" />
-                        Aplikasi internal perusahaan
+                        ISAT 2.0 · Aplikasi Internal
                     </p>
                     <h2 className="mt-4 text-2xl sm:text-3xl lg:text-[2.6rem] font-bold tracking-tight leading-[1.08]">
                         Pengelolaan tenant dalam satu sistem terpadu.
@@ -175,9 +170,10 @@ export default function Login({ allowLocalLogin, ssoEnabled }) {
                         ))}
                     </ul>
 
-                    <p className="mt-auto pt-8 hidden sm:block text-xs text-white/45">
-                        Akses diberikan sesuai peran dan unit kerja masing-masing pengguna.
-                    </p>
+                    <div className="mt-auto pt-8 hidden sm:flex items-center justify-between gap-4 border-t border-white/10 text-xs text-white/55">
+                        <span>PT Tata Optima Property · ISAT 2.0</span>
+                        <span className="text-[11px] text-white/45">Akses sesuai peran &amp; unit kerja</span>
+                    </div>
                 </div>
             </section>
         </div>

@@ -467,7 +467,7 @@
                 </td>
             </tr>
         </table>
-        <div class="foot-print">Dicetak dari Sistem Manajemen Tenant · {{ $printedAt }}</div>
+        <div class="foot-print">Dicetak dari ISAT 2.0 · {{ $printedAt }}</div>
     </div>
 
     {{-- Lampiran Halaman Foto Dokumentasi Setelah Checklist (6 foto/halaman A4, maks. 20 foto) --}}

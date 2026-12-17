@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import AppLogo from '@/Components/AppLogo';
 import NavItem from './NavItem';
 import {
     NAV_SECTIONS,
@@ -204,44 +205,24 @@ export default function SidebarNav({
                     <div className="flex h-16 items-center justify-center border-b border-white/[0.12]">
                         <Link
                             href="/dashboard"
-                            aria-label={`Dashboard — ${branchLabel}`}
-                            onMouseEnter={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
+                            aria-label={`Beranda ISAT 2.0 — ${branchLabel}`}
+                            onMouseEnter={(e) => showRailTip(e, `ISAT 2.0 · ${branchLabel}`)}
                             onMouseLeave={hideRailTip}
-                            onFocus={(e) => showRailTip(e, `Tenancy · ${branchLabel}`)}
+                            onFocus={(e) => showRailTip(e, `ISAT 2.0 · ${branchLabel}`)}
                             onBlur={hideRailTip}
                             className="flex h-10 w-10 items-center justify-center rounded-[7px] hover:bg-white/[0.10] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
-                            <span className="flex h-7 w-8 items-center justify-center rounded-[5px] bg-white px-1 shadow-[0_1px_3px_rgba(4,12,28,0.22)] shrink-0">
-                                <img
-                                    src="/images/logo.png"
-                                    alt=""
-                                    className="h-3.5 w-auto max-w-full object-contain"
-                                />
-                            </span>
+                            <AppLogo variant="panel" compact />
                         </Link>
                     </div>
                 ) : (
                     <div className="flex h-16 items-center justify-between gap-2 px-3.5 border-b border-white/[0.12]">
                         <Link
                             href="/dashboard"
-                            aria-label={`Dashboard — ${branchLabel}`}
-                            className="group flex-1 min-w-0 flex items-center gap-2.5 rounded-[7px] py-1 transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            aria-label={`Beranda ISAT 2.0 — ${branchLabel}`}
+                            className="group flex-1 min-w-0 flex items-center rounded-[7px] py-1 transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                         >
-                            <span className="flex h-9 shrink-0 items-center justify-center rounded-[7px] bg-white px-2 shadow-[0_1px_3px_rgba(4,12,28,0.20)]">
-                                <img
-                                    src="/images/logo.png"
-                                    alt=""
-                                    className="h-[24px] w-auto max-w-[60px] object-contain"
-                                />
-                            </span>
-                            <span className="min-w-0 flex-1 leading-tight">
-                                <span className="block text-[15px] font-semibold tracking-[-0.02em] text-white truncate">
-                                    Tenancy
-                                </span>
-                                <span className="block text-[10.5px] font-medium tracking-[0.015em] text-white/70 truncate mt-0.5">
-                                    Tenant Management
-                                </span>
-                            </span>
+                            <AppLogo variant="panel" subtitle="Tenant Management" className="min-w-0 flex-1" />
                         </Link>
 
                         {/* Tutup drawer — hanya layar kecil */}

@@ -1,13 +1,13 @@
 import { Head } from '@inertiajs/react';
+import AppLogo from '@/Components/AppLogo';
 
 export default function SsoGagal({ error, ssoLogoutUrl }) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-[#F4F6FA] px-4">
             <Head title="Login SSO Gagal" />
             <div className="w-full max-w-md text-center">
-                <div className="mb-6">
-                    <img src="/images/logo.png" alt="Tenant App" className="h-10 w-auto mx-auto mb-3" />
-                    <h1 className="text-lg font-bold text-slate-900">Sistem Manajemen Tenant</h1>
+                <div className="flex justify-center mb-6">
+                    <AppLogo variant="surface" subtitle="Tenant Management System" />
                 </div>
 
                 <div className="bg-white rounded-2xl shadow-sm border border-[#E4E4E7] p-6">
