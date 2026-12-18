@@ -206,6 +206,7 @@ export default function CommandPalette({
     const inputRef = useRef(null);
     const listRef = useRef(null);
     const prevFocusRef = useRef(null);
+    const navModeRef = useRef('keyboard');
 
     const recentStorageKey = `isat-cmd-recent-${userId || 'anon'}`;
 
@@ -278,7 +279,7 @@ export default function CommandPalette({
         setRecentItems(readRecentItems(recentStorageKey));
 
         const unlockScroll = lockBodyScroll();
-        const timer = setTimeout(() => inputRef.current?.focus(), 10);
+        const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 10);
 
         return () => {
             clearTimeout(timer);
@@ -286,7 +287,7 @@ export default function CommandPalette({
             const previous = prevFocusRef.current;
             prevFocusRef.current = null;
             if (previous && document.contains(previous)) {
-                previous.focus?.();
+                previous.focus?.({ preventScroll: true });
             }
         };
     }, [open, recentStorageKey]);
@@ -473,7 +474,9 @@ export default function CommandPalette({
     }, [isSearchingLive, remote]);
 
     useEffect(() => {
+        navModeRef.current = 'keyboard';
         setActiveIndex(0);
+        listRef.current?.scrollTo({ top: 0 });
     }, [query, scope, open]);
 
     useEffect(() => {
@@ -483,7 +486,7 @@ export default function CommandPalette({
     }, [flatItems.length, activeIndex]);
 
     useEffect(() => {
-        if (!open) return;
+        if (!open || navModeRef.current !== 'keyboard') return;
         const activeEl = listRef.current?.querySelector(`[data-idx="${activeIndex}"]`);
         activeEl?.scrollIntoView({ block: 'nearest' });
     }, [activeIndex, open]);
@@ -541,6 +544,7 @@ export default function CommandPalette({
         if (e.key === 'ArrowDown') {
             e.preventDefault();
             if (flatItems.length > 0) {
+                navModeRef.current = 'keyboard';
                 setActiveIndex((prev) => (prev + 1) % flatItems.length);
             }
             return;
@@ -548,17 +552,20 @@ export default function CommandPalette({
         if (e.key === 'ArrowUp') {
             e.preventDefault();
             if (flatItems.length > 0) {
+                navModeRef.current = 'keyboard';
                 setActiveIndex((prev) => (prev - 1 + flatItems.length) % flatItems.length);
             }
             return;
         }
         if (e.key === 'Home' && flatItems.length > 0) {
             e.preventDefault();
+            navModeRef.current = 'keyboard';
             setActiveIndex(0);
             return;
         }
         if (e.key === 'End' && flatItems.length > 0) {
             e.preventDefault();
+            navModeRef.current = 'keyboard';
             setActiveIndex(flatItems.length - 1);
             return;
         }
@@ -707,7 +714,8 @@ export default function CommandPalette({
                     id="command-palette-list"
                     ref={listRef}
                     role="listbox"
-                    className="max-h-[56vh] overflow-y-auto popover-scrollbar py-2.5"
+                    data-scroll-lock-scrollable
+                    className="max-h-[56vh] overflow-y-auto overscroll-contain popover-scrollbar py-2.5"
                 >
                     {fetchError && isSearchingLive && scope !== 'menu' ? (
                         <div className="px-6 py-10 text-center" role="alert">
@@ -799,7 +807,10 @@ export default function CommandPalette({
                                                     aria-selected={isSelected}
                                                     type="button"
                                                     data-idx={idx}
-                                                    onMouseEnter={() => setActiveIndex(idx)}
+                                                    onMouseEnter={() => {
+                                                        navModeRef.current = 'mouse';
+                                                        setActiveIndex(idx);
+                                                    }}
                                                     onClick={() => selectItem(item)}
                                                     className={`group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-all ${
                                                         isSelected
@@ -853,7 +864,10 @@ export default function CommandPalette({
                                                     aria-selected={isSelected}
                                                     type="button"
                                                     data-idx={idx}
-                                                    onMouseEnter={() => setActiveIndex(idx)}
+                                                    onMouseEnter={() => {
+                                                        navModeRef.current = 'mouse';
+                                                        setActiveIndex(idx);
+                                                    }}
                                                     onClick={() => selectItem(item)}
                                                     className={`w-full flex items-center gap-3 rounded-lg px-3 py-2 text-left transition-all ${
                                                         isSelected

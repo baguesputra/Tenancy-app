@@ -248,7 +248,8 @@ export default function SidebarNav({
 
                 <nav
                     ref={navRef}
-                    className="flex-1 min-h-0 px-2.5 pt-3 pb-4 thin-scrollbar overflow-y-auto"
+                    data-scroll-lock-scrollable
+                    className="flex-1 min-h-0 px-2.5 pt-3 pb-4 thin-scrollbar overflow-y-auto overscroll-contain"
                 >
                     <div className="space-y-3.5">
                         {activeSections.map((section, index) => (
