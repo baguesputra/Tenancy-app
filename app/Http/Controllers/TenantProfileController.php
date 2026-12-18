@@ -151,6 +151,10 @@ class TenantProfileController extends Controller
     {
         $this->authorizeView($tenant, $request);
 
+        if ($request->header('X-Inertia') || ! $request->wantsJson()) {
+            return redirect()->route('tenant-profiles.detail', $tenant);
+        }
+
         $tenant->load([
             'branch:id,name', 'tenantCategory:id,name', 'productCategory:id,name',
             'contacts:id,tenant_id,name,position,phone,email,type',
