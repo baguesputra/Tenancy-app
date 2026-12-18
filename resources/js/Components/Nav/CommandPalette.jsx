@@ -8,15 +8,19 @@ import {
 } from './navConfig';
 import {
     IconArrowRight,
+    IconClipboardCheck,
     IconDocument,
     IconDoor,
+    IconFolderDoc,
     IconHandshake,
     IconSearch,
     IconStorefront,
     IconX,
 } from '@/Components/Icons';
+import { lockBodyScroll } from '@/utils/bodyScrollLock';
 
-const EMPTY_REMOTE = { tenants: [], units: [], loos: [], permits: [] };
+const EMPTY_REMOTE = { tenants: [], units: [], loos: [], psms: [], inspections: [], permits: [] };
+const MAX_RECENT = 5;
 
 const DOMAIN_STYLE = {
     tenants: {
@@ -33,6 +37,16 @@ const DOMAIN_STYLE = {
         iconBox: 'bg-violet-50 text-violet-700 border-violet-200/80',
         activeIconBox: 'bg-violet-600 text-white border-violet-600 shadow-xs',
         mono: true,
+    },
+    psms: {
+        iconBox: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+        activeIconBox: 'bg-emerald-600 text-white border-emerald-600 shadow-xs',
+        mono: true,
+    },
+    inspections: {
+        iconBox: 'bg-amber-50 text-amber-700 border-amber-200/80',
+        activeIconBox: 'bg-amber-600 text-white border-amber-600 shadow-xs',
+        mono: false,
     },
     permits: {
         iconBox: 'bg-sky-50 text-sky-700 border-sky-200/80',
@@ -54,11 +68,20 @@ const DOMAIN_STYLE = {
 const STATUS_META_MAP = {
     aktif: { label: 'Aktif', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     nonaktif: { label: 'Nonaktif', cls: 'bg-white text-slate-600 ring-[#E4E4E7]' },
+    terisi: { label: 'Terisi', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+    kosong: { label: 'Kosong', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
     approved: { label: 'Disetujui', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     completed: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
     pending: { label: 'Antre', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
     draft: { label: 'Draft', cls: 'bg-white text-slate-700 ring-[#E4E4E7]' },
     in_progress: { label: 'Berjalan', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
+    review: { label: 'Review', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
+    ready_to_sign: { label: 'Siap TTD', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
+    signed: { label: 'Ditandatangani', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+    expired: { label: 'Kedaluwarsa', cls: 'bg-white text-slate-600 ring-[#E4E4E7]' },
+    closed: { label: 'Ditutup', cls: 'bg-white text-slate-600 ring-[#E4E4E7]' },
+    terminated: { label: 'Diakhiri', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
+    teguran: { label: 'Teguran', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
     'pengisian divisi': { label: 'Pengisian Divisi', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
     'pengukuran ulang': { label: 'Ukur Ulang', cls: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
     'penyesuaian harga': { label: 'Penyesuaian Harga', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
@@ -70,6 +93,49 @@ const STATUS_META_MAP = {
     internal: { label: 'Internal', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
     umum: { label: 'Fasilitas', cls: 'bg-violet-50 text-violet-700 ring-violet-200' },
 };
+
+function domainIcon(domain) {
+    switch (domain) {
+        case 'tenants':
+            return <IconStorefront className="h-4 w-4" />;
+        case 'units':
+            return <IconDoor className="h-4 w-4" />;
+        case 'loos':
+            return <IconHandshake className="h-4 w-4" />;
+        case 'psms':
+            return <IconFolderDoc className="h-4 w-4" />;
+        case 'inspections':
+            return <IconClipboardCheck className="h-4 w-4" />;
+        case 'permits':
+            return <IconDocument className="h-4 w-4" />;
+        default:
+            return <IconSearch className="h-4 w-4" />;
+    }
+}
+
+function readRecentItems(storageKey) {
+    if (typeof window === 'undefined') return [];
+    try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+            .filter((item) => item && typeof item.href === 'string' && typeof item.label === 'string')
+            .slice(0, MAX_RECENT);
+    } catch {
+        return [];
+    }
+}
+
+function writeRecentItems(storageKey, items) {
+    if (typeof window === 'undefined') return;
+    try {
+        window.localStorage.setItem(storageKey, JSON.stringify(items.slice(0, MAX_RECENT)));
+    } catch {
+        // Abaikan jika storage penuh atau diblokir browser.
+    }
+}
 
 function resolveMetaBadge(meta, tone = null) {
     if (!meta) return null;
@@ -116,14 +182,15 @@ function HighlightText({ text, query }) {
 }
 
 /**
- * Command Palette korporat (Ctrl+K / Cmd+K) untuk lompat cepat antar modul,
- * aksi operasional, serta pencarian live Tenant, Unit, LOO, dan Surat Izin.
+ * Command Palette korporat (Ctrl+K / Cmd+K / /) untuk lompat cepat antar modul,
+ * aksi operasional, riwayat terbaru, serta pencarian live Tenant, Unit, LOO, PSM, Sidak/Teguran, dan Surat Izin.
  */
 export default function CommandPalette({
     open,
     onClose,
     can,
     canScan = false,
+    userId = null,
     navBadges = {},
     onOpenScan,
 }) {
@@ -132,16 +199,23 @@ export default function CommandPalette({
     const [activeIndex, setActiveIndex] = useState(0);
     const [remote, setRemote] = useState(EMPTY_REMOTE);
     const [loading, setLoading] = useState(false);
+    const [fetchError, setFetchError] = useState('');
+    const [retryTick, setRetryTick] = useState(0);
+    const [recentItems, setRecentItems] = useState([]);
 
     const inputRef = useRef(null);
     const listRef = useRef(null);
     const prevFocusRef = useRef(null);
+
+    const recentStorageKey = `isat-cmd-recent-${userId || 'anon'}`;
 
     const scopeTabs = useMemo(() => {
         const tabs = [{ key: 'all', label: 'Semua' }];
         if (can('tenants.view')) tabs.push({ key: 'tenants', label: 'Tenant' });
         if (can('units.view')) tabs.push({ key: 'units', label: 'Unit' });
         if (can('loos.view')) tabs.push({ key: 'loos', label: 'LOO' });
+        if (can('psm.view')) tabs.push({ key: 'psms', label: 'PSM' });
+        if (can('sidak.view')) tabs.push({ key: 'inspections', label: 'Sidak' });
         if (can('permits.view')) tabs.push({ key: 'permits', label: 'Surat Izin' });
         tabs.push({ key: 'menu', label: 'Menu' });
         return tabs;
@@ -176,6 +250,7 @@ export default function CommandPalette({
     const actionCatalog = useMemo(() => {
         return QUICK_ACTIONS.filter((action) => {
             if (action.requiresScan) return canScan;
+            if (action.anyPermission) return action.anyPermission.some((p) => can(p));
             if (action.permission) return can(action.permission);
             return true;
         }).map((action) => ({
@@ -190,7 +265,7 @@ export default function CommandPalette({
         }));
     }, [can, canScan]);
 
-    // Kelola fokus & scroll body saat palette dibuka/ditutup
+    // Kelola fokus & scroll body aman (tanpa scrollbar shift) saat palette dibuka/ditutup
     useEffect(() => {
         if (!open) return;
         prevFocusRef.current = document.activeElement;
@@ -198,56 +273,79 @@ export default function CommandPalette({
         setScope('all');
         setRemote(EMPTY_REMOTE);
         setLoading(false);
+        setFetchError('');
         setActiveIndex(0);
+        setRecentItems(readRecentItems(recentStorageKey));
 
-        const prevOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
+        const unlockScroll = lockBodyScroll();
         const timer = setTimeout(() => inputRef.current?.focus(), 10);
 
         return () => {
             clearTimeout(timer);
-            document.body.style.overflow = prevOverflow;
+            unlockScroll();
             const previous = prevFocusRef.current;
             prevFocusRef.current = null;
             if (previous && document.contains(previous)) {
                 previous.focus?.();
             }
         };
-    }, [open]);
+    }, [open, recentStorageKey]);
 
-    // Fetch live search ter-debounce saat panjang query >= 2 karakter
+    // Fetch live search ter-debounce + terfilter scope di server saat panjang query >= 2
     useEffect(() => {
         if (!open) return;
+        if (scope === 'menu') {
+            setRemote(EMPTY_REMOTE);
+            setLoading(false);
+            setFetchError('');
+            return;
+        }
+
         const trimmed = query.trim();
         if (trimmed.length < 2) {
             setRemote(EMPTY_REMOTE);
             setLoading(false);
+            setFetchError('');
             return;
         }
 
         const controller = new AbortController();
         setLoading(true);
+        setFetchError('');
 
         const timer = setTimeout(async () => {
             try {
-                const res = await fetch(`/quick-search?q=${encodeURIComponent(trimmed)}`, {
-                    signal: controller.signal,
-                    headers: {
-                        Accept: 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                });
-                if (!res.ok) throw new Error('Search failed');
+                const res = await fetch(
+                    `/quick-search?q=${encodeURIComponent(trimmed)}&scope=${encodeURIComponent(scope)}`,
+                    {
+                        signal: controller.signal,
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    }
+                );
+                if (!res.ok) {
+                    const msg = res.status === 429
+                        ? 'Terlalu banyak pencarian. Tunggu beberapa detik lalu coba lagi.'
+                        : (res.status === 401 || res.status === 419)
+                            ? 'Sesi login telah berakhir. Muat ulang halaman untuk melanjutkan.'
+                            : 'Gagal memuat hasil pencarian dari server.';
+                    throw new Error(msg);
+                }
                 const json = await res.json();
                 setRemote({
                     tenants: json.tenants ?? [],
                     units: json.units ?? [],
                     loos: json.loos ?? [],
+                    psms: json.psms ?? [],
+                    inspections: json.inspections ?? [],
                     permits: json.permits ?? [],
                 });
             } catch (err) {
                 if (err?.name !== 'AbortError') {
                     setRemote(EMPTY_REMOTE);
+                    setFetchError(err?.message || 'Gagal memuat hasil pencarian.');
                 }
             } finally {
                 if (!controller.signal.aborted) {
@@ -260,11 +358,11 @@ export default function CommandPalette({
             clearTimeout(timer);
             controller.abort();
         };
-    }, [open, query]);
+    }, [open, query, scope, retryTick]);
 
     const trimmedQuery = query.trim();
     const isSearchingLive = trimmedQuery.length >= 2;
-    const isRemoteOnlyScope = ['tenants', 'units', 'loos', 'permits'].includes(scope);
+    const isRemoteOnlyScope = ['tenants', 'units', 'loos', 'psms', 'inspections', 'permits'].includes(scope);
 
     const sections = useMemo(() => {
         const needle = trimmedQuery.toLowerCase();
@@ -281,74 +379,56 @@ export default function CommandPalette({
         const include = (key) => scope === 'all' || scope === key;
 
         if (isSearchingLive) {
-            if (include('tenants') && remote.tenants.length > 0) {
-                out.push({
-                    key: 'tenants',
-                    title: 'Tenant',
-                    count: remote.tenants.length,
-                    layout: 'list',
-                    items: remote.tenants.map((t) => ({
-                        uid: `tenant-${t.id}`,
-                        domain: 'tenants',
-                        label: t.title,
-                        subtitle: t.subtitle,
-                        meta: t.meta,
-                        href: t.href,
-                        icon: <IconStorefront className="h-4 w-4" />,
-                    })),
-                });
+            const remoteDefs = [
+                { key: 'tenants', title: 'Tenant' },
+                { key: 'units', title: 'Unit' },
+                { key: 'loos', title: 'LOO' },
+                { key: 'psms', title: 'PSM' },
+                { key: 'inspections', title: 'Sidak & Teguran' },
+                { key: 'permits', title: 'Surat Izin' },
+            ];
+
+            for (const def of remoteDefs) {
+                const rows = remote[def.key] ?? [];
+                if (include(def.key) && rows.length > 0) {
+                    out.push({
+                        key: def.key,
+                        title: def.title,
+                        count: rows.length,
+                        layout: 'list',
+                        items: rows.map((row) => ({
+                            uid: `${def.key}-${row.id}`,
+                            domain: def.key,
+                            label: row.title,
+                            subtitle: row.subtitle,
+                            meta: row.meta,
+                            avatar: row.avatar ?? null,
+                            href: row.href,
+                            icon: domainIcon(def.key),
+                        })),
+                    });
+                }
             }
-            if (include('units') && remote.units.length > 0) {
-                out.push({
-                    key: 'units',
-                    title: 'Unit',
-                    count: remote.units.length,
-                    layout: 'list',
-                    items: remote.units.map((u) => ({
-                        uid: `unit-${u.id}`,
-                        domain: 'units',
-                        label: u.title,
-                        subtitle: u.subtitle,
-                        meta: u.meta,
-                        href: u.href,
-                        icon: <IconDoor className="h-4 w-4" />,
-                    })),
-                });
-            }
-            if (include('loos') && remote.loos.length > 0) {
-                out.push({
-                    key: 'loos',
-                    title: 'LOO',
-                    count: remote.loos.length,
-                    layout: 'list',
-                    items: remote.loos.map((l) => ({
-                        uid: `loo-${l.id}`,
-                        domain: 'loos',
-                        label: l.title,
-                        subtitle: l.subtitle,
-                        meta: l.meta,
-                        href: l.href,
-                        icon: <IconHandshake className="h-4 w-4" />,
-                    })),
-                });
-            }
-            if (include('permits') && remote.permits.length > 0) {
-                out.push({
-                    key: 'permits',
-                    title: 'Surat Izin',
-                    count: remote.permits.length,
-                    layout: 'list',
-                    items: remote.permits.map((p) => ({
-                        uid: `permit-${p.id}`,
-                        domain: 'permits',
-                        label: p.title,
-                        subtitle: p.subtitle,
-                        meta: p.meta,
-                        href: p.href,
-                        icon: <IconDocument className="h-4 w-4" />,
-                    })),
-                });
-            }
+        }
+
+        if (!isSearchingLive && scope === 'all' && recentItems.length > 0) {
+            out.push({
+                key: 'recent',
+                title: 'Terakhir Dibuka',
+                count: recentItems.length,
+                layout: 'list',
+                clearable: true,
+                items: recentItems.map((r) => ({
+                    uid: `recent-${r.href}`,
+                    domain: r.domain || 'nav',
+                    label: r.label,
+                    subtitle: r.subtitle,
+                    meta: r.meta,
+                    avatar: r.avatar ?? null,
+                    href: r.href,
+                    icon: domainIcon(r.domain),
+                })),
+            });
         }
 
         if (scope === 'all' || scope === 'menu') {
@@ -376,7 +456,7 @@ export default function CommandPalette({
         }
 
         return out;
-    }, [trimmedQuery, isSearchingLive, scope, actionCatalog, navCatalog, remote]);
+    }, [trimmedQuery, isSearchingLive, scope, actionCatalog, navCatalog, remote, recentItems]);
 
     const flatItems = useMemo(() => sections.flatMap((s) => s.items), [sections]);
 
@@ -386,6 +466,8 @@ export default function CommandPalette({
             tenants: remote.tenants.length,
             units: remote.units.length,
             loos: remote.loos.length,
+            psms: remote.psms.length,
+            inspections: remote.inspections.length,
             permits: remote.permits.length,
         };
     }, [isSearchingLive, remote]);
@@ -406,6 +488,28 @@ export default function CommandPalette({
         activeEl?.scrollIntoView({ block: 'nearest' });
     }, [activeIndex, open]);
 
+    const recordRecent = (item) => {
+        if (!item?.href) return;
+        const entry = {
+            href: item.href,
+            label: item.label,
+            subtitle: item.subtitle ?? '',
+            domain: item.domain ?? 'nav',
+            meta: item.meta ?? null,
+            avatar: item.avatar ?? null,
+        };
+        const updated = [entry, ...recentItems.filter((r) => r.href !== entry.href)].slice(0, MAX_RECENT);
+        setRecentItems(updated);
+        writeRecentItems(recentStorageKey, updated);
+    };
+
+    const clearRecent = () => {
+        setRecentItems([]);
+        if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(recentStorageKey);
+        }
+    };
+
     const selectItem = (item) => {
         if (!item) return;
         onClose();
@@ -414,6 +518,7 @@ export default function CommandPalette({
             return;
         }
         if (item.href) {
+            recordRecent(item);
             router.visit(item.href);
         }
     };
@@ -501,14 +606,18 @@ export default function CommandPalette({
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder={
                             scope === 'tenants'
-                                ? 'Cari nama tenant, badan hukum, atau PIC…'
+                                ? 'Cari nama tenant, badan hukum, PIC, atau kode unit…'
                                 : scope === 'units'
-                                    ? 'Cari kode unit, lantai, atau blok…'
+                                    ? 'Cari kode unit, lantai, blok, atau nama penghuni…'
                                     : scope === 'loos'
                                         ? 'Cari nomor LOO atau nama tenant…'
-                                        : scope === 'permits'
-                                            ? 'Cari nomor izin, toko, kegiatan, atau plat…'
-                                            : 'Cari menu, tenant, kode unit, nomor LOO, atau surat izin…'
+                                        : scope === 'psms'
+                                            ? 'Cari nomor PSM, PT/badan hukum, atau nomor LOO…'
+                                            : scope === 'inspections'
+                                                ? 'Cari nomor surat teguran atau nama tenant sidak…'
+                                                : scope === 'permits'
+                                                    ? 'Cari nomor izin, toko, customer, vendor, atau plat…'
+                                                    : 'Cari menu, tenant, unit, LOO, PSM, sidak, atau izin…'
                         }
                         className="flex-1 bg-transparent text-[15px] font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none"
                         aria-label="Kata kunci pencarian cepat"
@@ -586,7 +695,7 @@ export default function CommandPalette({
                             );
                         })}
                     </div>
-                    {trimmedQuery.length === 1 && (
+                    {trimmedQuery.length === 1 && scope !== 'menu' && (
                         <span className="hidden sm:inline shrink-0 text-[11px] font-medium text-slate-400">
                             +1 huruf untuk data live
                         </span>
@@ -600,7 +709,18 @@ export default function CommandPalette({
                     role="listbox"
                     className="max-h-[56vh] overflow-y-auto popover-scrollbar py-2.5"
                 >
-                    {showSkeleton ? (
+                    {fetchError && isSearchingLive && scope !== 'menu' ? (
+                        <div className="px-6 py-10 text-center" role="alert">
+                            <p className="text-sm font-semibold text-rose-700">{fetchError}</p>
+                            <button
+                                type="button"
+                                onClick={() => setRetryTick((t) => t + 1)}
+                                className="mt-3 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#1B365D] shadow-2xs hover:bg-slate-50 transition-colors"
+                            >
+                                Coba lagi
+                            </button>
+                        </div>
+                    ) : showSkeleton ? (
                         <div className="space-y-2 px-4 py-3" aria-live="polite" aria-busy="true">
                             {[0, 1, 2].map((n) => (
                                 <div key={n} className="flex items-center gap-3 rounded-lg px-2 py-2 animate-pulse">
@@ -626,7 +746,7 @@ export default function CommandPalette({
                             <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
                                 {isRemoteOnlyScope && !isSearchingLive
                                     ? 'Pencarian langsung mencakup seluruh data yang sesuai izin dan cabang akun Anda.'
-                                    : 'Coba kata kunci lain seperti nama tenant, kode unit, nomor LOO, nomor izin, atau nama menu.'}
+                                    : 'Coba kata kunci lain seperti nama tenant, kode unit, nomor LOO, PSM, teguran, izin, atau menu.'}
                             </p>
                             {(scope !== 'all' || trimmedQuery) && (
                                 <button
@@ -649,11 +769,19 @@ export default function CommandPalette({
                                     <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400">
                                         {section.title}
                                     </p>
-                                    {isSearchingLive && section.count > 0 && (
+                                    {section.clearable ? (
+                                        <button
+                                            type="button"
+                                            onClick={clearRecent}
+                                            className="text-[11px] font-medium text-slate-400 hover:text-slate-700"
+                                        >
+                                            Bersihkan
+                                        </button>
+                                    ) : isSearchingLive && section.count > 0 ? (
                                         <span className="font-mono text-[10px] font-medium tabular-nums text-slate-400">
                                             {section.count} hasil
                                         </span>
-                                    )}
+                                    ) : null}
                                 </div>
 
                                 {section.layout === 'grid' ? (
@@ -733,14 +861,20 @@ export default function CommandPalette({
                                                             : 'text-slate-700 hover:bg-zinc-50'
                                                     }`}
                                                 >
-                                                    <span
-                                                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                                                            isSelected ? ds.activeIconBox : ds.iconBox
-                                                        }`}
-                                                        aria-hidden="true"
-                                                    >
-                                                        {item.icon}
-                                                    </span>
+                                                    {item.avatar ? (
+                                                        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-0.5">
+                                                            <img src={item.avatar} alt="" className="h-full w-full object-contain" />
+                                                        </span>
+                                                    ) : (
+                                                        <span
+                                                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
+                                                                isSelected ? ds.activeIconBox : ds.iconBox
+                                                            }`}
+                                                            aria-hidden="true"
+                                                        >
+                                                            {item.icon}
+                                                        </span>
+                                                    )}
                                                     <span className="min-w-0 flex-1">
                                                         <span
                                                             className={`block truncate text-[13.5px] ${
@@ -797,6 +931,10 @@ export default function CommandPalette({
                         <span className="inline-flex items-center gap-1">
                             <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 shadow-[0_1px_0_rgba(15,23,42,0.05)]">Tab</kbd>
                             <span>Filter</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                            <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 shadow-[0_1px_0_rgba(15,23,42,0.05)]">/</kbd>
+                            <span>Buka</span>
                         </span>
                         <span className="inline-flex items-center gap-1">
                             <kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 shadow-[0_1px_0_rgba(15,23,42,0.05)]">Esc</kbd>

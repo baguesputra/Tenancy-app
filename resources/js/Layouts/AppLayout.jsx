@@ -54,9 +54,23 @@ export default function AppLayout({ children }) {
         });
     }, []);
 
-    // Shortcut keyboard korporat: Ctrl+K untuk Command Palette, Ctrl+B untuk ciut/perluas rail desktop.
+    // Shortcut keyboard korporat: Ctrl+K (atau /) untuk Command Palette, Ctrl+B untuk ciut/perluas rail desktop.
     useEffect(() => {
         const onGlobalKeyDown = (e) => {
+            const target = e.target;
+            const isEditing = target instanceof HTMLElement && (
+                target.tagName === 'INPUT' ||
+                target.tagName === 'TEXTAREA' ||
+                target.tagName === 'SELECT' ||
+                target.isContentEditable
+            );
+
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isEditing && !searchOpen && !scanOpen) {
+                e.preventDefault();
+                setSearchOpen(true);
+                return;
+            }
+
             if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
             const key = e.key.toLowerCase();
 
@@ -67,13 +81,6 @@ export default function AppLayout({ children }) {
             }
 
             if (key === 'b' && window.innerWidth >= 1024) {
-                const target = e.target;
-                const isEditing = target instanceof HTMLElement && (
-                    target.tagName === 'INPUT' ||
-                    target.tagName === 'TEXTAREA' ||
-                    target.tagName === 'SELECT' ||
-                    target.isContentEditable
-                );
                 if (isEditing) return;
 
                 e.preventDefault();
@@ -83,7 +90,7 @@ export default function AppLayout({ children }) {
 
         document.addEventListener('keydown', onGlobalKeyDown);
         return () => document.removeEventListener('keydown', onGlobalKeyDown);
-    }, [toggleCollapsed]);
+    }, [toggleCollapsed, searchOpen, scanOpen]);
 
     // Pindah halaman = navigasi sudah terjadi, drawer mobile tidak diperlukan lagi.
     useEffect(() => {
@@ -166,6 +173,7 @@ export default function AppLayout({ children }) {
                 onClose={() => setSearchOpen(false)}
                 can={can}
                 canScan={canScan}
+                userId={user?.id}
                 navBadges={navBadges}
                 onOpenScan={() => setScanOpen(true)}
             />
