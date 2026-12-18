@@ -9,6 +9,7 @@ use App\Models\InspectionPhoto;
 use App\Models\ScannableCode;
 use App\Services\InspectionFindingService;
 use App\Services\InspectionService;
+use App\Services\InspectionWarningLetterService;
 use App\Services\QrCodeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +22,7 @@ class InspectionController extends Controller
         private InspectionService $inspectionService,
         private InspectionFindingService $findingService,
         private QrCodeService $qrCode,
+        private InspectionWarningLetterService $warningLetterService,
     ) {}
 
     public function show(Inspection $inspection, Request $request)
@@ -29,15 +31,18 @@ class InspectionController extends Controller
 
         $inspection->load([
             'tenant.productCategory',
+            'tenant.branch',
             'tenant.activeTenancy.unit:id,unit_code,floor,block,unit_number',
+            'tenant.activeTenancy.unitGroup.units:id,unit_code,floor,block,unit_number',
             'inspector:id,name,photo_url',
             'completedBy:id,name',
-            'session',
+            'session.branch',
             'session.user:id,name,photo_url',
             'session.completedBy:id,name',
             'session.participants.user:id,photo_url',
             'answers.photos', 'extraPhotos',
             'findings.verifier:id,name',
+            'warningLetter',
         ]);
 
         // Gabungkan snapshot checklist dengan jawaban yang sudah ada,
@@ -69,6 +74,9 @@ class InspectionController extends Controller
             $f,
             $repeatCounts[$f->checklist_item_id] ?? 1
         ))->values();
+
+        $isCompleted = $inspection->status === 'completed'
+            || ($inspection->session && $inspection->session->status === 'completed');
 
         return Inertia::render('Inspections/Show', [
             'inspection' => [
@@ -109,6 +117,15 @@ class InspectionController extends Controller
             ],
             'checklistSnapshot' => $snapshot,
             'findings' => $findings,
+            'warningLetter' => $inspection->warningLetter
+                ? $this->warningLetterService->serialize($inspection->warningLetter)
+                : null,
+            'warningLetterDraft' => $isCompleted
+                ? $this->warningLetterService->buildDraft($inspection)
+                : null,
+            'warningLetterPhotos' => $isCompleted
+                ? $this->warningLetterService->availablePhotos($inspection)
+                : [],
             'share' => $this->publicShare($inspection),
             'extraPhotos' => $inspection->extraPhotos->map(fn ($p) => [
                 'id' => $p->id,

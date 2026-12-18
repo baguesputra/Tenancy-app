@@ -101,6 +101,11 @@ class Inspection extends Model
         return $this->hasMany(InspectionFinding::class);
     }
 
+    public function warningLetter()
+    {
+        return $this->hasOne(InspectionWarningLetter::class);
+    }
+
     public function scannableCode()
     {
         return $this->morphOne(ScannableCode::class, 'scannable');

@@ -243,7 +243,7 @@ class TenantProfileController extends Controller
             'activeTenancy.unit:id,unit_code',
             'activeTenancy.unit.scannableCode:scannable_type,scannable_id,token',
             'tenancies' => fn ($q) => $q->with(['unit:id,unit_code,size,floor,block', 'unit.scannableCode:scannable_type,scannable_id,token'])->latest('start_date')->take(30),
-            'inspections' => fn ($q) => $q->select(['id', 'tenant_id', 'inspection_session_id', 'checklist_snapshot', 'status', 'is_flagged', 'synced_at'])->with('session.user:id,name')->withCount(['answers as answered_count' => fn ($aq) => $aq->whereNotNull('value')->where('value', '!=', '')])->latest()->take(30),
+            'inspections' => fn ($q) => $q->select(['id', 'tenant_id', 'inspection_session_id', 'checklist_snapshot', 'status', 'is_flagged', 'synced_at'])->with(['session.user:id,name', 'warningLetter:id,inspection_id,letter_number,warning_level,issued_date,due_date'])->withCount(['answers as answered_count' => fn ($aq) => $aq->whereNotNull('value')->where('value', '!=', '')])->latest()->take(30),
             'findings' => fn ($q) => $q->with(['verifier:id,name', 'inspection:id,completed_at'])->latest('created_at')->take(50),
             'permitRequests' => fn ($q) => $this->permitVisibility->applyView($q->with(['workers:permit_request_id,name,is_present,mismatch_note', 'ktpPhotos:permit_request_id', 'goods:permit_request_id,description,quantity_note,photo_path,is_verified,mismatch_note', 'approvals.approvedBy:id,name']), $user)->latest()->take(30),
         ];
@@ -303,6 +303,15 @@ class TenantProfileController extends Controller
                 'session_officer' => $i->session->user?->name,
                 'answered' => $i->answered_count ?? 0,
                 'total' => $total,
+                'warning_letter' => $i->warningLetter ? [
+                    'id' => $i->warningLetter->id,
+                    'letter_number' => $i->warningLetter->letter_number,
+                    'warning_level' => (int) $i->warningLetter->warning_level,
+                    'warning_level_roman' => $i->warningLetter->warning_level_roman,
+                    'issued_date' => $i->warningLetter->issued_date?->toDateString(),
+                    'due_date' => $i->warningLetter->due_date?->toDateString(),
+                    'pdf_url' => "/inspections/{$i->id}/warning-letter/pdf",
+                ] : null,
             ];
         })->values();
 

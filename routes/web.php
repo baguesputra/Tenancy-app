@@ -11,6 +11,7 @@ use App\Http\Controllers\FloorPlanController;
 use App\Http\Controllers\InspectionController;
 use App\Http\Controllers\InspectionFindingController;
 use App\Http\Controllers\InspectionSessionController;
+use App\Http\Controllers\InspectionWarningLetterController;
 use App\Http\Controllers\PermitCheckController;
 use App\Http\Controllers\PermitPublicFormController;
 use App\Http\Controllers\PermitRequestController;
@@ -224,6 +225,8 @@ Route::middleware('auth')->group(function () {
             301
         ))->name('findings.index');
         Route::get('/inspections/{inspection}', [InspectionController::class, 'show'])->name('inspections.show');
+        Route::get('/inspections/{inspection}/warning-letter/pdf', [InspectionWarningLetterController::class, 'pdf'])->name('inspections.warning-letter.pdf');
+        Route::get('/inspections/{inspection}/warning-letter/docx', [InspectionWarningLetterController::class, 'docx'])->name('inspections.warning-letter.docx');
     });
 
     Route::middleware('can:sidak.manage')->group(function () {
@@ -239,6 +242,7 @@ Route::middleware('auth')->group(function () {
         Route::patch('/inspection-findings/{finding}', [InspectionFindingController::class, 'update'])->name('findings.update');
         Route::post('/inspection-findings/{finding}/verify', [InspectionFindingController::class, 'verify'])->name('findings.verify');
         Route::post('/inspection-findings/{finding}/reject', [InspectionFindingController::class, 'reject'])->name('findings.reject');
+        Route::post('/inspections/{inspection}/warning-letter', [InspectionWarningLetterController::class, 'upsert'])->name('inspections.warning-letter.upsert');
     });
 
     Route::middleware('can:sidak.answer')->group(function () {

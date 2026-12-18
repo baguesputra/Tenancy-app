@@ -167,6 +167,11 @@ class Tenant extends Model
         return $this->hasMany(InspectionFinding::class);
     }
 
+    public function warningLetters()
+    {
+        return $this->hasMany(InspectionWarningLetter::class);
+    }
+
     /**
      * Template checklist relevan via product_category_id.
      * ponytail: query helper, bukan Relation — jangan pakai with().
