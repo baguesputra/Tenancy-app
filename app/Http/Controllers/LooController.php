@@ -584,6 +584,10 @@ class LooController extends Controller
                 'outdoor_monthly_rent' => 'nullable|numeric|min:0',
                 'outdoor_service_charge' => 'nullable|numeric|min:0',
                 'outdoor_promotion_fund' => 'nullable|numeric|min:0',
+                'internet_deposit' => 'nullable|numeric|min:0',
+                'internet_installation_fee' => 'nullable|numeric|min:0',
+                'phone_deposit' => 'nullable|numeric|min:0',
+                'phone_installation_fee' => 'nullable|numeric|min:0',
                 'revenue_sharing_pct' => 'nullable|numeric|min:0|max:100',
             ]);
         }
@@ -606,6 +610,10 @@ class LooController extends Controller
         }
 
         $data = $this->sections->collect($request->all(), $config, $loo, $current?->data ?? []);
+
+        if ($key === 'biaya_termin') {
+            $data = $this->normalizeOptionalDepositFees($data);
+        }
 
         if ($editableDepts !== null) {
             $data = $this->sections->mergeFitoutDepartments($data, $current?->data ?? [], $editableDepts, $config);
@@ -672,6 +680,10 @@ class LooController extends Controller
             'outdoor_service_charge' => 'nullable|numeric|min:0',
             'outdoor_promotion_fund' => 'nullable|numeric|min:0',
             'security_deposit' => 'nullable|numeric|min:0',
+            'internet_deposit' => 'nullable|numeric|min:0',
+            'internet_installation_fee' => 'nullable|numeric|min:0',
+            'phone_deposit' => 'nullable|numeric|min:0',
+            'phone_installation_fee' => 'nullable|numeric|min:0',
             'fitout_dp_pct' => 'nullable|numeric|min:0|max:100',
             'fitout_dp_amount' => 'nullable|numeric|min:0',
             'rent_per_sqm' => 'nullable|numeric|min:0',
@@ -681,7 +693,9 @@ class LooController extends Controller
 
         $acctConfig = config('loo_sections.biaya_termin');
         $currentAcct = $loo->sections()->where('section_key', 'biaya_termin')->first();
-        $acctData = $this->sections->collect($request->all(), $acctConfig, $loo, $currentAcct?->data ?? []);
+        $acctData = $this->normalizeOptionalDepositFees(
+            $this->sections->collect($request->all(), $acctConfig, $loo, $currentAcct?->data ?? [])
+        );
         $notes = trim((string) $request->input('price_adjustment_notes', '')) ?: null;
 
         $updated = $this->state->confirmPriceAdjustment($loo, $acctData, $request->user(), $notes);
@@ -1234,6 +1248,22 @@ class LooController extends Controller
         abort_if($partial, 422, 'Unit yang tergabung dalam area gabungan harus dipilih seluruhnya.');
 
         return $ids;
+    }
+
+    /**
+     * Hapus biaya pemasangan jika deposit opsional terkait kosong / <= 0
+     * agar tidak menyisakan angka pemasangan yatim pada data LOO.
+     */
+    private function normalizeOptionalDepositFees(array $data): array
+    {
+        if ((float) ($data['internet_deposit'] ?? 0) <= 0) {
+            $data['internet_installation_fee'] = null;
+        }
+        if ((float) ($data['phone_deposit'] ?? 0) <= 0) {
+            $data['phone_installation_fee'] = null;
+        }
+
+        return $data;
     }
 
     private function authorizeAccess(Loo $loo, Request $request): void

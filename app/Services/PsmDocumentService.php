@@ -135,6 +135,10 @@ class PsmDocumentService
         $depositAmount = ($combinedRentForDeposit > 0 && $depositMonths !== null)
             ? round($combinedRentForDeposit * $depositMonths, 2)
             : null;
+        $internetDeposit = $this->toNumber($acct['internet_deposit'] ?? null);
+        $internetInstallFee = $this->toNumber($acct['internet_installation_fee'] ?? null);
+        $phoneDeposit = $this->toNumber($acct['phone_deposit'] ?? null);
+        $phoneInstallFee = $this->toNumber($acct['phone_installation_fee'] ?? null);
         $fitoutDpPct = $this->toNumber($acct['fitout_dp_pct'] ?? null);
         $fitoutDpAmount = $this->toNumber($acct['fitout_dp_amount'] ?? null);
         $revenueSharingPct = $this->toNumber($acct['revenue_sharing_pct'] ?? null);
@@ -198,6 +202,14 @@ class PsmDocumentService
                 : null,
             'deposit_months' => $depositMonths !== null ? rtrim(rtrim(number_format($depositMonths, 2, ',', '.'), '0'), ',') : '—',
             'deposit_amount_rp' => $this->formatRupiah($depositAmount),
+            'internet_deposit_rp' => ($internetDeposit !== null && $internetDeposit > 0) ? $this->formatRupiah($internetDeposit) : null,
+            'internet_installation_fee_rp' => ($internetDeposit !== null && $internetDeposit > 0 && $internetInstallFee !== null && $internetInstallFee > 0)
+                ? $this->formatRupiah($internetInstallFee)
+                : null,
+            'phone_deposit_rp' => ($phoneDeposit !== null && $phoneDeposit > 0) ? $this->formatRupiah($phoneDeposit) : null,
+            'phone_installation_fee_rp' => ($phoneDeposit !== null && $phoneDeposit > 0 && $phoneInstallFee !== null && $phoneInstallFee > 0)
+                ? $this->formatRupiah($phoneInstallFee)
+                : null,
             'fitout_dp_pct' => $fitoutDpPct !== null ? rtrim(rtrim(number_format($fitoutDpPct, 2, ',', '.'), '0'), ',').'%' : '—',
             'fitout_dp_amount_rp' => $this->formatRupiah($fitoutDpAmount),
             'special_clauses' => trim((string) ($psm->special_clauses ?? '')),
@@ -320,7 +332,19 @@ class PsmDocumentService
             $feeRows[] = ['Service Charge Outdoor', $ctx['outdoor_service_charge_rp']];
             $feeRows[] = ['Biaya Promosi Outdoor', $ctx['outdoor_promotion_fund_rp']];
         }
-        $feeRows[] = ['Security Deposit (Gabungan)', "{$ctx['deposit_amount_rp']} ({$ctx['deposit_months']} bulan)"];
+        $feeRows[] = ['Deposit Sewa (Gabungan)', "{$ctx['deposit_amount_rp']} ({$ctx['deposit_months']} bulan)"];
+        if (! empty($ctx['internet_deposit_rp'])) {
+            $feeRows[] = ['Deposit Internet', $ctx['internet_deposit_rp']];
+            if (! empty($ctx['internet_installation_fee_rp'])) {
+                $feeRows[] = ['Biaya Pemasangan Internet', $ctx['internet_installation_fee_rp']];
+            }
+        }
+        if (! empty($ctx['phone_deposit_rp'])) {
+            $feeRows[] = ['Deposit Telepon', $ctx['phone_deposit_rp']];
+            if (! empty($ctx['phone_installation_fee_rp'])) {
+                $feeRows[] = ['Biaya Pemasangan Telepon', $ctx['phone_installation_fee_rp']];
+            }
+        }
         $feeRows[] = ['DP Fit Out (Gabungan)', "{$ctx['fitout_dp_amount_rp']} ({$ctx['fitout_dp_pct']})"];
         if (! empty($ctx['revenue_sharing_pct'])) {
             $feeRows[] = ['Revenue Sharing', $ctx['revenue_sharing_pct']];

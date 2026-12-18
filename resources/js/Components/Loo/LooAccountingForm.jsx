@@ -296,6 +296,13 @@ export default function LooAccountingForm({
         ? Math.round(combinedMonthlyRent * depositMonths)
         : null;
 
+    const internetDepositNum = toNum(data.internet_deposit);
+    const internetInstallNum = toNum(data.internet_installation_fee);
+    const hasInternetDeposit = internetDepositNum !== null && internetDepositNum > 0;
+    const phoneDepositNum = toNum(data.phone_deposit);
+    const phoneInstallNum = toNum(data.phone_installation_fee);
+    const hasPhoneDeposit = phoneDepositNum !== null && phoneDepositNum > 0;
+
     const calculatedRentFromArea = areaNum !== null && areaNum > 0 && rateNum !== null && rateNum > 0
         ? Math.round(areaNum * rateNum)
         : null;
@@ -368,7 +375,11 @@ export default function LooAccountingForm({
         { label: 'Sewa Bulanan Outdoor', beforeNum: savedAcct.outdoor_monthly_rent, afterNum: outMonthlyNum },
         { label: 'Service Charge Outdoor', beforeNum: savedAcct.outdoor_service_charge, afterNum: outServiceNum },
         { label: 'Biaya Promosi Outdoor', beforeNum: savedAcct.outdoor_promotion_fund, afterNum: outPromoNum },
-        { label: 'Est. Deposit (Gabungan)', beforeNum: beforeEstDeposit, afterNum: estDepositRp },
+        { label: 'Est. Deposit Sewa (Gabungan)', beforeNum: beforeEstDeposit, afterNum: estDepositRp },
+        { label: 'Deposit Internet', beforeNum: savedAcct.internet_deposit, afterNum: data.internet_deposit },
+        { label: 'Biaya Pemasangan Internet', beforeNum: savedAcct.internet_installation_fee, afterNum: hasInternetDeposit ? data.internet_installation_fee : null },
+        { label: 'Deposit Telepon', beforeNum: savedAcct.phone_deposit, afterNum: data.phone_deposit },
+        { label: 'Biaya Pemasangan Telepon', beforeNum: savedAcct.phone_installation_fee, afterNum: hasPhoneDeposit ? data.phone_installation_fee : null },
         { label: 'DP Fitout (Gabungan)', beforeNum: savedAcct.fitout_dp_amount, afterNum: data.fitout_dp_amount },
     ].map((row) => {
         if (row.beforeText !== undefined) return row;
@@ -399,7 +410,8 @@ export default function LooAccountingForm({
     const serverErrorList = [
         'area_sqm_loo', 'rent_per_sqm', 'monthly_rent', 'service_charge', 'promotion_fund',
         'outdoor_area_sqm_loo', 'outdoor_rent_per_sqm', 'outdoor_monthly_rent', 'outdoor_service_charge', 'outdoor_promotion_fund',
-        'security_deposit', 'fitout_dp_pct', 'fitout_dp_amount', 'revenue_sharing_pct',
+        'security_deposit', 'internet_deposit', 'internet_installation_fee', 'phone_deposit', 'phone_installation_fee',
+        'fitout_dp_pct', 'fitout_dp_amount', 'revenue_sharing_pct',
         'contract_start_date', 'contract_end_date', 'accounting_notes', 'price_adjustment_notes',
     ].map((k) => errors[k]).filter(Boolean);
 
@@ -464,7 +476,7 @@ export default function LooAccountingForm({
                 )}
             </div>
             <div className="bg-white px-3.5 py-2.5">
-                <dt className="text-[11px] font-medium text-slate-500">Est. Deposit</dt>
+                <dt className="text-[11px] font-medium text-slate-500">Est. Deposit Sewa</dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
                     {estDepositRp !== null ? formatRp(estDepositRp) : '—'}
                 </dd>
@@ -901,12 +913,44 @@ export default function LooAccountingForm({
                             </p>
                             <dl className="divide-y divide-slate-100 text-xs">
                                 <div className="flex items-center justify-between gap-3 py-1.5">
-                                    <dt className="text-slate-600">Deposit Jaminan</dt>
+                                    <dt className="text-slate-600">Deposit Sewa</dt>
                                     <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
                                         {depositMonths !== null ? `${depositMonths} bln` : '—'}
                                         {estDepositRp !== null ? ` (${formatRp(estDepositRp)})` : ''}
                                     </dd>
                                 </div>
+                                {hasInternetDeposit && (
+                                    <div className="flex items-center justify-between gap-3 py-1.5">
+                                        <dt className="text-slate-600">Deposit Internet</dt>
+                                        <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                            {formatRp(internetDepositNum)}
+                                        </dd>
+                                    </div>
+                                )}
+                                {hasInternetDeposit && internetInstallNum !== null && internetInstallNum > 0 && (
+                                    <div className="flex items-center justify-between gap-3 py-1.5">
+                                        <dt className="text-slate-600">Biaya Pemasangan Internet</dt>
+                                        <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                            {formatRp(internetInstallNum)}
+                                        </dd>
+                                    </div>
+                                )}
+                                {hasPhoneDeposit && (
+                                    <div className="flex items-center justify-between gap-3 py-1.5">
+                                        <dt className="text-slate-600">Deposit Telepon</dt>
+                                        <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                            {formatRp(phoneDepositNum)}
+                                        </dd>
+                                    </div>
+                                )}
+                                {hasPhoneDeposit && phoneInstallNum !== null && phoneInstallNum > 0 && (
+                                    <div className="flex items-center justify-between gap-3 py-1.5">
+                                        <dt className="text-slate-600">Biaya Pemasangan Telepon</dt>
+                                        <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
+                                            {formatRp(phoneInstallNum)}
+                                        </dd>
+                                    </div>
+                                )}
                                 <div className="flex items-center justify-between gap-3 py-1.5">
                                     <dt className="text-slate-600">DP Fitout</dt>
                                     <dd className="font-mono font-semibold text-slate-900 tabular-nums text-right">
@@ -1073,9 +1117,9 @@ export default function LooAccountingForm({
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
-                            <FormField label="Deposit Jaminan" error={errors.security_deposit} compact>
+                            <FormField label="Deposit Sewa" error={errors.security_deposit} compact>
                                 <UnitNumberInput
-                                    ariaLabel="Deposit Jaminan"
+                                    ariaLabel="Deposit Sewa"
                                     value={data.security_deposit}
                                     onChange={(val) => setField('security_deposit', val)}
                                     suffix="bulan"
@@ -1086,7 +1130,7 @@ export default function LooAccountingForm({
                             </FormField>
                             <div className="mb-3">
                                 <span className="block text-xs font-medium text-slate-700 mb-1">
-                                    Estimasi Nilai Deposit
+                                    Estimasi Nilai Deposit Sewa
                                 </span>
                                 <div className="flex items-center justify-between rounded-lg border border-[#E4E4E7] bg-white px-3 py-2 text-sm">
                                     <span className="text-[11px] text-slate-500">
@@ -1097,6 +1141,60 @@ export default function LooAccountingForm({
                                     </span>
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                            <FormField label="Deposit Internet" hint="Opsional" error={errors.internet_deposit} compact>
+                                <CurrencyInput
+                                    ariaLabel="Deposit Internet"
+                                    value={data.internet_deposit}
+                                    onChange={(val) => {
+                                        const nextVal = toNum(val);
+                                        patchData({
+                                            internet_deposit: val,
+                                            ...(nextVal !== null && nextVal > 0 ? {} : { internet_installation_fee: '' }),
+                                        });
+                                    }}
+                                    error={errors.internet_deposit}
+                                />
+                            </FormField>
+                            {hasInternetDeposit && (
+                                <FormField label="Biaya Pemasangan Internet" error={errors.internet_installation_fee} compact>
+                                    <CurrencyInput
+                                        ariaLabel="Biaya Pemasangan Internet"
+                                        value={data.internet_installation_fee}
+                                        onChange={(val) => setField('internet_installation_fee', val)}
+                                        error={errors.internet_installation_fee}
+                                    />
+                                </FormField>
+                            )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">
+                            <FormField label="Deposit Telepon" hint="Opsional" error={errors.phone_deposit} compact>
+                                <CurrencyInput
+                                    ariaLabel="Deposit Telepon"
+                                    value={data.phone_deposit}
+                                    onChange={(val) => {
+                                        const nextVal = toNum(val);
+                                        patchData({
+                                            phone_deposit: val,
+                                            ...(nextVal !== null && nextVal > 0 ? {} : { phone_installation_fee: '' }),
+                                        });
+                                    }}
+                                    error={errors.phone_deposit}
+                                />
+                            </FormField>
+                            {hasPhoneDeposit && (
+                                <FormField label="Biaya Pemasangan Telepon" error={errors.phone_installation_fee} compact>
+                                    <CurrencyInput
+                                        ariaLabel="Biaya Pemasangan Telepon"
+                                        value={data.phone_installation_fee}
+                                        onChange={(val) => setField('phone_installation_fee', val)}
+                                        error={errors.phone_installation_fee}
+                                    />
+                                </FormField>
+                            )}
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5">

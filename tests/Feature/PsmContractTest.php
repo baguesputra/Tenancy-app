@@ -12,6 +12,7 @@ use App\Models\Tenant;
 use App\Models\TenantCategory;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\PsmDocumentService;
 use App\Services\TenantSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -1333,5 +1334,60 @@ class PsmContractTest extends TestCase
                 'status' => 'draft',
             ])
             ->assertStatus(422);
+    }
+
+    public function test_accounting_optional_internet_phone_deposits_normalisasi_dan_tampil_di_psm(): void
+    {
+        $branch = $this->makeBranch('DEP', 'Duta Mall Banjarmasin');
+        $accounting = $this->userWithRole('accounting_dep', ['loos.view', 'loos.accounting_edit', 'loos.transition'], $branch);
+        $legal = $this->userWithRole('legal_dep', ['loos.view', 'psm.view', 'psm.view_documents', 'psm.manage'], $branch);
+        $loo = $this->makeLoo($branch);
+
+        // Simpan deposit internet + pemasangan, sedangkan deposit telepon 0 -> biaya pemasangan telepon otomatis dinullkan
+        $this->actingAs($accounting)
+            ->post("/loos/{$loo->id}/sections/biaya_termin", [
+                'area_sqm_loo' => 100,
+                'rent_per_sqm' => 250000,
+                'monthly_rent' => 25000000,
+                'service_charge' => 5000000,
+                'promotion_fund' => 1500000,
+                'security_deposit' => 3,
+                'internet_deposit' => 1500000,
+                'internet_installation_fee' => 500000,
+                'phone_deposit' => 0,
+                'phone_installation_fee' => 350000,
+                'fitout_dp_pct' => 30,
+                'fitout_dp_amount' => 7500000,
+                'contract_start_date' => '2027-01-01',
+                'contract_end_date' => '2029-12-31',
+                'submit' => '1',
+            ])
+            ->assertRedirect();
+
+        $savedData = $loo->sections()->where('section_key', 'biaya_termin')->firstOrFail()->data;
+        $this->assertSame(1500000.0, (float) $savedData['internet_deposit']);
+        $this->assertSame(500000.0, (float) $savedData['internet_installation_fee']);
+        $this->assertNull($savedData['phone_installation_fee']);
+
+        $psm = PsmContract::create([
+            'branch_id' => $branch->id,
+            'loo_id' => $loo->id,
+            'psm_number' => '501 / PSM / XII / 26',
+            'status' => 'draft',
+            'created_by' => $legal->id,
+        ]);
+
+        $ctx = app(PsmDocumentService::class)->buildDocumentContext($psm);
+        $this->assertSame('Rp 1.500.000', $ctx['internet_deposit_rp']);
+        $this->assertSame('Rp 500.000', $ctx['internet_installation_fee_rp']);
+        $this->assertNull($ctx['phone_deposit_rp']);
+        $this->assertNull($ctx['phone_installation_fee_rp']);
+
+        $html = view('pdf.psm-draft', ['psm' => $psm, 'ctx' => $ctx])->render();
+        $this->assertStringContainsString('Deposit Sewa (Gabungan)', $html);
+        $this->assertStringContainsString('Deposit Internet', $html);
+        $this->assertStringContainsString('Biaya Pemasangan Internet', $html);
+        $this->assertStringNotContainsString('Deposit Telepon', $html);
+        $this->assertStringNotContainsString('Security Deposit (Gabungan)', $html);
     }
 }

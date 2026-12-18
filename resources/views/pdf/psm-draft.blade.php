@@ -163,7 +163,19 @@
             <tr><th>Service Charge Outdoor</th><td>{{ $ctx['outdoor_service_charge_rp'] }}</td></tr>
             <tr><th>Biaya Promosi Outdoor</th><td>{{ $ctx['outdoor_promotion_fund_rp'] }}</td></tr>
         @endif
-        <tr><th>Security Deposit (Gabungan)</th><td>{{ $ctx['deposit_amount_rp'] }} ({{ $ctx['deposit_months'] }} bulan)</td></tr>
+        <tr><th>Deposit Sewa (Gabungan)</th><td>{{ $ctx['deposit_amount_rp'] }} ({{ $ctx['deposit_months'] }} bulan)</td></tr>
+        @if(!empty($ctx['internet_deposit_rp']))
+            <tr><th>Deposit Internet</th><td>{{ $ctx['internet_deposit_rp'] }}</td></tr>
+            @if(!empty($ctx['internet_installation_fee_rp']))
+                <tr><th>Biaya Pemasangan Internet</th><td>{{ $ctx['internet_installation_fee_rp'] }}</td></tr>
+            @endif
+        @endif
+        @if(!empty($ctx['phone_deposit_rp']))
+            <tr><th>Deposit Telepon</th><td>{{ $ctx['phone_deposit_rp'] }}</td></tr>
+            @if(!empty($ctx['phone_installation_fee_rp']))
+                <tr><th>Biaya Pemasangan Telepon</th><td>{{ $ctx['phone_installation_fee_rp'] }}</td></tr>
+            @endif
+        @endif
         <tr><th>DP Fit Out (Gabungan)</th><td>{{ $ctx['fitout_dp_amount_rp'] }} ({{ $ctx['fitout_dp_pct'] }})</td></tr>
         @if(!empty($ctx['revenue_sharing_pct']))
             <tr><th>Revenue Sharing</th><td>{{ $ctx['revenue_sharing_pct'] }}</td></tr>
