@@ -143,7 +143,7 @@ export default function Index({ loos, summary = {}, filters = {}, statusOptions 
             <div className="px-4 sm:px-8 py-4 sm:py-6 flex-1 max-w-7xl w-full mx-auto">
                 <PageHeader
                     eyebrow="Master Data"
-                    title="LOO"
+                    title="Letter of Offer"
                     description={`${summary.total ?? 0} LOO terdaftar`}
                     actions={
                         <>
