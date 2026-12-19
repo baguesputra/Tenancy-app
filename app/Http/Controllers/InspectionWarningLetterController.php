@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Inspection;
+use App\Models\InspectionWarningLetter;
 use App\Services\InspectionWarningLetterService;
 use Illuminate\Http\Request;
 
@@ -18,9 +19,13 @@ class InspectionWarningLetterController extends Controller
 
         $validated = $request->validate([
             'letter_number' => 'nullable|string|max:100',
-            'warning_level' => 'required|integer|in:1,2,3',
+            'subject' => 'nullable|string|max:255',
+            'warning_level' => 'required|integer|in:1,2',
             'issued_date' => 'required|date',
             'due_date' => 'required|date|after_or_equal:issued_date',
+            'previous_letter_number' => 'required_if:warning_level,2|nullable|string|max:100',
+            'previous_letter_date' => 'required_if:warning_level,2|nullable|date',
+            'previous_letter_subject' => 'required_if:warning_level,2|nullable|string|max:255',
             'city' => 'required|string|max:100',
             'mall_name' => 'required|string|max:150',
             'tenant_name_snapshot' => 'required|string|max:200',
@@ -35,8 +40,8 @@ class InspectionWarningLetterController extends Controller
             'cc_list.*' => 'nullable|string|max:200',
             'letterhead_mode' => 'required|in:preprinted,digital',
             'sync_capa_due_date' => 'boolean',
-            'items' => 'required|array|min:1',
-            'items.*.text' => 'required|string|max:1000',
+            'items' => 'required_if:warning_level,1|array',
+            'items.*.text' => 'required_if:warning_level,1|nullable|string|max:1000',
             'items.*.photo_title' => 'nullable|string|max:160',
             'items.*.source_type' => 'nullable|string|max:40',
             'items.*.source_id' => 'nullable|string|max:64',
@@ -45,10 +50,12 @@ class InspectionWarningLetterController extends Controller
         ]);
 
         $letter = $this->service->save($inspection, $validated, $request->user());
+        $isLocked = $letter->warning_level === 1
+            && InspectionWarningLetter::where('inspection_id', $inspection->id)->where('warning_level', 2)->exists();
 
         if ($request->wantsJson()) {
             return response()->json([
-                'letter' => $this->service->serialize($letter),
+                'letter' => $this->service->serialize($letter, $isLocked),
             ]);
         }
 
@@ -62,6 +69,37 @@ class InspectionWarningLetterController extends Controller
         $letter = $inspection->warningLetter;
         abort_if(! $letter, 404, 'Surat teguran sidak belum dibuat untuk inspeksi ini.');
 
+        return $this->streamPdf($letter, $request);
+    }
+
+    public function pdfLetter(Inspection $inspection, InspectionWarningLetter $warningLetter, Request $request)
+    {
+        $this->authorizeAccess($inspection, $request);
+        abort_unless($warningLetter->inspection_id === $inspection->id, 404);
+
+        return $this->streamPdf($warningLetter, $request);
+    }
+
+    public function docx(Inspection $inspection, Request $request)
+    {
+        $this->authorizeAccess($inspection, $request);
+
+        $letter = $inspection->warningLetter;
+        abort_if(! $letter, 404, 'Surat teguran sidak belum dibuat untuk inspeksi ini.');
+
+        return $this->downloadDocx($letter);
+    }
+
+    public function docxLetter(Inspection $inspection, InspectionWarningLetter $warningLetter, Request $request)
+    {
+        $this->authorizeAccess($inspection, $request);
+        abort_unless($warningLetter->inspection_id === $inspection->id, 404);
+
+        return $this->downloadDocx($warningLetter);
+    }
+
+    private function streamPdf(InspectionWarningLetter $letter, Request $request)
+    {
         $pdf = $this->service->buildPdf($letter);
         $filename = $this->buildFilename($letter, 'pdf');
 
@@ -74,13 +112,8 @@ class InspectionWarningLetterController extends Controller
             ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate');
     }
 
-    public function docx(Inspection $inspection, Request $request)
+    private function downloadDocx(InspectionWarningLetter $letter)
     {
-        $this->authorizeAccess($inspection, $request);
-
-        $letter = $inspection->warningLetter;
-        abort_if(! $letter, 404, 'Surat teguran sidak belum dibuat untuk inspeksi ini.');
-
         $tmpPath = $this->service->buildDocx($letter);
         $filename = $this->buildFilename($letter, 'docx');
 
@@ -92,10 +125,11 @@ class InspectionWarningLetterController extends Controller
 
     private function buildFilename($letter, string $ext): string
     {
+        $levelRoman = $letter->warning_level_roman;
         $safeTenant = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) $letter->tenant_name_snapshot) ?: 'Tenant';
         $safeNumber = preg_replace('/[^A-Za-z0-9\-]+/', '-', (string) $letter->letter_number) ?: 'Draft';
 
-        return trim("Surat-Teguran-Sidak-{$safeTenant}-{$safeNumber}", '-').".{$ext}";
+        return trim("Surat-Teguran-Sidak-Ke-{$levelRoman}-{$safeTenant}-{$safeNumber}", '-').".{$ext}";
     }
 
     private function authorizeAccess(Inspection $inspection, Request $request): void

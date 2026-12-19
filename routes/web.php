@@ -235,6 +235,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/inspection-findings/{finding}/resolution-photo/download', [InspectionFindingController::class, 'downloadResolutionPhoto'])->name('findings.resolution-photo.download');
         Route::get('/inspections/{inspection}/warning-letter/pdf', [InspectionWarningLetterController::class, 'pdf'])->name('inspections.warning-letter.pdf');
         Route::get('/inspections/{inspection}/warning-letter/docx', [InspectionWarningLetterController::class, 'docx'])->name('inspections.warning-letter.docx');
+        Route::get('/inspections/{inspection}/warning-letters/{warningLetter}/pdf', [InspectionWarningLetterController::class, 'pdfLetter'])->name('inspections.warning-letters.pdf');
+        Route::get('/inspections/{inspection}/warning-letters/{warningLetter}/docx', [InspectionWarningLetterController::class, 'docxLetter'])->name('inspections.warning-letters.docx');
     });
 
     Route::middleware('can:sidak.manage')->group(function () {

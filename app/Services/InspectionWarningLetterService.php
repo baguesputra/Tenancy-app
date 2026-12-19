@@ -238,16 +238,22 @@ class InspectionWarningLetterService
         $mallName = trim((string) ($branch?->company_name ?: ($defaults['mall_name'] ?? 'Duta Mall')));
 
         $items = $this->extractDraftItems($inspection);
+        $categoryLabel = trim((string) ($tenant?->productCategory?->name ?? ''));
+        $subject = 'Teguran Sidak Ke- I Tenant'.($categoryLabel !== '' ? ' '.$categoryLabel : '');
 
         return [
             'letter_number' => $this->numberService->previewNext($branchId, $today),
+            'subject' => $subject,
             'warning_level' => 1,
             'issued_date' => $today->toDateString(),
             'due_date' => $due->toDateString(),
+            'previous_letter_number' => '',
+            'previous_letter_date' => '',
+            'previous_letter_subject' => '',
             'city' => $city,
             'mall_name' => $mallName,
             'tenant_name_snapshot' => $tenant?->name ?? 'Tenant',
-            'tenant_category_label' => $tenant?->productCategory?->name ?? '',
+            'tenant_category_label' => $categoryLabel,
             'unit_location_snapshot' => $this->buildUnitLocation($tenant),
             'office_phone' => $defaults['office_phone'] ?? '',
             'signer_left_name' => $defaults['signer_left_name'] ?? '',
@@ -258,6 +264,85 @@ class InspectionWarningLetterService
             'letterhead_mode' => 'preprinted',
             'sync_capa_due_date' => true,
             'items' => $items,
+        ];
+    }
+
+    /**
+     * Data awal (pre-fill) eskalasi Surat Teguran Ke-II dari Surat Teguran Ke-I.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildEscalationDraft(Inspection $inspection, InspectionWarningLetter $level1): array
+    {
+        $inspection->loadMissing([
+            'tenant.branch',
+            'session.branch',
+            'findings',
+        ]);
+
+        $branch = $inspection->tenant?->branch ?? $inspection->session?->branch;
+        $branchId = (int) ($branch?->id ?? $level1->branch_id ?? $inspection->session?->branch_id ?? 1);
+        $branchCode = strtoupper((string) ($branch?->code ?? ''));
+        $defaults = config("inspection_warning.branch_defaults.{$branchCode}", config('inspection_warning.branch_defaults.default'));
+
+        $today = now('Asia/Makassar');
+        $due = $today->copy()->addDays(7);
+
+        $ccLevel2 = $defaults['cc_list_level_2'] ?? ['Direksi'];
+        $verifiedFindingIds = $inspection->findings
+            ->where('status', 'verified')
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $level1Items = is_array($level1->items) ? $level1->items : [];
+        $allWithPhotos = array_values(array_filter(
+            $level1Items,
+            fn ($row) => is_array($row) && count(array_filter($row['photo_paths'] ?? [])) > 0
+        ));
+
+        $unresolvedWithPhotos = array_values(array_filter($allWithPhotos, function ($row) use ($verifiedFindingIds) {
+            if (($row['source_type'] ?? '') === 'finding' && ! empty($row['source_id'])) {
+                return ! in_array((string) $row['source_id'], $verifiedFindingIds, true);
+            }
+
+            return true;
+        }));
+
+        $selectedGroups = $unresolvedWithPhotos !== [] ? $unresolvedWithPhotos : $allWithPhotos;
+        $draftItems = array_map(fn ($row) => [
+            'text' => trim((string) ($row['photo_title'] ?? '')) ?: trim((string) ($row['text'] ?? 'Kondisi Temuan')),
+            'photo_title' => trim((string) ($row['photo_title'] ?? '')) ?: Str::limit(trim((string) ($row['text'] ?? 'Kondisi Temuan')), 65, ''),
+            'source_type' => (string) ($row['source_type'] ?? 'manual'),
+            'source_id' => isset($row['source_id']) && $row['source_id'] !== '' ? (string) $row['source_id'] : null,
+            'photo_paths' => array_values(array_filter($row['photo_paths'] ?? [])),
+        ], $selectedGroups);
+
+        $tenantName = $level1->tenant_name_snapshot;
+
+        return [
+            'letter_number' => $this->numberService->previewNext($branchId, $today),
+            'subject' => "Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant {$tenantName}",
+            'warning_level' => 2,
+            'issued_date' => $today->toDateString(),
+            'due_date' => $due->toDateString(),
+            'previous_letter_number' => $level1->letter_number,
+            'previous_letter_date' => $level1->issued_date?->toDateString() ?? '',
+            'previous_letter_subject' => $level1->resolved_subject,
+            'city' => $level1->city,
+            'mall_name' => $level1->mall_name,
+            'tenant_name_snapshot' => $tenantName,
+            'tenant_category_label' => $level1->tenant_category_label ?? '',
+            'unit_location_snapshot' => $level1->unit_location_snapshot ?? '',
+            'office_phone' => $level1->office_phone ?? '',
+            'signer_left_name' => $level1->signer_left_name,
+            'signer_left_position' => $level1->signer_left_position,
+            'signer_right_name' => $level1->signer_right_name,
+            'signer_right_position' => $level1->signer_right_position,
+            'cc_list' => array_values($ccLevel2),
+            'letterhead_mode' => $level1->letterhead_mode ?: 'preprinted',
+            'sync_capa_due_date' => true,
+            'items' => $draftItems,
         ];
     }
 
@@ -343,7 +428,7 @@ class InspectionWarningLetterService
 
     public function save(Inspection $inspection, array $data, User $user): InspectionWarningLetter
     {
-        $inspection->loadMissing(['session', 'tenant', 'warningLetter']);
+        $inspection->loadMissing(['session', 'tenant']);
 
         $isCompleted = $inspection->status === 'completed'
             || ($inspection->session && $inspection->session->status === 'completed');
@@ -354,15 +439,17 @@ class InspectionWarningLetterService
             ]);
         }
 
+        $level = (int) ($data['warning_level'] ?? 1);
+        if (! in_array($level, [1, 2], true)) {
+            throw ValidationException::withMessages([
+                'warning_level' => 'Tingkat surat teguran sidak hanya mendukung Ke-I dan Ke-II.',
+            ]);
+        }
+
         $allowedPhotoSet = array_flip(array_column($this->availablePhotos($inspection), 'path'));
         $normalizedItems = [];
 
         foreach ($data['items'] ?? [] as $row) {
-            $text = trim((string) ($row['text'] ?? ''));
-            if ($text === '') {
-                continue;
-            }
-
             $paths = [];
             foreach ($row['photo_paths'] ?? [] as $path) {
                 if (is_string($path) && isset($allowedPhotoSet[$path]) && ! in_array($path, $paths, true)) {
@@ -370,16 +457,33 @@ class InspectionWarningLetterService
                 }
             }
 
+            $text = trim((string) ($row['text'] ?? ''));
+            $photoTitle = trim((string) ($row['photo_title'] ?? ''));
+
+            if ($level === 1) {
+                if ($text === '') {
+                    continue;
+                }
+            } else {
+                // Surat Teguran II (1B): items digunakan khusus untuk pengelompokan Lampiran Foto.
+                if ($paths === []) {
+                    continue;
+                }
+                if ($text === '') {
+                    $text = $photoTitle !== '' ? $photoTitle : 'Kondisi Temuan';
+                }
+            }
+
             $normalizedItems[] = [
                 'text' => $text,
-                'photo_title' => trim((string) ($row['photo_title'] ?? '')),
+                'photo_title' => $photoTitle,
                 'source_type' => (string) ($row['source_type'] ?? 'manual'),
                 'source_id' => isset($row['source_id']) && $row['source_id'] !== '' ? (string) $row['source_id'] : null,
                 'photo_paths' => $paths,
             ];
         }
 
-        if ($normalizedItems === []) {
+        if ($level === 1 && $normalizedItems === []) {
             throw ValidationException::withMessages([
                 'items' => 'Minimal harus ada 1 poin temuan di surat teguran.',
             ]);
@@ -395,8 +499,29 @@ class InspectionWarningLetterService
         $dueDate = Carbon::parse($data['due_date'], 'Asia/Makassar');
         $syncCapa = (bool) ($data['sync_capa_due_date'] ?? true);
 
-        return DB::transaction(function () use ($inspection, $data, $user, $branchId, $issuedDate, $dueDate, $ccList, $normalizedItems, $syncCapa) {
-            $existing = $inspection->warningLetter()->lockForUpdate()->first();
+        return DB::transaction(function () use ($inspection, $data, $user, $branchId, $level, $issuedDate, $dueDate, $ccList, $normalizedItems, $syncCapa) {
+            $existingByLevel = InspectionWarningLetter::query()
+                ->where('inspection_id', $inspection->id)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('warning_level');
+
+            $level1 = $existingByLevel->get(1);
+            $level2 = $existingByLevel->get(2);
+
+            if ($level === 1 && $level2 !== null) {
+                throw ValidationException::withMessages([
+                    'warning_level' => 'Surat Teguran Ke-I sudah terkunci sebagai arsip karena Teguran Ke-II telah diterbitkan.',
+                ]);
+            }
+
+            if ($level === 2 && $level1 === null) {
+                throw ValidationException::withMessages([
+                    'warning_level' => 'Surat Teguran Ke-I harus diterbitkan terlebih dahulu sebelum eskalasi ke Teguran Ke-II.',
+                ]);
+            }
+
+            $existing = $existingByLevel->get($level);
 
             $requestedNumber = trim((string) ($data['letter_number'] ?? ''));
             if (! $existing) {
@@ -410,18 +535,42 @@ class InspectionWarningLetterService
                 $letterNumber = $requestedNumber !== '' ? $requestedNumber : $existing->letter_number;
             }
 
+            $tenantName = trim((string) $data['tenant_name_snapshot']);
+            $cat = trim((string) ($data['tenant_category_label'] ?? ''));
+            $requestedSubject = trim((string) ($data['subject'] ?? ''));
+            $defaultSubject = $level === 2
+                ? "Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant {$tenantName}"
+                : 'Teguran Sidak Ke- I Tenant'.($cat !== '' ? ' '.$cat : '');
+
+            $prevNumber = null;
+            $prevDate = null;
+            $prevSubject = null;
+            if ($level === 2 && $level1 !== null) {
+                $prevNumber = trim((string) ($data['previous_letter_number'] ?? '')) ?: $level1->letter_number;
+                $rawPrevDate = trim((string) ($data['previous_letter_date'] ?? ''));
+                $prevDate = $rawPrevDate !== ''
+                    ? Carbon::parse($rawPrevDate, 'Asia/Makassar')->toDateString()
+                    : $level1->issued_date?->toDateString();
+                $prevSubject = trim((string) ($data['previous_letter_subject'] ?? '')) ?: $level1->resolved_subject;
+            }
+
             $payload = [
+                'parent_letter_id' => $level === 2 ? $level1?->id : null,
                 'tenant_id' => $inspection->tenant_id,
                 'branch_id' => $branchId,
                 'updated_by' => $user->id,
                 'letter_number' => $letterNumber,
-                'warning_level' => (int) ($data['warning_level'] ?? 1),
+                'subject' => $requestedSubject !== '' ? $requestedSubject : $defaultSubject,
+                'warning_level' => $level,
                 'issued_date' => $issuedDate->toDateString(),
                 'due_date' => $dueDate->toDateString(),
+                'previous_letter_number' => $prevNumber,
+                'previous_letter_date' => $prevDate,
+                'previous_letter_subject' => $prevSubject,
                 'city' => trim((string) $data['city']),
                 'mall_name' => trim((string) $data['mall_name']),
-                'tenant_name_snapshot' => trim((string) $data['tenant_name_snapshot']),
-                'tenant_category_label' => ($cat = trim((string) ($data['tenant_category_label'] ?? ''))) !== '' ? $cat : null,
+                'tenant_name_snapshot' => $tenantName,
+                'tenant_category_label' => $cat !== '' ? $cat : null,
                 'unit_location_snapshot' => ($loc = trim((string) ($data['unit_location_snapshot'] ?? ''))) !== '' ? $loc : null,
                 'office_phone' => ($phone = trim((string) ($data['office_phone'] ?? ''))) !== '' ? $phone : null,
                 'signer_left_name' => trim((string) $data['signer_left_name']),
@@ -457,7 +606,7 @@ class InspectionWarningLetterService
     /**
      * @return array<string, mixed>
      */
-    public function serialize(InspectionWarningLetter $letter): array
+    public function serialize(InspectionWarningLetter $letter, bool $isLocked = false): array
     {
         $items = array_map(function ($row) {
             $paths = is_array($row['photo_paths'] ?? null) ? $row['photo_paths'] : [];
@@ -476,17 +625,26 @@ class InspectionWarningLetterService
         }, is_array($letter->items) ? $letter->items : []);
 
         $totalPhotos = collect($items)->sum(fn ($i) => count($i['photo_paths']));
+        $todayStart = now('Asia/Makassar')->startOfDay();
 
         return [
             'id' => $letter->id,
             'inspection_id' => $letter->inspection_id,
+            'parent_letter_id' => $letter->parent_letter_id,
             'letter_number' => $letter->letter_number,
+            'subject' => $letter->resolved_subject,
             'warning_level' => (int) $letter->warning_level,
             'warning_level_roman' => $letter->warning_level_roman,
             'issued_date' => $letter->issued_date?->toDateString(),
             'due_date' => $letter->due_date?->toDateString(),
             'issued_date_formatted' => $this->formatDateId($letter->issued_date),
             'due_date_formatted' => $this->formatDateId($letter->due_date),
+            'previous_letter_number' => $letter->previous_letter_number ?? '',
+            'previous_letter_date' => $letter->previous_letter_date?->toDateString() ?? '',
+            'previous_letter_date_formatted' => $letter->previous_letter_date ? $this->formatDateId($letter->previous_letter_date) : '',
+            'previous_letter_subject' => $letter->previous_letter_subject ?? '',
+            'is_locked' => $isLocked,
+            'is_overdue' => ! $isLocked && $letter->due_date !== null && $letter->due_date->copy()->startOfDay()->lt($todayStart),
             'city' => $letter->city,
             'mall_name' => $letter->mall_name,
             'tenant_name_snapshot' => $letter->tenant_name_snapshot,
@@ -503,8 +661,8 @@ class InspectionWarningLetterService
             'items' => $items,
             'items_count' => count($items),
             'photos_count' => $totalPhotos,
-            'pdf_url' => "/inspections/{$letter->inspection_id}/warning-letter/pdf",
-            'docx_url' => "/inspections/{$letter->inspection_id}/warning-letter/docx",
+            'pdf_url' => "/inspections/{$letter->inspection_id}/warning-letters/{$letter->id}/pdf",
+            'docx_url' => "/inspections/{$letter->inspection_id}/warning-letters/{$letter->id}/docx",
             'updated_at' => $letter->updated_at?->toISOString(),
         ];
     }
@@ -538,10 +696,15 @@ class InspectionWarningLetterService
             }
         }
 
+        $isLevelTwo = (int) $letter->warning_level === 2;
+
         return Pdf::loadView('pdf.inspection-warning-letter', [
             'letter' => $letter,
             'issuedDateLabel' => $this->formatDateId($letter->issued_date),
             'dueDateLabel' => $this->formatDateId($letter->due_date),
+            'previousDateLabel' => $letter->previous_letter_date ? $this->formatDateId($letter->previous_letter_date) : '—',
+            'subjectLabel' => $letter->resolved_subject,
+            'isLevelTwo' => $isLevelTwo,
             'levelRoman' => $letter->warning_level_roman,
             'logoData' => $logoData,
             'attachments' => $attachments,
@@ -603,17 +766,19 @@ class InspectionWarningLetterService
             $issuedLabel = $this->formatDateId($letter->issued_date);
             $dueLabel = $this->formatDateId($letter->due_date);
             $categoryText = trim((string) ($letter->tenant_category_label ?? ''));
-            $perihalText = 'Teguran Sidak Ke- '.$letter->warning_level_roman.' Tenant'.($categoryText !== '' ? ' '.$categoryText : '');
+            $isLevelTwo = (int) $letter->warning_level === 2;
+            $perihalText = $letter->resolved_subject;
             $unitText = trim((string) ($letter->unit_location_snapshot ?? ''));
             $tenantName = $letter->tenant_name_snapshot;
             $mallName = $letter->mall_name;
+            $phone = trim((string) ($letter->office_phone ?? ''));
 
             $cityPrefix = trim((string) $letter->city);
             $section->addText(($cityPrefix !== '' ? "{$cityPrefix}, " : '').$issuedLabel, $fontNormal, ['spaceAfter' => 140]);
             $section->addText("No: {$letter->letter_number}", $fontNormal, ['spaceAfter' => 40]);
 
             $perihalRun = $section->addTextRun(['spaceAfter' => 180]);
-            $perihalRun->addText('Perihal: ', $fontNormal);
+            $perihalRun->addText('Perihal: ', $isLevelTwo ? $fontBold : $fontNormal);
             $perihalRun->addText($perihalText, $fontBold);
 
             $section->addText('Kepada Yth.', $fontNormal, ['spaceAfter' => 20]);
@@ -625,64 +790,103 @@ class InspectionWarningLetterService
 
             $section->addText('Dengan hormat,', $fontNormal, ['spaceAfter' => 120]);
 
-            $p1 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
-            $p1->addText('Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan Tenant ', $fontNormal);
-            $p1->addText($tenantName, $fontBold);
-            $p1->addText(" sebagai tenant dalam menjalankan usaha bisnis di {$mallName}.", $fontNormal);
+            if ($isLevelTwo) {
+                $prevDateLabel = $letter->previous_letter_date ? $this->formatDateId($letter->previous_letter_date) : '—';
+                $prevNumber = trim((string) ($letter->previous_letter_number ?? ''));
+                $prevSubject = trim((string) ($letter->previous_letter_subject ?? ''));
 
-            $p2 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 100]);
-            $sidakSubject = $categoryText !== '' ? "Tenant {$categoryText}" : 'Tenant';
-            $p2->addText("Sebagaimana hasil dari pelaksanaan sidak {$sidakSubject} oleh Badan Pengelola {$mallName} terpantau beberapa temuan yang perlu diperhatikan dan dievaluasi pada unit Tenant ", $fontNormal);
-            $p2->addText($tenantName, $fontBold);
-            if ($unitText !== '') {
-                $p2->addText(" {$unitText}", $fontNormal);
-            }
-            $p2->addText(' dengan rincian sebagai berikut:', $fontNormal);
+                $p1 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+                $p1->addText('Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan pihak ', $fontNormal);
+                $p1->addText($tenantName, $fontBold);
+                $p1->addText(" sebagai tenant dalam menjalankan usaha bisnis di {$mallName}.", $fontNormal);
 
-            $phpWord->addNumberingStyle('warningList', [
-                'type' => 'multilevel',
-                'levels' => [[
-                    'format' => 'decimal',
-                    'text' => '%1.',
-                    'left' => 420,
-                    'hanging' => 300,
-                    'tabPos' => 420,
-                    'font' => 'Calibri',
-                    'fontSize' => 11,
-                ]],
-            ]);
+                $p2 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+                $p2->addText("Sehubungan dengan surat yang telah kami kirimkan sebelumnya pada tanggal {$prevDateLabel} dengan ", $fontNormal);
+                $p2->addText("No. {$prevNumber}", $fontBold);
+                $p2->addText(' perihal ', $fontNormal);
+                $p2->addText("“{$prevSubject}”", $fontBold);
+                $p2->addText(' dan hingga surat ini dikirimkan belum ada tindak lanjut mengenai hal tersebut, bersama ini kami meminta kerja sama kepada Tenant ', $fontNormal);
+                $p2->addText("{$tenantName} untuk melakukan tindak lanjut", $fontBold);
+                $p2->addText(' terhadap hasil review sidak tersebut guna tetap menjaga keamanan, kenyamanan dan brand image unit Tenant ', $fontNormal);
+                $p2->addText($tenantName, $fontBold);
+                $p2->addText(' dan mall.', $fontNormal);
 
-            foreach ($letter->items ?? [] as $item) {
-                $text = trim((string) ($item['text'] ?? ''));
-                if ($text === '') {
-                    continue;
+                $p3 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+                $p3->addText('Terkait proses perbaikan ini kami mohon kerjasamanya untuk diselesaikan paling lambat pada tanggal ', $fontNormal);
+                $p3->addText("{$dueLabel}. ", $fontBold);
+                $p3->addText('Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan, maka ', $fontNormal);
+                $p3->addText("Badan Pengelola {$mallName} akan mengambil tindakan yang dianggap perlu sesuai dengan aturan yang berlaku di {$mallName}.", $fontBold);
+
+                $p4 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 220]);
+                $p4->addText('Demikian surat pemberitahuan ini kami sampaikan, apabila terdapat hal-hal yang dirasa kurang jelas dan perlu koordinasi lebih lanjut silahkan untuk menghubungi ', $fontNormal);
+                $p4->addText('Tenancy & FO Department', $fontBold);
+                if ($phone !== '') {
+                    $p4->addText(' di nomor telepon kantor ', $fontNormal);
+                    $p4->addText($phone, $fontBold);
+                    $p4->addText('.', $fontNormal);
+                } else {
+                    $p4->addText(' di kantor manajemen.', $fontNormal);
                 }
-                $section->addListItem($text, 0, $fontNormal, 'warningList', ['alignment' => Jc::BOTH, 'spaceAfter' => 50]);
+                $p4->addText(' Atas perhatian dan kerjasamanya kami mengucapkan terima kasih.', $fontNormal);
+            } else {
+                $p1 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+                $p1->addText('Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan Tenant ', $fontNormal);
+                $p1->addText($tenantName, $fontBold);
+                $p1->addText(" sebagai tenant dalam menjalankan usaha bisnis di {$mallName}.", $fontNormal);
+
+                $p2 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 100]);
+                $sidakSubject = $categoryText !== '' ? "Tenant {$categoryText}" : 'Tenant';
+                $p2->addText("Sebagaimana hasil dari pelaksanaan sidak {$sidakSubject} oleh Badan Pengelola {$mallName} terpantau beberapa temuan yang perlu diperhatikan dan dievaluasi pada unit Tenant ", $fontNormal);
+                $p2->addText($tenantName, $fontBold);
+                if ($unitText !== '') {
+                    $p2->addText(" {$unitText}", $fontNormal);
+                }
+                $p2->addText(' dengan rincian sebagai berikut:', $fontNormal);
+
+                $phpWord->addNumberingStyle('warningList', [
+                    'type' => 'multilevel',
+                    'levels' => [[
+                        'format' => 'decimal',
+                        'text' => '%1.',
+                        'left' => 420,
+                        'hanging' => 300,
+                        'tabPos' => 420,
+                        'font' => 'Calibri',
+                        'fontSize' => 11,
+                    ]],
+                ]);
+
+                foreach ($letter->items ?? [] as $item) {
+                    $text = trim((string) ($item['text'] ?? ''));
+                    if ($text === '') {
+                        continue;
+                    }
+                    $section->addListItem($text, 0, $fontNormal, 'warningList', ['alignment' => Jc::BOTH, 'spaceAfter' => 50]);
+                }
+
+                $section->addTextBreak(0);
+
+                $p3 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceBefore' => 80, 'spaceAfter' => 120]);
+                $p3->addText('Sehubungan hal tersebut demi menjaga keamanan, kenyamanan dan Brand Image unit Tenant ', $fontNormal);
+                $p3->addText($tenantName, $fontBold);
+                $p3->addText(', dengan ini kami meminta kepada ', $fontNormal);
+                $p3->addText($tenantName, $fontBold);
+                $p3->addText(' untuk segera melakukan perbaikan dan melengkapi komponen standar yang masih kurang.', $fontNormal);
+
+                $p4 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
+                $p4->addText('Terkait proses perbaikan ini kami mohon kerjasamanya untuk dapat diselesaikan paling lambat pada tanggal ', $fontNormal);
+                $p4->addText($dueLabel, $fontBold);
+                $p4->addText(". Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan, dengan sangat menyesal kami akan mengambil tindakan yang dianggap perlu sesuai aturan yang berlaku di {$mallName}.", $fontNormal);
+
+                $contactPhrase = $phone !== ''
+                    ? "silahkan untuk dapat menghubungi Tenancy & FO Department di nomor telepon kantor {$phone}."
+                    : 'silahkan untuk dapat menghubungi Tenancy & FO Department di kantor manajemen.';
+                $section->addText(
+                    "Demikian yang dapat kami sampaikan, apabila masih ada hal yang dirasa kurang jelas {$contactPhrase} Atas perhatian dan kerjasamanya kami ucapkan terima kasih.",
+                    $fontNormal,
+                    ['alignment' => Jc::BOTH, 'spaceAfter' => 220]
+                );
             }
-
-            $section->addTextBreak(0);
-
-            $p3 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceBefore' => 80, 'spaceAfter' => 120]);
-            $p3->addText('Sehubungan hal tersebut demi menjaga keamanan, kenyamanan dan Brand Image unit Tenant ', $fontNormal);
-            $p3->addText($tenantName, $fontBold);
-            $p3->addText(', dengan ini kami meminta kepada ', $fontNormal);
-            $p3->addText($tenantName, $fontBold);
-            $p3->addText(' untuk segera melakukan perbaikan dan melengkapi komponen standar yang masih kurang.', $fontNormal);
-
-            $p4 = $section->addTextRun(['alignment' => Jc::BOTH, 'spaceAfter' => 120]);
-            $p4->addText('Terkait proses perbaikan ini kami mohon kerjasamanya untuk dapat diselesaikan paling lambat pada tanggal ', $fontNormal);
-            $p4->addText($dueLabel, $fontBold);
-            $p4->addText(". Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan, dengan sangat menyesal kami akan mengambil tindakan yang dianggap perlu sesuai aturan yang berlaku di {$mallName}.", $fontNormal);
-
-            $phone = trim((string) ($letter->office_phone ?? ''));
-            $contactPhrase = $phone !== ''
-                ? "silahkan untuk dapat menghubungi Tenancy & FO Department di nomor telepon kantor {$phone}."
-                : 'silahkan untuk dapat menghubungi Tenancy & FO Department di kantor manajemen.';
-            $section->addText(
-                "Demikian yang dapat kami sampaikan, apabila masih ada hal yang dirasa kurang jelas {$contactPhrase} Atas perhatian dan kerjasamanya kami ucapkan terima kasih.",
-                $fontNormal,
-                ['alignment' => Jc::BOTH, 'spaceAfter' => 220]
-            );
 
             $signTable = $section->addTable(array_merge(self::NO_BORDER_TABLE, ['width' => 5000, 'unit' => 'pct']));
             $rHead = $signTable->addRow();
@@ -737,7 +941,10 @@ class InspectionWarningLetterService
                 ]);
 
                 $attachSection->addText('LAMPIRAN', ['name' => 'Calibri', 'size' => 13, 'bold' => true, 'color' => '0F172A'], ['alignment' => Jc::CENTER, 'spaceAfter' => 40]);
-                $attachSection->addText("Foto Kondisi Sidak di {$tenantName}", ['name' => 'Calibri', 'size' => 11, 'bold' => true, 'color' => '334155'], ['alignment' => Jc::CENTER, 'spaceAfter' => 200]);
+                $attachSub = $isLevelTwo
+                    ? 'Foto Kondisi Review Sidak di '.strtoupper((string) $tenantName)
+                    : "Foto Kondisi Sidak di {$tenantName}";
+                $attachSection->addText($attachSub, ['name' => 'Calibri', 'size' => 11, 'bold' => true, 'color' => '334155'], ['alignment' => Jc::CENTER, 'spaceAfter' => 200]);
 
                 foreach ($attachments as $att) {
                     $attachSection->addText($att['title'], $fontSmallBold, ['alignment' => Jc::CENTER, 'spaceBefore' => 100, 'spaceAfter' => 80, 'keepNext' => true]);

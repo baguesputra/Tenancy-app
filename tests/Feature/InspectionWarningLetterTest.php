@@ -213,7 +213,7 @@ class InspectionWarningLetterTest extends TestCase
         $this->assertSame(['inspection-photos/baby-chair.png'], $draft['items'][1]['photo_paths']);
     }
 
-    public function test_upsert_enforces_single_letter_per_inspection_whitelists_photos_and_syncs_open_capa_due_date(): void
+    public function test_upsert_enforces_single_letter_per_level_whitelists_photos_and_syncs_open_capa_due_date(): void
     {
         // Tanpa permission sidak.manage ditolak 403
         $this->actingAs($this->viewer)
@@ -234,6 +234,23 @@ class InspectionWarningLetterTest extends TestCase
             ->postJson("/inspections/{$draftInspection->id}/warning-letter", $this->validPayload())
             ->assertStatus(422);
 
+        // Tidak boleh langsung membuat Teguran II sebelum Teguran I ada
+        $this->actingAs($this->manager)
+            ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
+                'warning_level' => 2,
+                'previous_letter_number' => '001 / TC / XII / 26',
+                'previous_letter_date' => '2026-12-05',
+                'previous_letter_subject' => 'Teguran Sidak Ke- I Tenant Food & Beverage',
+            ]))
+            ->assertStatus(422);
+
+        // Tidak mendukung level 3
+        $this->actingAs($this->manager)
+            ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
+                'warning_level' => 3,
+            ]))
+            ->assertStatus(422);
+
         // Buat temuan kedua berstatus verified agar memastikan hanya CAPA non-verified yang ikut tersinkron
         $verifiedFinding = InspectionFinding::create([
             'inspection_id' => $this->inspection->id,
@@ -245,7 +262,7 @@ class InspectionWarningLetterTest extends TestCase
             'due_date' => '2026-12-10',
         ]);
 
-        // Simpan surat (foto illegal otomatis terbuang oleh whitelist)
+        // Simpan Teguran I (foto illegal otomatis terbuang oleh whitelist)
         $payload = $this->validPayload([
             'letter_number' => '037 / TC / XII / 26',
             'due_date' => '2026-12-18',
@@ -270,11 +287,11 @@ class InspectionWarningLetterTest extends TestCase
             ->postJson("/inspections/{$this->inspection->id}/warning-letter", $payload)
             ->assertOk();
 
-        // Update surat pada sidak yang sama tetap menjaga tepat 1 record (3B)
+        // Update Teguran I pada level yang sama tetap menjaga tepat 1 record untuk level 1
         $this->actingAs($this->manager)
             ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
                 'letter_number' => '037 / TC / XII / 26',
-                'warning_level' => 2,
+                'warning_level' => 1,
                 'due_date' => '2026-12-20',
                 'sync_capa_due_date' => true,
             ]))
@@ -283,7 +300,7 @@ class InspectionWarningLetterTest extends TestCase
         $this->assertSame(1, InspectionWarningLetter::where('inspection_id', $this->inspection->id)->count());
 
         $letter = InspectionWarningLetter::where('inspection_id', $this->inspection->id)->firstOrFail();
-        $this->assertSame(2, $letter->warning_level);
+        $this->assertSame(1, $letter->warning_level);
         $this->assertSame(['inspection-photos/plafon.png'], $letter->items[0]['photo_paths'] ?? []);
 
         $openFinding = InspectionFinding::where('inspection_id', $this->inspection->id)
@@ -291,6 +308,131 @@ class InspectionWarningLetterTest extends TestCase
             ->firstOrFail();
         $this->assertSame('2026-12-20', $openFinding->due_date->toDateString());
         $this->assertSame('2026-12-10', $verifiedFinding->fresh()->due_date->toDateString());
+    }
+
+    public function test_escalation_to_level_two_locks_level_one_and_generates_level_two_pdf_docx(): void
+    {
+        $openFinding = InspectionFinding::where('inspection_id', $this->inspection->id)
+            ->where('checklist_item_id', $this->itemPlafon->id)
+            ->firstOrFail();
+
+        // Terbitkan Teguran I dengan 2 kelompok foto (plafon open, baby chair extra photo)
+        $this->actingAs($this->manager)
+            ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
+                'letter_number' => '104 / TC / XII / 26',
+                'subject' => 'Review Sidak Tenant Food & Beverages',
+                'issued_date' => '2026-12-01',
+                'due_date' => '2026-12-04',
+                'items' => [
+                    [
+                        'text' => 'Plafon dalam kondisi rusak',
+                        'photo_title' => 'Kondisi Plafon',
+                        'source_type' => 'finding',
+                        'source_id' => (string) $openFinding->id,
+                        'photo_paths' => ['inspection-photos/plafon.png'],
+                    ],
+                    [
+                        'text' => 'Baby chair kotor',
+                        'photo_title' => 'Kondisi Baby Chair',
+                        'source_type' => 'extra_photo',
+                        'photo_paths' => ['inspection-photos/baby-chair.png'],
+                    ],
+                ],
+            ]))
+            ->assertOk();
+
+        $level1 = InspectionWarningLetter::where('inspection_id', $this->inspection->id)
+            ->where('warning_level', 1)
+            ->firstOrFail();
+
+        // Tandai temuan plafon sudah verified agar eskalasi menyaring sisa foto yang belum selesai
+        $openFinding->update(['status' => 'verified']);
+
+        // Cek draft eskalasi di Inertia prop Inspections/Show
+        $showRes = $this->actingAs($this->manager)
+            ->get("/inspections/{$this->inspection->id}")
+            ->assertOk();
+        $escDraft = $showRes->viewData('page')['props']['warningLetterEscalationDraft'];
+        $this->assertNotNull($escDraft);
+        $this->assertSame(2, $escDraft['warning_level']);
+        $this->assertSame('2026-12-05', $escDraft['issued_date']);
+        $this->assertSame('2026-12-12', $escDraft['due_date']); // 2A: default +7 hari
+        $this->assertSame('104 / TC / XII / 26', $escDraft['previous_letter_number']);
+        $this->assertSame('2026-12-01', $escDraft['previous_letter_date']);
+        $this->assertSame('Review Sidak Tenant Food & Beverages', $escDraft['previous_letter_subject']);
+        $this->assertSame(['Direksi PT Govindo Utama'], $escDraft['cc_list']); // 3A: 1 baris
+        $this->assertCount(1, $escDraft['items']);
+        $this->assertSame(['inspection-photos/baby-chair.png'], $escDraft['items'][0]['photo_paths']);
+
+        // Terbitkan Teguran II (1B: tanpa text poin badan surat)
+        $this->actingAs($this->manager)
+            ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
+                'warning_level' => 2,
+                'letter_number' => '120 / TC / XII / 26',
+                'subject' => 'Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant Ichiban Sushi',
+                'issued_date' => '2026-12-05',
+                'due_date' => '2026-12-12',
+                'previous_letter_number' => '104 / TC / XII / 26',
+                'previous_letter_date' => '2026-12-01',
+                'previous_letter_subject' => 'Review Sidak Tenant Food & Beverages',
+                'cc_list' => ['Direksi PT Govindo Utama'],
+                'letterhead_mode' => 'digital',
+                'items' => [
+                    [
+                        'text' => '',
+                        'photo_title' => 'Kondisi Baby Chair',
+                        'source_type' => 'extra_photo',
+                        'photo_paths' => ['inspection-photos/baby-chair.png'],
+                    ],
+                ],
+            ]))
+            ->assertOk();
+
+        $this->assertSame(2, InspectionWarningLetter::where('inspection_id', $this->inspection->id)->count());
+
+        $level2 = InspectionWarningLetter::where('inspection_id', $this->inspection->id)
+            ->where('warning_level', 2)
+            ->firstOrFail();
+        $this->assertSame($level1->id, $level2->parent_letter_id);
+
+        // 4A: Teguran I terkunci setelah Teguran II terbit
+        $this->actingAs($this->manager)
+            ->postJson("/inspections/{$this->inspection->id}/warning-letter", $this->validPayload([
+                'warning_level' => 1,
+                'letter_number' => '104 / TC / XII / 26',
+            ]))
+            ->assertStatus(422);
+
+        // PDF & DOCX masing-masing surat dapat diunduh terpisah
+        $this->actingAs($this->viewer)
+            ->get("/inspections/{$this->inspection->id}/warning-letters/{$level1->id}/pdf?preview=1")
+            ->assertOk();
+
+        $docx2 = $this->actingAs($this->viewer)
+            ->get("/inspections/{$this->inspection->id}/warning-letters/{$level2->id}/docx")
+            ->assertOk();
+
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($docx2->getFile()->getPathname()) === true);
+        $xml = (string) $zip->getFromName('word/document.xml');
+        $this->assertStringContainsString('Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant Ichiban Sushi', $xml);
+        $this->assertStringContainsString('No. 104 / TC / XII / 26', $xml);
+        $this->assertStringContainsString('Review Sidak Tenant Food &amp; Beverages', $xml);
+        $this->assertStringContainsString('Foto Kondisi Review Sidak di ICHIBAN SUSHI', $xml);
+        // 1B: tidak ada list bernomor di badan Surat II
+        $this->assertStringNotContainsString('w:numPr', $xml);
+        $this->assertStringNotContainsString('Plafon dalam kondisi rusak', $xml);
+        $zip->close();
+
+        // Tenant profile mengembalikan kedua badge warning_letters
+        $profileRes = $this->actingAs($this->viewer)
+            ->get("/tenant-profiles/{$this->tenant->id}/detail")
+            ->assertOk();
+        $inspProp = $profileRes->viewData('page')['props']['inspections'][0];
+        $this->assertCount(2, $inspProp['warning_letters']);
+        $this->assertSame('104 / TC / XII / 26', $inspProp['warning_letters'][0]['letter_number']);
+        $this->assertSame('120 / TC / XII / 26', $inspProp['warning_letters'][1]['letter_number']);
+        $this->assertSame('120 / TC / XII / 26', $inspProp['warning_letter']['letter_number']);
     }
 
     public function test_pdf_and_docx_outputs_include_letter_body_and_embedded_photos_and_cross_branch_is_blocked(): void

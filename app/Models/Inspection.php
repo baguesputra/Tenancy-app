@@ -103,7 +103,12 @@ class Inspection extends Model
 
     public function warningLetter()
     {
-        return $this->hasOne(InspectionWarningLetter::class);
+        return $this->hasOne(InspectionWarningLetter::class)->latestOfMany('warning_level');
+    }
+
+    public function warningLetters()
+    {
+        return $this->hasMany(InspectionWarningLetter::class)->orderBy('warning_level');
     }
 
     public function scannableCode()

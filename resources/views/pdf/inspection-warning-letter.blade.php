@@ -193,7 +193,11 @@
         </p>
         <p class="meta-line">No: {{ $letter->letter_number }}</p>
         <p class="meta-line">
-            Perihal: <strong>Teguran Sidak Ke- {{ $levelRoman }} Tenant{{ $letter->tenant_category_label ? ' ' . $letter->tenant_category_label : '' }}</strong>
+            @if ($isLevelTwo)
+                <strong>Perihal: {{ $subjectLabel }}</strong>
+            @else
+                Perihal: <strong>{{ $subjectLabel }}</strong>
+            @endif
         </p>
     </div>
 
@@ -208,47 +212,81 @@
 
     <p class="para">Dengan hormat,</p>
 
-    <p class="para">
-        Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan Tenant
-        <strong>{{ $letter->tenant_name_snapshot }}</strong> sebagai tenant dalam menjalankan usaha bisnis di {{ $letter->mall_name }}.
-    </p>
+    @if ($isLevelTwo)
+        <p class="para">
+            Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan pihak
+            <strong>{{ $letter->tenant_name_snapshot }}</strong> sebagai tenant dalam menjalankan usaha bisnis di {{ $letter->mall_name }}.
+        </p>
 
-    <p class="para">
-        Sebagaimana hasil dari pelaksanaan sidak Tenant{{ $letter->tenant_category_label ? ' ' . $letter->tenant_category_label : '' }}
-        oleh Badan Pengelola {{ $letter->mall_name }} terpantau beberapa temuan yang perlu diperhatikan dan dievaluasi pada unit Tenant
-        <strong>{{ $letter->tenant_name_snapshot }}</strong>{{ $letter->unit_location_snapshot ? ' ' . $letter->unit_location_snapshot : '' }}
-        dengan rincian sebagai berikut:
-    </p>
+        <p class="para">
+            Sehubungan dengan surat yang telah kami kirimkan sebelumnya pada tanggal {{ $previousDateLabel }} dengan
+            <strong>No. {{ $letter->previous_letter_number }}</strong> perihal
+            <strong>&ldquo;{{ $letter->previous_letter_subject }}&rdquo;</strong>
+            dan hingga surat ini dikirimkan belum ada tindak lanjut mengenai hal tersebut, bersama ini kami meminta kerja sama kepada Tenant
+            <strong>{{ $letter->tenant_name_snapshot }} untuk melakukan tindak lanjut</strong>
+            terhadap hasil review sidak tersebut guna tetap menjaga keamanan, kenyamanan dan brand image unit Tenant
+            <strong>{{ $letter->tenant_name_snapshot }}</strong> dan mall.
+        </p>
 
-    <ol class="findings-list">
-        @foreach ($letter->items ?? [] as $item)
-            @if (trim((string) ($item['text'] ?? '')) !== '')
-                <li>{{ trim((string) $item['text']) }}</li>
+        <p class="para">
+            Terkait proses perbaikan ini kami mohon kerjasamanya untuk diselesaikan paling lambat pada tanggal
+            <strong>{{ $dueDateLabel }}.</strong> Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan, maka
+            <strong>Badan Pengelola {{ $letter->mall_name }} akan mengambil tindakan yang dianggap perlu sesuai dengan aturan yang berlaku di {{ $letter->mall_name }}.</strong>
+        </p>
+
+        <p class="para">
+            Demikian surat pemberitahuan ini kami sampaikan, apabila terdapat hal-hal yang dirasa kurang jelas dan perlu koordinasi lebih lanjut silahkan untuk menghubungi
+            <strong>Tenancy &amp; FO Department</strong>
+            @if ($letter->office_phone)
+                di nomor telepon kantor <strong>{{ $letter->office_phone }}</strong>.
+            @else
+                di kantor manajemen.
             @endif
-        @endforeach
-    </ol>
+            Atas perhatian dan kerjasamanya kami mengucapkan terima kasih.
+        </p>
+    @else
+        <p class="para">
+            Salam hangat dan terima kasih atas kerjasama yang telah terjalin dengan baik selama ini dengan Tenant
+            <strong>{{ $letter->tenant_name_snapshot }}</strong> sebagai tenant dalam menjalankan usaha bisnis di {{ $letter->mall_name }}.
+        </p>
 
-    <p class="para">
-        Sehubungan hal tersebut demi menjaga keamanan, kenyamanan dan Brand Image unit Tenant
-        <strong>{{ $letter->tenant_name_snapshot }}</strong>, dengan ini kami meminta kepada
-        <strong>{{ $letter->tenant_name_snapshot }}</strong> untuk segera melakukan perbaikan dan melengkapi komponen standar yang masih kurang.
-    </p>
+        <p class="para">
+            Sebagaimana hasil dari pelaksanaan sidak Tenant{{ $letter->tenant_category_label ? ' ' . $letter->tenant_category_label : '' }}
+            oleh Badan Pengelola {{ $letter->mall_name }} terpantau beberapa temuan yang perlu diperhatikan dan dievaluasi pada unit Tenant
+            <strong>{{ $letter->tenant_name_snapshot }}</strong>{{ $letter->unit_location_snapshot ? ' ' . $letter->unit_location_snapshot : '' }}
+            dengan rincian sebagai berikut:
+        </p>
 
-    <p class="para">
-        Terkait proses perbaikan ini kami mohon kerjasamanya untuk dapat diselesaikan paling lambat pada tanggal
-        <strong>{{ $dueDateLabel }}</strong>. Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan,
-        dengan sangat menyesal kami akan mengambil tindakan yang dianggap perlu sesuai aturan yang berlaku di {{ $letter->mall_name }}.
-    </p>
+        <ol class="findings-list">
+            @foreach ($letter->items ?? [] as $item)
+                @if (trim((string) ($item['text'] ?? '')) !== '')
+                    <li>{{ trim((string) $item['text']) }}</li>
+                @endif
+            @endforeach
+        </ol>
 
-    <p class="para">
-        Demikian yang dapat kami sampaikan, apabila masih ada hal yang dirasa kurang jelas silahkan untuk dapat menghubungi Tenancy &amp; FO Department
-        @if ($letter->office_phone)
-            di nomor telepon kantor {{ $letter->office_phone }}.
-        @else
-            di kantor manajemen.
-        @endif
-        Atas perhatian dan kerjasamanya kami ucapkan terima kasih.
-    </p>
+        <p class="para">
+            Sehubungan hal tersebut demi menjaga keamanan, kenyamanan dan Brand Image unit Tenant
+            <strong>{{ $letter->tenant_name_snapshot }}</strong>, dengan ini kami meminta kepada
+            <strong>{{ $letter->tenant_name_snapshot }}</strong> untuk segera melakukan perbaikan dan melengkapi komponen standar yang masih kurang.
+        </p>
+
+        <p class="para">
+            Terkait proses perbaikan ini kami mohon kerjasamanya untuk dapat diselesaikan paling lambat pada tanggal
+            <strong>{{ $dueDateLabel }}</strong>. Apabila sampai dengan batas tempo yang telah ditentukan tersebut belum dilaksanakan perbaikan,
+            dengan sangat menyesal kami akan mengambil tindakan yang dianggap perlu sesuai aturan yang berlaku di {{ $letter->mall_name }}.
+        </p>
+
+        <p class="para">
+            Demikian yang dapat kami sampaikan, apabila masih ada hal yang dirasa kurang jelas silahkan untuk dapat menghubungi Tenancy &amp; FO Department
+            @if ($letter->office_phone)
+                di nomor telepon kantor {{ $letter->office_phone }}.
+            @else
+                di kantor manajemen.
+            @endif
+            Atas perhatian dan kerjasamanya kami ucapkan terima kasih.
+        </p>
+    @endif
 
     <table class="sign-table">
         <tr>
@@ -282,7 +320,9 @@
     @if ($attachments !== [])
         <div class="lampiran-page">
             <div class="lampiran-title">LAMPIRAN</div>
-            <div class="lampiran-sub">Foto Kondisi Sidak di {{ $letter->tenant_name_snapshot }}</div>
+            <div class="lampiran-sub">
+                {{ $isLevelTwo ? 'Foto Kondisi Review Sidak di ' . strtoupper($letter->tenant_name_snapshot) : 'Foto Kondisi Sidak di ' . $letter->tenant_name_snapshot }}
+            </div>
 
             @foreach ($attachments as $att)
                 @php

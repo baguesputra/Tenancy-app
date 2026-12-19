@@ -22,14 +22,19 @@ class InspectionWarningLetter extends Model
     protected $fillable = [
         'id',
         'inspection_id',
+        'parent_letter_id',
         'tenant_id',
         'branch_id',
         'created_by',
         'updated_by',
         'letter_number',
+        'subject',
         'warning_level',
         'issued_date',
         'due_date',
+        'previous_letter_number',
+        'previous_letter_date',
+        'previous_letter_subject',
         'city',
         'mall_name',
         'tenant_name_snapshot',
@@ -53,6 +58,7 @@ class InspectionWarningLetter extends Model
         return [
             'issued_date' => 'date',
             'due_date' => 'date',
+            'previous_letter_date' => 'date',
             'warning_level' => 'integer',
             'cc_list' => 'array',
             'items' => 'array',
@@ -63,6 +69,32 @@ class InspectionWarningLetter extends Model
     public function getWarningLevelRomanAttribute(): string
     {
         return self::ROMAN_LEVELS[(int) $this->warning_level] ?? 'I';
+    }
+
+    public function getResolvedSubjectAttribute(): string
+    {
+        $custom = trim((string) ($this->subject ?? ''));
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        if ((int) $this->warning_level === 2) {
+            return 'Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant '.$this->tenant_name_snapshot;
+        }
+
+        $category = trim((string) ($this->tenant_category_label ?? ''));
+
+        return 'Teguran Sidak Ke- '.$this->warning_level_roman.' Tenant'.($category !== '' ? ' '.$category : '');
+    }
+
+    public function parentLetter()
+    {
+        return $this->belongsTo(self::class, 'parent_letter_id');
+    }
+
+    public function childLetter()
+    {
+        return $this->hasOne(self::class, 'parent_letter_id');
     }
 
     public function inspection()

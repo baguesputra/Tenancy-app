@@ -44,7 +44,7 @@ class InspectionController extends Controller
             'session.participants.user:id,photo_url',
             'answers.photos', 'extraPhotos',
             'findings.verifier:id,name',
-            'warningLetter',
+            'warningLetters',
         ]);
 
         // Gabungkan snapshot checklist dengan jawaban yang sudah ada,
@@ -80,6 +80,17 @@ class InspectionController extends Controller
 
         $isCompleted = $inspection->status === 'completed'
             || ($inspection->session && $inspection->session->status === 'completed');
+
+        $allWarningLetters = $inspection->warningLetters;
+        $level1Letter = $allWarningLetters->firstWhere('warning_level', 1);
+        $level2Letter = $allWarningLetters->firstWhere('warning_level', 2);
+        $hasLevel2 = $level2Letter !== null;
+
+        $serializedLetters = $allWarningLetters->map(fn ($l) => $this->warningLetterService->serialize(
+            $l,
+            $l->warning_level === 1 && $hasLevel2
+        ))->values();
+        $latestLetterPayload = $serializedLetters->last() ?: null;
 
         return Inertia::render('Inspections/Show', [
             'inspection' => [
@@ -120,11 +131,13 @@ class InspectionController extends Controller
             ],
             'checklistSnapshot' => $snapshot,
             'findings' => $findings,
-            'warningLetter' => $inspection->warningLetter
-                ? $this->warningLetterService->serialize($inspection->warningLetter)
-                : null,
+            'warningLetters' => $serializedLetters,
+            'warningLetter' => $latestLetterPayload,
             'warningLetterDraft' => $isCompleted
                 ? $this->warningLetterService->buildDraft($inspection)
+                : null,
+            'warningLetterEscalationDraft' => ($isCompleted && $level1Letter && ! $level2Letter)
+                ? $this->warningLetterService->buildEscalationDraft($inspection, $level1Letter)
                 : null,
             'warningLetterPhotos' => $isCompleted
                 ? $this->warningLetterService->availablePhotos($inspection)

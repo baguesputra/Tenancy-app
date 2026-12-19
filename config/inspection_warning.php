@@ -19,6 +19,9 @@ return [
                 'Engineering Dept. BP Duta Mall',
                 'Building Service Dept. BP Duta Mall',
             ],
+            'cc_list_level_2' => [
+                'Direksi PT Govindo Utama',
+            ],
         ],
         'SMD' => [
             'city' => 'Samarinda',
@@ -32,6 +35,9 @@ return [
                 'Direksi',
                 'Engineering Dept. BP Big Mall Samarinda',
                 'Building Service Dept. BP Big Mall Samarinda',
+            ],
+            'cc_list_level_2' => [
+                'Direksi',
             ],
         ],
         'PLK' => [
@@ -47,6 +53,9 @@ return [
                 'Engineering Dept. BP Duta Mall Palangkaraya',
                 'Building Service Dept. BP Duta Mall Palangkaraya',
             ],
+            'cc_list_level_2' => [
+                'Direksi',
+            ],
         ],
         'default' => [
             'city' => '',
@@ -60,6 +69,9 @@ return [
                 'Direksi',
                 'Engineering Dept.',
                 'Building Service Dept.',
+            ],
+            'cc_list_level_2' => [
+                'Direksi',
             ],
         ],
     ],
