@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import Modal from '@/Components/Modal';
+import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import DateInput from '@/Components/Form/DateInput';
 import FormField from '@/Components/Form/FormField';
-import SelectInput from '@/Components/Form/SelectInput';
 import TextInput from '@/Components/Form/TextInput';
 import Textarea from '@/Components/Form/Textarea';
 import { IconDocument, IconPlus, IconRefresh, IconTrash } from '@/Components/Icons';
@@ -18,25 +18,38 @@ function addDaysToIso(isoDate, days) {
     return dt.toISOString().slice(0, 10);
 }
 
-function createFormState(existingLetter, draft) {
-    const base = existingLetter ?? draft ?? {};
-    const items = Array.isArray(base.items) && base.items.length > 0
-        ? base.items.map((item) => ({
+function normalizeItems(rawItems, isLevelTwo) {
+    if (Array.isArray(rawItems) && rawItems.length > 0) {
+        return rawItems.map((item) => ({
             text: item.text ?? '',
             photo_title: item.photo_title ?? '',
             source_type: item.source_type ?? 'manual',
             source_id: item.source_id ?? null,
             photo_paths: Array.isArray(item.photo_paths) ? [...item.photo_paths] : [],
-        }))
-        : [{ text: '', photo_title: '', source_type: 'manual', source_id: null, photo_paths: [] }];
+        }));
+    }
 
+    if (isLevelTwo) {
+        return [];
+    }
+
+    return [{ text: '', photo_title: '', source_type: 'manual', source_id: null, photo_paths: [] }];
+}
+
+function createFormState(targetLevel, existingLetter, draft) {
+    const isLevelTwo = Number(targetLevel) === 2;
+    const base = existingLetter ?? draft ?? {};
     const ccList = Array.isArray(base.cc_list) ? base.cc_list : [];
 
     return {
         letter_number: base.letter_number ?? '',
-        warning_level: String(base.warning_level ?? 1),
+        subject: base.subject ?? '',
+        warning_level: isLevelTwo ? 2 : 1,
         issued_date: base.issued_date ?? '',
         due_date: base.due_date ?? '',
+        previous_letter_number: base.previous_letter_number ?? '',
+        previous_letter_date: base.previous_letter_date ?? '',
+        previous_letter_subject: base.previous_letter_subject ?? '',
         city: base.city ?? '',
         mall_name: base.mall_name ?? '',
         tenant_name_snapshot: base.tenant_name_snapshot ?? '',
@@ -50,7 +63,7 @@ function createFormState(existingLetter, draft) {
         cc_text: ccList.join('\n'),
         letterhead_mode: base.letterhead_mode ?? 'preprinted',
         sync_capa_due_date: base.sync_capa_due_date ?? true,
-        items,
+        items: normalizeItems(base.items, isLevelTwo),
     };
 }
 
@@ -64,22 +77,28 @@ export default function WarningLetterModal({
     open,
     onClose,
     inspectionId,
+    targetLevel = 1,
     existingLetter = null,
     draft = null,
+    level1Letter = null,
+    openCapaCount = 0,
     availablePhotos = [],
     onSaved,
 }) {
-    const [form, setForm] = useState(() => createFormState(existingLetter, draft));
+    const level = Number(targetLevel) === 2 ? 2 : 1;
+    const isLevelTwo = level === 2;
+
+    const [form, setForm] = useState(() => createFormState(level, existingLetter, draft));
     const [photoPickerIndex, setPhotoPickerIndex] = useState(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
 
     useEffect(() => {
         if (!open) return;
-        setForm(createFormState(existingLetter, draft));
+        setForm(createFormState(level, existingLetter, draft));
         setPhotoPickerIndex(null);
         setError('');
-    }, [open, existingLetter, draft]);
+    }, [open, level, existingLetter, draft]);
 
     const photoMap = useMemo(() => {
         const map = {};
@@ -88,6 +107,12 @@ export default function WarningLetterModal({
         });
         return map;
     }, [availablePhotos]);
+
+    const todayIso = useMemo(() => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' }), []);
+    const level1NotYetOverdue = Boolean(
+        isLevelTwo && !existingLetter && level1Letter?.due_date && level1Letter.due_date >= todayIso
+    );
+    const allCapaVerified = Boolean(isLevelTwo && !existingLetter && openCapaCount === 0);
 
     const setField = (key, value) => {
         setForm((prev) => ({ ...prev, [key]: value }));
@@ -114,7 +139,7 @@ export default function WarningLetterModal({
 
     const removeItem = (idx) => {
         setForm((prev) => {
-            if (prev.items.length <= 1) return prev;
+            if (!isLevelTwo && prev.items.length <= 1) return prev;
             return { ...prev, items: prev.items.filter((_, i) => i !== idx) };
         });
         setPhotoPickerIndex((prevIdx) => (prevIdx === idx ? null : prevIdx));
@@ -132,17 +157,10 @@ export default function WarningLetterModal({
 
     const reloadFromDraft = () => {
         if (!draft) return;
-        const freshItems = Array.isArray(draft.items) && draft.items.length > 0
-            ? draft.items.map((item) => ({
-                text: item.text ?? '',
-                photo_title: item.photo_title ?? '',
-                source_type: item.source_type ?? 'manual',
-                source_id: item.source_id ?? null,
-                photo_paths: Array.isArray(item.photo_paths) ? [...item.photo_paths] : [],
-            }))
-            : [{ text: '', photo_title: '', source_type: 'manual', source_id: null, photo_paths: [] }];
-
-        setForm((prev) => ({ ...prev, items: freshItems }));
+        setForm((prev) => ({
+            ...prev,
+            items: normalizeItems(draft.items, isLevelTwo),
+        }));
         setPhotoPickerIndex(null);
     };
 
@@ -166,19 +184,44 @@ export default function WarningLetterModal({
     };
 
     const handleSubmit = async (openPreviewAfterSave) => {
-        const cleanedItems = form.items
-            .map((row) => ({
-                text: (row.text ?? '').trim(),
-                photo_title: (row.photo_title ?? '').trim(),
-                source_type: row.source_type ?? 'manual',
-                source_id: row.source_id ?? null,
-                photo_paths: Array.isArray(row.photo_paths) ? row.photo_paths : [],
-            }))
-            .filter((row) => row.text !== '');
+        let cleanedItems;
 
-        if (cleanedItems.length === 0) {
-            setError('Minimal harus ada 1 poin temuan yang terisi.');
-            return;
+        if (isLevelTwo) {
+            cleanedItems = form.items
+                .map((row) => {
+                    const photoPaths = Array.isArray(row.photo_paths) ? row.photo_paths : [];
+                    const photoTitle = (row.photo_title ?? '').trim();
+                    return {
+                        text: photoTitle || (row.text ?? '').trim() || 'Kondisi Temuan',
+                        photo_title: photoTitle,
+                        source_type: row.source_type ?? 'manual',
+                        source_id: row.source_id ?? null,
+                        photo_paths: photoPaths,
+                    };
+                })
+                .filter((row) => row.photo_paths.length > 0);
+        } else {
+            cleanedItems = form.items
+                .map((row) => ({
+                    text: (row.text ?? '').trim(),
+                    photo_title: (row.photo_title ?? '').trim(),
+                    source_type: row.source_type ?? 'manual',
+                    source_id: row.source_id ?? null,
+                    photo_paths: Array.isArray(row.photo_paths) ? row.photo_paths : [],
+                }))
+                .filter((row) => row.text !== '');
+
+            if (cleanedItems.length === 0) {
+                setError('Minimal harus ada 1 poin temuan yang terisi.');
+                return;
+            }
+        }
+
+        if (isLevelTwo) {
+            if (!form.previous_letter_number.trim() || !form.previous_letter_date || !form.previous_letter_subject.trim()) {
+                setError('Nomor, tanggal, dan perihal Surat Teguran Ke-I wajib diisi.');
+                return;
+            }
         }
 
         setSaving(true);
@@ -187,9 +230,13 @@ export default function WarningLetterModal({
         try {
             const payload = {
                 letter_number: form.letter_number.trim() || null,
-                warning_level: Number(form.warning_level || 1),
+                subject: form.subject.trim() || null,
+                warning_level: level,
                 issued_date: form.issued_date,
                 due_date: form.due_date,
+                previous_letter_number: isLevelTwo ? form.previous_letter_number.trim() : null,
+                previous_letter_date: isLevelTwo ? form.previous_letter_date : null,
+                previous_letter_subject: isLevelTwo ? form.previous_letter_subject.trim() : null,
                 city: form.city,
                 mall_name: form.mall_name,
                 tenant_name_snapshot: form.tenant_name_snapshot,
@@ -234,13 +281,18 @@ export default function WarningLetterModal({
     };
 
     const selectedPhotoCount = form.items.reduce((sum, item) => sum + (item.photo_paths?.length ?? 0), 0);
+    const modalTitle = existingLetter
+        ? `Edit Surat Teguran Sidak Ke-${isLevelTwo ? 'II' : 'I'}`
+        : isLevelTwo
+            ? 'Eskalasi ke Surat Teguran Sidak Ke-II'
+            : 'Buat Surat Teguran Sidak Ke-I';
 
     return (
         <Modal
             open={open}
             onClose={() => !saving && onClose?.()}
-            title={existingLetter ? 'Edit Surat Teguran Sidak' : 'Buat Surat Teguran Sidak'}
-            icon={<IconDocument className="h-4 w-4 text-[#1B365D]" aria-hidden="true" />}
+            title={modalTitle}
+            icon={<IconDocument className={`h-4 w-4 ${isLevelTwo ? 'text-rose-700' : 'text-[#1B365D]'}`} aria-hidden="true" />}
             maxWidth="max-w-4xl"
         >
             <div className="space-y-5">
@@ -250,12 +302,32 @@ export default function WarningLetterModal({
                     </div>
                 )}
 
+                {(level1NotYetOverdue || allCapaVerified) && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 space-y-1">
+                        {level1NotYetOverdue && (
+                            <p>
+                                Batas perbaikan Teguran Ke-I ({level1Letter.due_date_formatted}) belum terlewati. Anda tetap dapat menerbitkan Teguran Ke-II bila diperlukan.
+                            </p>
+                        )}
+                        {allCapaVerified && (
+                            <p>
+                                Seluruh temuan CAPA pada sidak ini sudah berstatus terverifikasi. Pastikan eskalasi Teguran Ke-II memang diperlukan.
+                            </p>
+                        )}
+                    </div>
+                )}
+
                 {/* Identitas Surat & Tenggat */}
                 <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-4 space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                            Identitas Surat &amp; Batas Waktu
-                        </h3>
+                        <div className="flex items-center gap-2">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                Identitas Surat &amp; Batas Waktu
+                            </h3>
+                            <Badge color={isLevelTwo ? 'red' : 'yellow'} size="sm">
+                                Teguran Ke-{isLevelTwo ? 'II' : 'I'}
+                            </Badge>
+                        </div>
                         <div className="inline-flex rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] p-0.5 text-xs">
                             {[
                                 { value: 'preprinted', label: 'Kertas Kop Fisik' },
@@ -288,19 +360,7 @@ export default function WarningLetterModal({
                                 />
                             </FormField>
                         </div>
-                        <div className="sm:col-span-2">
-                            <FormField label="Teguran Ke-">
-                                <SelectInput
-                                    value={form.warning_level}
-                                    onChange={(e) => setField('warning_level', e.target.value)}
-                                >
-                                    <option value="1">Ke- I</option>
-                                    <option value="2">Ke- II</option>
-                                    <option value="3">Ke- III</option>
-                                </SelectInput>
-                            </FormField>
-                        </div>
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-4">
                             <FormField label="Tanggal Surat" required>
                                 <DateInput
                                     value={form.issued_date}
@@ -308,7 +368,7 @@ export default function WarningLetterModal({
                                 />
                             </FormField>
                         </div>
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-4">
                             <FormField label="Batas Perbaikan" required>
                                 <DateInput
                                     value={form.due_date}
@@ -334,6 +394,18 @@ export default function WarningLetterModal({
                             </div>
                         </div>
                     </div>
+
+                    <FormField label="Perihal Surat" required>
+                        <TextInput
+                            value={form.subject}
+                            onChange={(e) => setField('subject', e.target.value)}
+                            placeholder={
+                                isLevelTwo
+                                    ? `Teguran Ke-II Tindak Lanjut Hasil Sidak Tenant ${form.tenant_name_snapshot}`
+                                    : `Teguran Sidak Ke- I Tenant ${form.tenant_category_label}`
+                            }
+                        />
+                    </FormField>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                         <div className="sm:col-span-4">
@@ -365,15 +437,61 @@ export default function WarningLetterModal({
                     </div>
                 </section>
 
-                {/* Poin Temuan & Lampiran Foto */}
+                {/* Rujukan Surat Teguran Ke-I (khusus Teguran II) */}
+                {isLevelTwo && (
+                    <section className="rounded-lg border border-rose-200/80 bg-rose-50/40 p-4 space-y-3">
+                        <div className="border-b border-rose-200/60 pb-2">
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-rose-800">
+                                Rujukan Surat Teguran Ke-I
+                            </h3>
+                            <p className="mt-0.5 text-[11px] text-rose-700/90">
+                                Data ini otomatis dirujuk pada badan Surat Teguran Ke-II (tanpa mengulang daftar bernomor).
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
+                            <div className="sm:col-span-4">
+                                <FormField label="No. Surat Teguran I" required>
+                                    <TextInput
+                                        value={form.previous_letter_number}
+                                        onChange={(e) => setField('previous_letter_number', e.target.value)}
+                                        className="font-mono bg-white"
+                                    />
+                                </FormField>
+                            </div>
+                            <div className="sm:col-span-3">
+                                <FormField label="Tanggal Surat I" required>
+                                    <DateInput
+                                        value={form.previous_letter_date}
+                                        onChange={(e) => setField('previous_letter_date', e.target.value)}
+                                    />
+                                </FormField>
+                            </div>
+                            <div className="sm:col-span-5">
+                                <FormField label="Perihal Surat I" required>
+                                    <TextInput
+                                        value={form.previous_letter_subject}
+                                        onChange={(e) => setField('previous_letter_subject', e.target.value)}
+                                        className="bg-white"
+                                    />
+                                </FormField>
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {/* Poin Temuan (Teguran I) / Kelompok Lampiran Foto (Teguran II) */}
                 <section className="rounded-lg border border-[#E4E4E7] bg-[#FFFFFF] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div>
                             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Daftar Poin Temuan ({form.items.length} poin · {selectedPhotoCount} foto lampiran)
+                                {isLevelTwo
+                                    ? `Lampiran Foto Kondisi Review Sidak (${form.items.length} kelompok · ${selectedPhotoCount} foto)`
+                                    : `Daftar Poin Temuan (${form.items.length} poin · ${selectedPhotoCount} foto lampiran)`}
                             </h3>
                             <p className="mt-0.5 text-[11px] text-slate-500">
-                                Otomatis ditarik dari temuan &amp; foto sidak. Edit redaksi kalimat agar baku untuk surat resmi.
+                                {isLevelTwo
+                                    ? 'Otomatis menyaring sisa temuan yang belum terverifikasi dari Teguran Ke-I. Badan surat mengikuti format Teguran Ke-II tanpa daftar bernomor.'
+                                    : 'Otomatis ditarik dari temuan & foto sidak. Edit redaksi kalimat agar baku untuk surat resmi.'}
                             </p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -384,7 +502,7 @@ export default function WarningLetterModal({
                                     className="inline-flex items-center gap-1 rounded-lg border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                 >
                                     <IconRefresh className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Tarik Ulang Sidak</span>
+                                    <span>{isLevelTwo ? 'Tarik Ulang Sisa Foto' : 'Tarik Ulang Sidak'}</span>
                                 </button>
                             )}
                             <button
@@ -393,157 +511,165 @@ export default function WarningLetterModal({
                                 className="inline-flex items-center gap-1 rounded-lg bg-[#1B365D] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#142A4A]"
                             >
                                 <IconPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Tambah Poin</span>
+                                <span>{isLevelTwo ? 'Tambah Kelompok Foto' : 'Tambah Poin'}</span>
                             </button>
                         </div>
                     </div>
 
-                    <div className="space-y-3">
-                        {form.items.map((item, idx) => {
-                            const badge = SOURCE_BADGE[item.source_type] ?? SOURCE_BADGE.manual;
-                            const isPicking = photoPickerIndex === idx;
+                    {form.items.length === 0 ? (
+                        <div className="rounded-lg border border-dashed border-[#D4D4D8] bg-[#F8FAFC] px-4 py-6 text-center text-xs text-slate-500">
+                            Belum ada lampiran foto dipilih. Klik <strong>Tambah Kelompok Foto</strong> untuk melampirkan foto kondisi review sidak.
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {form.items.map((item, idx) => {
+                                const badge = SOURCE_BADGE[item.source_type] ?? SOURCE_BADGE.manual;
+                                const isPicking = photoPickerIndex === idx;
 
-                            return (
-                                <div key={idx} className="rounded-lg border border-[#E4E4E7] bg-[#F8FAFC]/60 p-3 space-y-2.5">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2">
-                                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1B365D] text-[11px] font-bold text-white tabular-nums">
-                                                {idx + 1}
-                                            </span>
-                                            <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
-                                                {badge.label}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-1">
-                                            <button
-                                                type="button"
-                                                disabled={idx === 0}
-                                                onClick={() => moveItem(idx, -1)}
-                                                className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                                                title="Geser naik"
-                                            >
-                                                ↑
-                                            </button>
-                                            <button
-                                                type="button"
-                                                disabled={idx === form.items.length - 1}
-                                                onClick={() => moveItem(idx, 1)}
-                                                className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-                                                title="Geser turun"
-                                            >
-                                                ↓
-                                            </button>
-                                            <button
-                                                type="button"
-                                                disabled={form.items.length <= 1}
-                                                onClick={() => removeItem(idx)}
-                                                className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-40"
-                                                title="Hapus poin"
-                                            >
-                                                <IconTrash className="h-3 w-3" aria-hidden="true" />
-                                                <span>Hapus</span>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    <Textarea
-                                        rows={2}
-                                        value={item.text}
-                                        onChange={(e) => updateItem(idx, { text: e.target.value })}
-                                        placeholder="cth. Plafon dalam kondisi rusak dan perlu perbaikan"
-                                    />
-
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {item.photo_paths.length > 0 && (
-                                            <div className="flex-1 min-w-[200px]">
-                                                <TextInput
-                                                    value={item.photo_title}
-                                                    onChange={(e) => updateItem(idx, { photo_title: e.target.value })}
-                                                    placeholder="Judul lampiran foto (cth. Kondisi Plafon)"
-                                                    className="!py-1.5 text-xs"
-                                                />
+                                return (
+                                    <div key={idx} className="rounded-lg border border-[#E4E4E7] bg-[#F8FAFC]/60 p-3 space-y-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1B365D] text-[11px] font-bold text-white tabular-nums">
+                                                    {idx + 1}
+                                                </span>
+                                                <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
+                                                    {badge.label}
+                                                </span>
                                             </div>
-                                        )}
-                                        {availablePhotos.length > 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setPhotoPickerIndex(isPicking ? null : idx)}
-                                                className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                                                    isPicking
-                                                        ? 'border-[#1B365D] bg-[#1B365D] text-white'
-                                                        : 'border-[#D4D4D8] bg-white text-slate-700 hover:bg-slate-50'
-                                                }`}
-                                            >
-                                                {isPicking
-                                                    ? 'Tutup Pemilih Foto'
-                                                    : `Pilih Foto Sidak (${item.photo_paths.length})`}
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {item.photo_paths.length > 0 && (
-                                        <div className="flex flex-wrap gap-2 pt-1">
-                                            {item.photo_paths.map((path) => {
-                                                const meta = photoMap[path];
-                                                return (
-                                                    <div key={path} className="relative h-14 w-16 overflow-hidden rounded border border-[#D4D4D8] bg-white">
-                                                        <img
-                                                            src={meta?.url || `/storage/${path}`}
-                                                            alt={meta?.label || 'Foto temuan'}
-                                                            className="h-full w-full object-cover"
-                                                        />
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => toggleItemPhoto(idx, path)}
-                                                            aria-label="Lepas foto"
-                                                            className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-[10px] leading-none text-white hover:bg-black"
-                                                        >
-                                                            ×
-                                                        </button>
-                                                    </div>
-                                                );
-                                            })}
+                                            <div className="flex items-center gap-1">
+                                                <button
+                                                    type="button"
+                                                    disabled={idx === 0}
+                                                    onClick={() => moveItem(idx, -1)}
+                                                    className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                                                    title="Geser naik"
+                                                >
+                                                    ↑
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={idx === form.items.length - 1}
+                                                    onClick={() => moveItem(idx, 1)}
+                                                    className="rounded border border-[#E4E4E7] bg-white px-2 py-0.5 text-[11px] text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                                                    title="Geser turun"
+                                                >
+                                                    ↓
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!isLevelTwo && form.items.length <= 1}
+                                                    onClick={() => removeItem(idx)}
+                                                    className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                                                    title={isLevelTwo ? 'Hapus kelompok foto' : 'Hapus poin'}
+                                                >
+                                                    <IconTrash className="h-3 w-3" aria-hidden="true" />
+                                                    <span>Hapus</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                    )}
 
-                                    {isPicking && availablePhotos.length > 0 && (
-                                        <div className="rounded-lg border border-[#D4D4D8] bg-white p-2.5">
-                                            <p className="mb-2 text-[11px] font-medium text-slate-600">
-                                                Klik foto di bawah untuk menyertakan / melepas dari lampiran poin #{idx + 1}:
-                                            </p>
-                                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                                {availablePhotos.map((photo) => {
-                                                    const checked = item.photo_paths.includes(photo.path);
+                                        {!isLevelTwo && (
+                                            <Textarea
+                                                rows={2}
+                                                value={item.text}
+                                                onChange={(e) => updateItem(idx, { text: e.target.value })}
+                                                placeholder="cth. Plafon dalam kondisi rusak dan perlu perbaikan"
+                                            />
+                                        )}
+
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {(isLevelTwo || item.photo_paths.length > 0) && (
+                                                <div className="flex-1 min-w-[200px]">
+                                                    <TextInput
+                                                        value={item.photo_title}
+                                                        onChange={(e) => updateItem(idx, { photo_title: e.target.value })}
+                                                        placeholder="Judul lampiran foto (cth. Kondisi Lampu / Dinding)"
+                                                        className="!py-1.5 text-xs"
+                                                    />
+                                                </div>
+                                            )}
+                                            {availablePhotos.length > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPhotoPickerIndex(isPicking ? null : idx)}
+                                                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                                                        isPicking
+                                                            ? 'border-[#1B365D] bg-[#1B365D] text-white'
+                                                            : 'border-[#D4D4D8] bg-white text-slate-700 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    {isPicking
+                                                        ? 'Tutup Pemilih Foto'
+                                                        : `Pilih Foto Sidak (${item.photo_paths.length})`}
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {item.photo_paths.length > 0 && (
+                                            <div className="flex flex-wrap gap-2 pt-1">
+                                                {item.photo_paths.map((path) => {
+                                                    const meta = photoMap[path];
                                                     return (
-                                                        <button
-                                                            key={photo.path}
-                                                            type="button"
-                                                            onClick={() => toggleItemPhoto(idx, photo.path)}
-                                                            className={`group relative overflow-hidden rounded-md border text-left transition-all ${
-                                                                checked
-                                                                    ? 'border-[#1B365D] ring-2 ring-[#1B365D]/30'
-                                                                    : 'border-[#E4E4E7] opacity-80 hover:opacity-100'
-                                                            }`}
-                                                        >
-                                                            <img src={photo.url} alt={photo.label} className="aspect-[4/3] w-full object-cover" />
-                                                            <span className="block truncate bg-white px-1.5 py-1 text-[10px] text-slate-700">
-                                                                {photo.label}
-                                                            </span>
-                                                            {checked && (
-                                                                <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1B365D] text-[10px] font-bold text-white">
-                                                                    ✓
-                                                                </span>
-                                                            )}
-                                                        </button>
+                                                        <div key={path} className="relative h-14 w-16 overflow-hidden rounded border border-[#D4D4D8] bg-white">
+                                                            <img
+                                                                src={meta?.url || `/storage/${path}`}
+                                                                alt={meta?.label || 'Foto temuan'}
+                                                                className="h-full w-full object-cover"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleItemPhoto(idx, path)}
+                                                                aria-label="Lepas foto"
+                                                                className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-[10px] leading-none text-white hover:bg-black"
+                                                            >
+                                                                ×
+                                                            </button>
+                                                        </div>
                                                     );
                                                 })}
                                             </div>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
+                                        )}
+
+                                        {isPicking && availablePhotos.length > 0 && (
+                                            <div className="rounded-lg border border-[#D4D4D8] bg-white p-2.5">
+                                                <p className="mb-2 text-[11px] font-medium text-slate-600">
+                                                    Klik foto di bawah untuk menyertakan / melepas dari lampiran #{idx + 1}:
+                                                </p>
+                                                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                                    {availablePhotos.map((photo) => {
+                                                        const checked = item.photo_paths.includes(photo.path);
+                                                        return (
+                                                            <button
+                                                                key={photo.path}
+                                                                type="button"
+                                                                onClick={() => toggleItemPhoto(idx, photo.path)}
+                                                                className={`group relative overflow-hidden rounded-md border text-left transition-all ${
+                                                                    checked
+                                                                        ? 'border-[#1B365D] ring-2 ring-[#1B365D]/30'
+                                                                        : 'border-[#E4E4E7] opacity-80 hover:opacity-100'
+                                                                }`}
+                                                            >
+                                                                <img src={photo.url} alt={photo.label} className="aspect-[4/3] w-full object-cover" />
+                                                                <span className="block truncate bg-white px-1.5 py-1 text-[10px] text-slate-700">
+                                                                    {photo.label}
+                                                                </span>
+                                                                {checked && (
+                                                                    <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#1B365D] text-[10px] font-bold text-white">
+                                                                        ✓
+                                                                    </span>
+                                                                )}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </section>
 
                 {/* Penandatangan, Cabang & Tembusan */}
@@ -589,7 +715,7 @@ export default function WarningLetterModal({
                     </div>
                 </details>
 
-                {/* Sinkronisasi CAPA (4A) */}
+                {/* Sinkronisasi CAPA */}
                 <label className="flex items-start gap-2.5 rounded-lg border border-[#E4E4E7] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-slate-700 cursor-pointer">
                     <input
                         type="checkbox"
@@ -607,10 +733,10 @@ export default function WarningLetterModal({
                         Batal
                     </Button>
                     <Button type="button" variant="secondary" loading={saving} onClick={() => handleSubmit(false)}>
-                        Simpan Surat
+                        {isLevelTwo && !existingLetter ? 'Terbitkan Teguran II' : 'Simpan Surat'}
                     </Button>
                     <Button type="button" loading={saving} onClick={() => handleSubmit(true)}>
-                        Simpan &amp; Pratinjau PDF
+                        {isLevelTwo && !existingLetter ? 'Terbitkan & Pratinjau PDF' : 'Simpan & Pratinjau PDF'}
                     </Button>
                 </div>
             </div>

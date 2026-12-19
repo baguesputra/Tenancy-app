@@ -1436,18 +1436,26 @@ export default function Show({
                                                                     Temuan
                                                                 </span>
                                                             )}
-                                                            {i.warning_letter && (
+                                                            {((i.warning_letters && i.warning_letters.length > 0)
+                                                                ? i.warning_letters
+                                                                : (i.warning_letter ? [i.warning_letter] : [])
+                                                            ).map((wl) => (
                                                                 <a
-                                                                    href={`${i.warning_letter.pdf_url}?preview=1`}
+                                                                    key={wl.id || wl.warning_level}
+                                                                    href={`${wl.pdf_url}?preview=1`}
                                                                     target="_blank"
                                                                     rel="noopener noreferrer"
                                                                     onClick={(e) => e.stopPropagation()}
-                                                                    title={`Buka PDF Surat Teguran No. ${i.warning_letter.letter_number}`}
-                                                                    className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 hover:bg-amber-100"
+                                                                    title={`Buka PDF Surat Teguran Ke-${wl.warning_level_roman} No. ${wl.letter_number}`}
+                                                                    className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                                                                        Number(wl.warning_level) >= 2
+                                                                            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                                                            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                                                                    }`}
                                                                 >
-                                                                    Teguran Ke-{i.warning_letter.warning_level_roman}
+                                                                    Teguran Ke-{wl.warning_level_roman}
                                                                 </a>
-                                                            )}
+                                                            ))}
                                                         </div>
                                                     </td>
                                                     <td className="whitespace-nowrap px-3.5 py-2.5 text-[13px] text-slate-700">

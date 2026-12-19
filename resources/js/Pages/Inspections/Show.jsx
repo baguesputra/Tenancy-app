@@ -8,7 +8,7 @@ import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
 import CapaFindingsPanel from '@/Components/Sidak/CapaFindingsPanel';
 import WarningLetterModal from '@/Components/Sidak/WarningLetterModal';
 import PermitPdfPreviewModal from '@/Components/Permits/PermitPdfPreviewModal';
-import { IconDocument, IconDownload, IconPrinter } from '@/Components/Icons';
+import { IconDocument, IconDownload, IconLock, IconPrinter } from '@/Components/Icons';
 import useCan from '@/hooks/useCan';
 
 import initials from '@/utils/initials';
@@ -27,16 +27,22 @@ export default function Show({
     inspection,
     checklistSnapshot,
     findings = [],
+    warningLetters = [],
     warningLetter = null,
     warningLetterDraft = null,
+    warningLetterEscalationDraft = null,
     warningLetterPhotos = [],
     share,
     extraPhotos = [],
     formHeader = {},
 }) {
     const { can } = useCan();
-    const [warningModalOpen, setWarningModalOpen] = useState(false);
+    const [warningModal, setWarningModal] = useState(null);
     const [warningPreview, setWarningPreview] = useState(null);
+    const letters = warningLetters.length > 0 ? warningLetters : (warningLetter ? [warningLetter] : []);
+    const level1Letter = letters.find((l) => Number(l.warning_level) === 1) ?? null;
+    const level2Letter = letters.find((l) => Number(l.warning_level) === 2) ?? null;
+    const openCapaCount = findings.filter((f) => f.status !== 'verified').length;
     const [snapshot, setSnapshot] = useState(checklistSnapshot);
     const [savingItemId, setSavingItemId] = useState(null);
     const [itemError, setItemError] = useState({});
@@ -620,89 +626,175 @@ export default function Show({
                             <section id="warning-letter" className="bg-white rounded-2xl border border-[#E4E4E7] mb-3.5 shadow-sm overflow-hidden print:hidden">
                                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-100">
                                     <div>
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900">
                                                 Surat Teguran Sidak
                                             </h2>
-                                            {warningLetter && (
-                                                <Badge color="yellow" size="sm">
-                                                    Teguran Ke-{warningLetter.warning_level_roman}
+                                            {level1Letter && level2Letter ? (
+                                                <Badge color="red" size="sm">
+                                                    Eskalasi Ke-I → Ke-II
                                                 </Badge>
-                                            )}
+                                            ) : level1Letter ? (
+                                                <Badge color="yellow" size="sm">
+                                                    Teguran Ke-I
+                                                </Badge>
+                                            ) : null}
                                         </div>
                                         <p className="text-xs text-slate-500 mt-0.5">
-                                            {warningLetter
-                                                ? `No: ${warningLetter.letter_number} · Batas perbaikan ${warningLetter.due_date_formatted}`
-                                                : 'Buat surat teguran resmi beserta lampiran foto kondisi temuan sidak (PDF & Word).'}
+                                            {level2Letter
+                                                ? 'Riwayat Surat Teguran Ke-I (arsip) dan Surat Teguran Ke-II tersimpan berdampingan.'
+                                                : level1Letter
+                                                    ? 'Surat Teguran Ke-I telah terbit. Eskalasi ke Teguran Ke-II bila belum ada tindak lanjut.'
+                                                    : 'Buat surat teguran resmi beserta lampiran foto kondisi temuan sidak (PDF & Word).'}
                                         </p>
                                     </div>
-                                    {can('sidak.manage') && (
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant={warningLetter ? 'secondary' : 'primary'}
-                                            iconLeft={<IconDocument className="h-3.5 w-3.5" />}
-                                            onClick={() => setWarningModalOpen(true)}
-                                        >
-                                            {warningLetter ? 'Edit Surat' : 'Buat Surat Teguran'}
-                                        </Button>
-                                    )}
-                                </div>
-
-                                {warningLetter ? (
-                                    <div className="px-4 sm:px-6 py-4 space-y-3">
-                                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-                                            <div>
-                                                <span className="block text-[11px] text-slate-400">Tanggal Surat</span>
-                                                <span className="font-medium text-slate-800">{warningLetter.issued_date_formatted}</span>
-                                            </div>
-                                            <div>
-                                                <span className="block text-[11px] text-slate-400">Batas Perbaikan</span>
-                                                <span className="font-semibold text-slate-900">{warningLetter.due_date_formatted}</span>
-                                            </div>
-                                            <div>
-                                                <span className="block text-[11px] text-slate-400">Isi &amp; Lampiran</span>
-                                                <span className="font-mono font-medium text-slate-800">
-                                                    {warningLetter.items_count} poin · {warningLetter.photos_count} foto
-                                                </span>
-                                            </div>
-                                            <div>
-                                                <span className="block text-[11px] text-slate-400">Format Kop</span>
-                                                <span className="font-medium text-slate-800">
-                                                    {warningLetter.letterhead_mode === 'digital' ? 'Kop Surat Digital' : 'Kertas Kop Fisik'}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    {can('sidak.manage') && !level2Letter && (
+                                        level1Letter ? (
                                             <Button
                                                 type="button"
                                                 size="sm"
-                                                iconLeft={<IconPrinter className="h-3.5 w-3.5" />}
-                                                onClick={() =>
-                                                    setWarningPreview({
-                                                        url: warningLetter.pdf_url,
-                                                        title: `Surat Teguran Sidak Ke-${warningLetter.warning_level_roman} — ${warningLetter.tenant_name_snapshot}`,
-                                                        subtitle: `No: ${warningLetter.letter_number} · Batas: ${warningLetter.due_date_formatted}`,
-                                                        openedAt: Date.now(),
-                                                    })
-                                                }
+                                                variant="primary"
+                                                iconLeft={<IconDocument className="h-3.5 w-3.5" />}
+                                                onClick={() => setWarningModal({
+                                                    level: 2,
+                                                    existingLetter: null,
+                                                    draft: warningLetterEscalationDraft,
+                                                })}
                                             >
-                                                Pratinjau / Cetak PDF
+                                                Eskalasi ke Teguran II
                                             </Button>
-                                            <a
-                                                href={warningLetter.docx_url}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="primary"
+                                                iconLeft={<IconDocument className="h-3.5 w-3.5" />}
+                                                onClick={() => setWarningModal({
+                                                    level: 1,
+                                                    existingLetter: null,
+                                                    draft: warningLetterDraft,
+                                                })}
                                             >
-                                                <IconDownload className="h-3.5 w-3.5" aria-hidden="true" />
-                                                <span>Unduh Word (.docx)</span>
-                                            </a>
-                                        </div>
+                                                Buat Surat Teguran I
+                                            </Button>
+                                        )
+                                    )}
+                                </div>
+
+                                {level1Letter && !level2Letter && level1Letter.is_overdue && openCapaCount > 0 && (
+                                    <div className="mx-4 sm:mx-6 mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                                        Batas perbaikan <strong>Teguran Ke-I ({level1Letter.due_date_formatted})</strong> telah terlewati dan masih terdapat <strong>{openCapaCount} temuan CAPA terbuka</strong>. Disarankan segera melakukan eskalasi ke Surat Teguran Ke-II.
+                                    </div>
+                                )}
+
+                                {letters.length > 0 ? (
+                                    <div className="divide-y divide-slate-100">
+                                        {letters.map((letter) => {
+                                            const isLevelTwoCard = Number(letter.warning_level) === 2;
+                                            return (
+                                                <div key={letter.id} className="px-4 sm:px-6 py-4 space-y-3">
+                                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                                        <div className="space-y-1 min-w-0">
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <Badge color={isLevelTwoCard ? 'red' : 'yellow'} size="sm">
+                                                                    Teguran Ke-{letter.warning_level_roman}
+                                                                </Badge>
+                                                                <span className="font-mono text-xs font-semibold text-slate-900">
+                                                                    {letter.letter_number}
+                                                                </span>
+                                                                {letter.is_locked && (
+                                                                    <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                                                                        <IconLock className="h-3 w-3" aria-hidden="true" />
+                                                                        <span>Arsip · Terkunci</span>
+                                                                    </span>
+                                                                )}
+                                                                {letter.is_overdue && !level2Letter && (
+                                                                    <Badge color="red" size="sm">Melewati Batas</Badge>
+                                                                )}
+                                                            </div>
+                                                            <p className="text-xs font-medium text-slate-700">
+                                                                {letter.subject}
+                                                            </p>
+                                                            {isLevelTwoCard && letter.previous_letter_number && (
+                                                                <p className="text-[11px] text-slate-500">
+                                                                    Merujuk Teguran Ke-I No. <span className="font-mono">{letter.previous_letter_number}</span>
+                                                                    {letter.previous_letter_date_formatted ? ` (${letter.previous_letter_date_formatted})` : ''}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        {can('sidak.manage') && !letter.is_locked && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="secondary"
+                                                                onClick={() => setWarningModal({
+                                                                    level: Number(letter.warning_level),
+                                                                    existingLetter: letter,
+                                                                    draft: isLevelTwoCard ? warningLetterEscalationDraft : warningLetterDraft,
+                                                                })}
+                                                            >
+                                                                Edit Surat
+                                                            </Button>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+                                                        <div>
+                                                            <span className="block text-[11px] text-slate-400">Tanggal Surat</span>
+                                                            <span className="font-medium text-slate-800">{letter.issued_date_formatted}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="block text-[11px] text-slate-400">Batas Perbaikan</span>
+                                                            <span className="font-semibold text-slate-900">{letter.due_date_formatted}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="block text-[11px] text-slate-400">Lampiran</span>
+                                                            <span className="font-mono font-medium text-slate-800">
+                                                                {isLevelTwoCard
+                                                                    ? `${letter.photos_count} foto`
+                                                                    : `${letter.items_count} poin · ${letter.photos_count} foto`}
+                                                            </span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="block text-[11px] text-slate-400">Format Kop</span>
+                                                            <span className="font-medium text-slate-800">
+                                                                {letter.letterhead_mode === 'digital' ? 'Kop Surat Digital' : 'Kertas Kop Fisik'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            iconLeft={<IconPrinter className="h-3.5 w-3.5" />}
+                                                            onClick={() =>
+                                                                setWarningPreview({
+                                                                    url: letter.pdf_url,
+                                                                    title: `Surat Teguran Sidak Ke-${letter.warning_level_roman} — ${letter.tenant_name_snapshot}`,
+                                                                    subtitle: `No: ${letter.letter_number} · Batas: ${letter.due_date_formatted}`,
+                                                                    openedAt: Date.now(),
+                                                                })
+                                                            }
+                                                        >
+                                                            Pratinjau / Cetak PDF
+                                                        </Button>
+                                                        <a
+                                                            href={letter.docx_url}
+                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                                                        >
+                                                            <IconDownload className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>Unduh Word (.docx)</span>
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 ) : (
                                     <div className="px-4 sm:px-6 py-4 text-xs text-slate-500">
                                         {can('sidak.manage')
-                                            ? 'Klik "Buat Surat Teguran" untuk menyusun poin teguran dari hasil sidak ini dan memilih foto lampirannya.'
+                                            ? 'Klik "Buat Surat Teguran I" untuk menyusun poin teguran dari hasil sidak ini dan memilih foto lampirannya.'
                                             : 'Belum ada surat teguran sidak yang diterbitkan untuk pemeriksaan ini.'}
                                     </div>
                                 )}
@@ -732,13 +824,19 @@ export default function Show({
                                     <span>Unduh Semua Foto ({totalPhotosCount})</span>
                                 </a>
                             )}
-                            {(inspection.status === 'completed' || isLocked) && (warningLetter || can('sidak.manage')) && (
+                            {(inspection.status === 'completed' || isLocked) && (letters.length > 0 || can('sidak.manage')) && (
                                 <a
                                     href="#warning-letter"
                                     className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white/12 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
                                 >
                                     <IconDocument className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>{warningLetter ? `Surat Teguran Ke-${warningLetter.warning_level_roman}` : 'Buat Surat Teguran'}</span>
+                                    <span>
+                                        {level2Letter
+                                            ? 'Surat Teguran Ke-II'
+                                            : level1Letter
+                                                ? 'Eskalasi ke Teguran II'
+                                                : 'Buat Surat Teguran I'}
+                                    </span>
                                 </a>
                             )}
                         </div>
@@ -809,16 +907,19 @@ export default function Show({
                 )}
 
                 <WarningLetterModal
-                    open={warningModalOpen}
-                    onClose={() => setWarningModalOpen(false)}
+                    open={Boolean(warningModal)}
+                    onClose={() => setWarningModal(null)}
                     inspectionId={inspection.id}
-                    existingLetter={warningLetter}
-                    draft={warningLetterDraft}
+                    targetLevel={warningModal?.level ?? 1}
+                    existingLetter={warningModal?.existingLetter ?? null}
+                    draft={warningModal?.draft ?? null}
+                    level1Letter={level1Letter}
+                    openCapaCount={openCapaCount}
                     availablePhotos={warningLetterPhotos}
                     onSaved={(savedLetter, openPreviewAfterSave) => {
-                        setWarningModalOpen(false);
+                        setWarningModal(null);
                         router.reload({
-                            only: ['warningLetter', 'warningLetterDraft', 'findings'],
+                            only: ['warningLetters', 'warningLetter', 'warningLetterDraft', 'warningLetterEscalationDraft', 'findings'],
                             preserveScroll: true,
                             onFinish: () => {
                                 if (openPreviewAfterSave && savedLetter?.pdf_url) {
