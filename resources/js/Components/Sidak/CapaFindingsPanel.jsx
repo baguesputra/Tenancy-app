@@ -4,6 +4,7 @@ import Badge from '@/Components/Badge';
 import Button from '@/Components/Form/Button';
 import Modal from '@/Components/Modal';
 import EmptyState from '@/Components/EmptyState';
+import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
 import { formatDateID, formatDateTimeShortID } from '@/utils/format';
 
 export const CAPA_SEVERITY = {
@@ -196,7 +197,12 @@ export default function CapaFindingsPanel({
                                             {f.resolution_photo_url && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => setPhotoPreview(f.resolution_photo_url)}
+                                                    onClick={() => setPhotoPreview({
+                                                        url: f.resolution_photo_url,
+                                                        downloadUrl: f.resolution_photo_download_url || f.resolution_photo_url,
+                                                        caption: `Bukti perbaikan — ${f.item_label}`,
+                                                    })}
+                                                    aria-label={`Lihat bukti perbaikan ${f.item_label}`}
                                                     className="shrink-0 rounded-lg overflow-hidden border border-slate-200 focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                                 >
                                                     <img
@@ -399,11 +405,13 @@ export default function CapaFindingsPanel({
                 </form>
             </Modal>
 
-            <Modal open={Boolean(photoPreview)} onClose={() => setPhotoPreview(null)} title="Bukti Perbaikan" maxWidth="max-w-lg">
-                {photoPreview && (
-                    <img src={photoPreview} alt="Bukti perbaikan CAPA" className="w-full rounded-lg border border-slate-200" />
-                )}
-            </Modal>
+            {photoPreview && (
+                <PhotoPreviewModal
+                    photos={[photoPreview]}
+                    index={0}
+                    onClose={() => setPhotoPreview(null)}
+                />
+            )}
         </>
     );
 }

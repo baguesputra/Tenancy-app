@@ -1,5 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
+import { IconDownload } from '@/Components/Icons';
 import { formatDateID, formatDateTimeShortID } from '@/utils/format';
 
 const severityMeta = {
@@ -15,7 +17,16 @@ const capaStatusMeta = {
     rejected: { label: 'Perlu Perbaikan Ulang', cls: 'bg-red-100 text-red-700' },
 };
 
-export default function InspectionStatus({ token, inspection, checklistSnapshot, findings = [], progress }) {
+export default function InspectionStatus({
+    token,
+    inspection,
+    checklistSnapshot,
+    extraPhotos = [],
+    findings = [],
+    photosDownloadUrl = null,
+    totalPhotosCount = 0,
+    progress,
+}) {
     const { flash } = usePage().props;
     const sections = checklistSnapshot?.sections ?? [];
     const pct = progress?.total > 0 ? Math.round((progress.answered / progress.total) * 100) : 0;
@@ -26,6 +37,7 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
     );
 
     const [openFindingId, setOpenFindingId] = useState(null);
+    const [photoPreview, setPhotoPreview] = useState(null);
     const [reporterName, setReporterName] = useState('');
     const [resolutionNote, setResolutionNote] = useState('');
     const [photo, setPhoto] = useState(null);
@@ -93,6 +105,17 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
                     <div className="mt-2 h-2 rounded-full bg-slate-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progres checklist">
                         <div className="h-2 rounded-full bg-[#1B365D] transition-all duration-300" style={{ width: `${pct}%` }} />
                     </div>
+                    {photosDownloadUrl && totalPhotosCount > 0 && (
+                        <div className="mt-4">
+                            <a
+                                href={photosDownloadUrl}
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-3.5 py-2 text-xs font-semibold text-[#1B365D] hover:bg-slate-50 transition-colors"
+                            >
+                                <IconDownload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span>Unduh Semua Foto ({totalPhotosCount})</span>
+                            </a>
+                        </div>
+                    )}
                 </div>
 
                 {flash?.success && (
@@ -156,9 +179,21 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
                                         {f.resolved_at && (
                                             <div className="flex items-start gap-2.5 pt-1 border-t border-slate-200/80 text-xs">
                                                 {f.resolution_photo_url && (
-                                                    <a href={f.resolution_photo_url} target="_blank" rel="noreferrer" className="shrink-0">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPhotoPreview({
+                                                            photos: [{
+                                                                url: f.resolution_photo_url,
+                                                                downloadUrl: f.resolution_photo_download_url || f.resolution_photo_url,
+                                                                caption: `Bukti perbaikan — ${f.item_label}`,
+                                                            }],
+                                                            index: 0,
+                                                        })}
+                                                        aria-label={`Lihat bukti perbaikan ${f.item_label}`}
+                                                        className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                                    >
                                                         <img src={f.resolution_photo_url} alt="Bukti perbaikan" className="w-14 h-14 object-cover rounded-lg border border-slate-200" />
-                                                    </a>
+                                                    </button>
                                                 )}
                                                 <div>
                                                     <p className="font-medium text-slate-800">{f.resolution_note}</p>
@@ -269,10 +304,23 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
                                         )}
                                         {(item.answer?.photos ?? []).length > 0 && (
                                             <div className="mt-2 grid grid-cols-3 gap-1.5">
-                                                {item.answer.photos.map((p) => (
-                                                    <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
+                                                {item.answer.photos.map((p, photoIdx) => (
+                                                    <button
+                                                        key={p.id}
+                                                        type="button"
+                                                        onClick={() => setPhotoPreview({
+                                                            photos: item.answer.photos.map((ph) => ({
+                                                                url: ph.url,
+                                                                downloadUrl: ph.download_url,
+                                                                caption: item.label ?? item.question ?? 'Foto sidak',
+                                                            })),
+                                                            index: photoIdx,
+                                                        })}
+                                                        aria-label={`Lihat foto sidak ${item.label ?? item.question ?? ''}`}
+                                                        className="block rounded-lg focus-visible:outline-2 focus-visible:outline-[#1B365D]"
+                                                    >
                                                         <img src={p.url} alt="Foto sidak" className="w-full h-20 object-cover rounded-lg border border-slate-200" loading="lazy" />
-                                                    </a>
+                                                    </button>
                                                 ))}
                                             </div>
                                         )}
@@ -283,10 +331,50 @@ export default function InspectionStatus({ token, inspection, checklistSnapshot,
                     </div>
                 ))}
 
+                {extraPhotos.length > 0 && (
+                    <div className="bg-white border border-[#E4E4E7] rounded-2xl p-5 sm:p-6">
+                        <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+                            Foto Tambahan ({extraPhotos.length})
+                        </p>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            {extraPhotos.map((p, photoIdx) => (
+                                <figure key={p.id} className="overflow-hidden rounded-lg border border-[#E4E4E7] bg-white">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPhotoPreview({
+                                            photos: extraPhotos.map((ph) => ({
+                                                url: ph.url,
+                                                downloadUrl: ph.download_url,
+                                                caption: ph.description || 'Foto tambahan',
+                                            })),
+                                            index: photoIdx,
+                                        })}
+                                        aria-label={p.description ? `Lihat foto ${p.description}` : 'Lihat foto tambahan'}
+                                        className="block w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                                    >
+                                        <img src={p.url} alt={p.description || 'Foto tambahan'} className="w-full h-24 object-cover" loading="lazy" />
+                                    </button>
+                                    {p.description && (
+                                        <figcaption className="px-2 py-1.5 text-[11px] text-slate-600 leading-snug">{p.description}</figcaption>
+                                    )}
+                                </figure>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 <p className="text-center text-[11px] text-slate-400">
                     Halaman publik — untuk pertanyaan hubungi kantor manajemen.
                 </p>
             </div>
+
+            {photoPreview && (
+                <PhotoPreviewModal
+                    photos={photoPreview.photos}
+                    index={photoPreview.index}
+                    onClose={() => setPhotoPreview(null)}
+                />
+            )}
         </div>
     );
 }

@@ -45,6 +45,7 @@ export default function Show({
     const [savingNotes, setSavingNotes] = useState(null);
     const [notesSaved, setNotesSaved] = useState(false);
     const [notesError, setNotesError] = useState(false);
+    const [extraPhotosCount, setExtraPhotosCount] = useState((extraPhotos ?? []).length);
     const notesTimer = useRef({});
     const versionRef = useRef({});
     const isLocked = inspection.session_status !== 'in_progress';
@@ -103,6 +104,19 @@ export default function Show({
         });
         return { total, answered, pct: total === 0 ? 0 : Math.round((answered / total) * 100), perSection };
     }, [snapshot]);
+
+    const totalPhotosCount = useMemo(() => {
+        let count = extraPhotosCount;
+        snapshot.sections.forEach((s) => {
+            s.items.forEach((item) => {
+                count += item.answer?.photos?.length ?? 0;
+            });
+        });
+        findings.forEach((f) => {
+            if (f.resolution_photo_url) count += 1;
+        });
+        return count;
+    }, [snapshot, extraPhotosCount, findings]);
 
     const updateLocalAnswer = (sectionIdx, itemIdx, patch) => {
         setSnapshot((prev) => {
@@ -269,6 +283,16 @@ export default function Show({
                         <Badge color={inspection.status === 'completed' ? 'green' : 'blue'} size="md">
                             {inspection.status === 'completed' ? 'Selesai' : 'Draft'}
                         </Badge>
+                        {totalPhotosCount > 0 && (
+                            <a
+                                href={`/inspections/${inspection.id}/photos/download`}
+                                className="print:hidden shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 min-h-[44px]"
+                            >
+                                <IconDownload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="hidden sm:inline">Unduh Foto ({totalPhotosCount})</span>
+                                <span className="sm:hidden">{totalPhotosCount}</span>
+                            </a>
+                        )}
                         <button
                             type="button"
                             onClick={() => window.print()}
@@ -419,7 +443,14 @@ export default function Show({
                                                                 <div key={photo.id} className="relative">
                                                                     <button
                                                                         type="button"
-                                                                        onClick={() => setPhotoPreview({ photos: item.answer.photos.map((p) => ({ url: p.url })), index: photoIdx })}
+                                                                        onClick={() => setPhotoPreview({
+                                                                            photos: item.answer.photos.map((p) => ({
+                                                                                url: p.url,
+                                                                                downloadUrl: p.download_url,
+                                                                                caption: item.label,
+                                                                            })),
+                                                                            index: photoIdx,
+                                                                        })}
                                                                         aria-label="Lihat foto bukti sidak"
                                                                         className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B365D]"
                                                                     >
@@ -552,6 +583,7 @@ export default function Show({
                             tenantName={inspection.tenant?.name}
                             locked={isLocked}
                             initialPhotos={extraPhotos}
+                            onCountChange={setExtraPhotosCount}
                         />
 
                         {(findings.length > 0 || inspection.status === 'completed' || isLocked) && (
@@ -691,6 +723,15 @@ export default function Show({
                                     Selesai — Simpan
                                 </Button>
                             )}
+                            {totalPhotosCount > 0 && (
+                                <a
+                                    href={`/inspections/${inspection.id}/photos/download`}
+                                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white/12 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+                                >
+                                    <IconDownload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Unduh Semua Foto ({totalPhotosCount})</span>
+                                </a>
+                            )}
                             {(inspection.status === 'completed' || isLocked) && (warningLetter || can('sidak.manage')) && (
                                 <a
                                     href="#warning-letter"
@@ -806,7 +847,7 @@ export default function Show({
     );
 }
 
-function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos }) {
+function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos, onCountChange }) {
     const [photos, setPhotos] = useState(initialPhotos ?? []);
     const [pending, setPending] = useState(null); // { file, url }
     const [description, setDescription] = useState('');
@@ -839,7 +880,11 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                 setError(data?.message ?? 'Gagal menyimpan foto. Coba lagi.');
                 return;
             }
-            setPhotos((prev) => [...prev, data.photo]);
+            setPhotos((prev) => {
+                const next = [...prev, data.photo];
+                onCountChange?.(next.length);
+                return next;
+            });
             URL.revokeObjectURL(pending.url);
             setPending(null);
             setDescription('');
@@ -869,7 +914,11 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                 },
             });
             if (!res.ok) return;
-            setPhotos((prev) => prev.filter((p) => p.id !== id));
+            setPhotos((prev) => {
+                const next = prev.filter((p) => p.id !== id);
+                onCountChange?.(next.length);
+                return next;
+            });
             setPendingDeleteId(null);
         } finally {
             setDeletingId(null);
@@ -901,6 +950,15 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
                             {photo.description && (
                                 <figcaption className="text-[11px] text-slate-700 px-2 py-1.5 leading-snug">{photo.description}</figcaption>
                             )}
+                            <a
+                                href={photo.download_url || photo.url}
+                                download={photo.download_url ? undefined : ''}
+                                aria-label="Unduh foto"
+                                title="Unduh foto"
+                                className="print:hidden absolute top-1.5 left-1.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors"
+                            >
+                                <IconDownload className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
                             {!locked && (
                                 <button
                                     type="button"
@@ -919,7 +977,7 @@ function ExtraPhotosSection({ inspectionId, tenantName, locked, initialPhotos })
 
             {previewIndex !== null && (
                 <PhotoPreviewModal
-                    photos={photos.map((p) => ({ url: p.url, caption: p.description }))}
+                    photos={photos.map((p) => ({ url: p.url, downloadUrl: p.download_url, caption: p.description }))}
                     index={previewIndex}
                     onClose={() => setPreviewIndex(null)}
                 />

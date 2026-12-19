@@ -7,6 +7,7 @@ import TextInput from '@/Components/Form/TextInput';
 import FilePreviewModal from '@/Components/Loo/FilePreviewModal';
 import Modal from '@/Components/Modal';
 import CapaFindingsPanel from '@/Components/Sidak/CapaFindingsPanel';
+import PhotoPreviewModal from '@/Components/Sidak/PhotoPreviewModal';
 import TenancyLifecycleModal from '@/Components/Tenants/TenancyLifecycleModal';
 import TenantEditSlideOver from '@/Components/Tenants/TenantEditSlideOver';
 import {
@@ -2090,23 +2091,39 @@ function SkeletonLines({ rows = 4 }) {
 }
 
 function SidakBody({ cached }) {
+    const [photoPreview, setPhotoPreview] = useState(null);
     const failed = cached.inspection?.failed_count ?? 0;
     const photos = cached.inspection?.photo_count ?? 0;
+    const totalPhotos = cached.inspection?.total_photos_count ?? photos;
+    const extraPhotos = cached.extraPhotos ?? [];
+    const photosDownloadUrl = cached.inspection?.photos_download_url;
+
     return (
         <div className="space-y-3 pt-2">
-            <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-[#E4E4E7] bg-white p-2.5 text-xs text-slate-600">
-                {cached.inspection?.session_officer && (
-                    <span>
-                        Petugas Pemeriksa: <span className="font-semibold text-slate-900">{cached.inspection.session_officer}</span>
-                    </span>
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E4E4E7] bg-white p-2.5 text-xs text-slate-600">
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {cached.inspection?.session_officer && (
+                        <span>
+                            Petugas Pemeriksa: <span className="font-semibold text-slate-900">{cached.inspection.session_officer}</span>
+                        </span>
+                    )}
+                    {cached.inspection?.session_ended_at && cached.inspection?.session_started_at && (
+                        <span>
+                            Waktu Sesi: {cached.inspection.session_started_at} → {cached.inspection.session_ended_at}
+                        </span>
+                    )}
+                    <span className={failed > 0 ? 'font-bold text-red-700' : 'text-slate-700'}>{failed} Item Temuan</span>
+                    <span>{totalPhotos} Foto Bukti</span>
+                </div>
+                {photosDownloadUrl && totalPhotos > 0 && (
+                    <a
+                        href={photosDownloadUrl}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#D4D4D8] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#A1A1AA] hover:text-[#1B365D] transition-colors"
+                    >
+                        <IconDownload className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>Unduh Semua Foto (.zip)</span>
+                    </a>
                 )}
-                {cached.inspection?.session_ended_at && cached.inspection?.session_started_at && (
-                    <span>
-                        Waktu Sesi: {cached.inspection.session_started_at} → {cached.inspection.session_ended_at}
-                    </span>
-                )}
-                <span className={failed > 0 ? 'font-bold text-red-700' : 'text-slate-700'}>{failed} Item Temuan</span>
-                <span>{photos} Foto Bukti</span>
             </div>
 
             {(cached.checklistSnapshot?.sections ?? []).map((section) => (
@@ -2135,12 +2152,19 @@ function SidakBody({ cached }) {
                                 )}
                                 {(item.answer?.photos ?? []).length > 0 && (
                                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                        {item.answer.photos.map((photo) => (
-                                            <a
+                                        {item.answer.photos.map((photo, photoIdx) => (
+                                            <button
                                                 key={photo.id}
-                                                href={photo.url}
-                                                target="_blank"
-                                                rel="noreferrer"
+                                                type="button"
+                                                onClick={() => setPhotoPreview({
+                                                    photos: item.answer.photos.map((p) => ({
+                                                        url: p.url,
+                                                        downloadUrl: p.download_url,
+                                                        caption: item.label,
+                                                    })),
+                                                    index: photoIdx,
+                                                })}
+                                                aria-label={`Lihat foto bukti sidak ${item.label}`}
                                                 className="rounded-lg focus-visible:outline-2 focus-visible:outline-[#1B365D]"
                                             >
                                                 <img
@@ -2149,7 +2173,7 @@ function SidakBody({ cached }) {
                                                     loading="lazy"
                                                     className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
                                                 />
-                                            </a>
+                                            </button>
                                         ))}
                                     </div>
                                 )}
@@ -2158,6 +2182,52 @@ function SidakBody({ cached }) {
                     </div>
                 </div>
             ))}
+
+            {extraPhotos.length > 0 && (
+                <div className="rounded-lg border border-slate-200 bg-white p-3.5 shadow-2xs">
+                    <h4 className="mb-2.5 border-b border-slate-100 pb-1.5 text-sm font-semibold text-slate-800">
+                        Foto Lain-lain ({extraPhotos.length})
+                    </h4>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {extraPhotos.map((photo, photoIdx) => (
+                            <figure key={photo.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                                <button
+                                    type="button"
+                                    onClick={() => setPhotoPreview({
+                                        photos: extraPhotos.map((p) => ({
+                                            url: p.url,
+                                            downloadUrl: p.download_url,
+                                            caption: p.description || 'Foto lain-lain',
+                                        })),
+                                        index: photoIdx,
+                                    })}
+                                    className="block w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#1B365D]"
+                                >
+                                    <img
+                                        src={photo.url}
+                                        alt={photo.description || 'Foto lain-lain'}
+                                        loading="lazy"
+                                        className="w-full aspect-[4/3] object-cover"
+                                    />
+                                </button>
+                                {photo.description && (
+                                    <figcaption className="px-2 py-1 text-[11px] text-slate-600 leading-snug">
+                                        {photo.description}
+                                    </figcaption>
+                                )}
+                            </figure>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {photoPreview && (
+                <PhotoPreviewModal
+                    photos={photoPreview.photos}
+                    index={photoPreview.index}
+                    onClose={() => setPhotoPreview(null)}
+                />
+            )}
 
             {(cached.inspection?.other_notes || cached.inspection?.notes) && (
                 <div className="space-y-1.5 rounded-lg border border-[#E4E4E7] bg-white p-3 text-xs">
