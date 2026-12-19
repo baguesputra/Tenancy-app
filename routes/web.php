@@ -17,6 +17,7 @@ use App\Http\Controllers\PermitPublicFormController;
 use App\Http\Controllers\PermitRequestController;
 use App\Http\Controllers\ProductCategoryController;
 use App\Http\Controllers\PublicFindingController;
+use App\Http\Controllers\PublicInspectionPhotoController;
 use App\Http\Controllers\PublicPermitFormController;
 use App\Http\Controllers\PsmContractController;
 use App\Http\Controllers\QuickSearchController;
@@ -154,6 +155,9 @@ Route::middleware('auth')->group(function () {
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/detail', [TenantProfileController::class, 'full'])->name('tenant-profiles.detail');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}', [TenantProfileController::class, 'show'])->name('tenant-profiles.show');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/inspections/{inspection}', [TenantProfileController::class, 'showInspection'])->name('tenant-profiles.inspection');
+    Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/inspections/{inspection}/photos/download', [TenantProfileController::class, 'downloadInspectionPhotos'])->name('tenant-profiles.inspection.photos.download');
+    Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/inspections/{inspection}/photos/answer/{photo}/download', [TenantProfileController::class, 'downloadInspectionAnswerPhoto'])->name('tenant-profiles.inspection.photos.answer.download');
+    Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/inspections/{inspection}/photos/extra/{photo}/download', [TenantProfileController::class, 'downloadInspectionExtraPhoto'])->name('tenant-profiles.inspection.photos.extra.download');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/permits/{permit}', [TenantProfileController::class, 'showPermit'])->name('tenant-profiles.permit');
     Route::middleware('can:tenants.view')->get('/tenant-profiles/{tenant}/legal-docs/{docKey}', [TenantProfileController::class, 'legalDoc'])->name('tenant-profiles.legal-doc');
     // Master Tenant — tidak bisa dibuat manual, hanya dari LOO `completed`
@@ -225,6 +229,10 @@ Route::middleware('auth')->group(function () {
             301
         ))->name('findings.index');
         Route::get('/inspections/{inspection}', [InspectionController::class, 'show'])->name('inspections.show');
+        Route::get('/inspections/{inspection}/photos/download', [InspectionController::class, 'downloadAllPhotos'])->name('inspections.photos.download');
+        Route::get('/inspection-photos/{photo}/download', [InspectionController::class, 'downloadAnswerPhoto'])->name('inspections.photos.answer.download');
+        Route::get('/inspection-extra-photos/{photo}/download', [InspectionController::class, 'downloadExtraPhoto'])->name('inspections.photos.extra.download');
+        Route::get('/inspection-findings/{finding}/resolution-photo/download', [InspectionFindingController::class, 'downloadResolutionPhoto'])->name('findings.resolution-photo.download');
         Route::get('/inspections/{inspection}/warning-letter/pdf', [InspectionWarningLetterController::class, 'pdf'])->name('inspections.warning-letter.pdf');
         Route::get('/inspections/{inspection}/warning-letter/docx', [InspectionWarningLetterController::class, 'docx'])->name('inspections.warning-letter.docx');
     });
@@ -398,6 +406,10 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware('throttle:30,1')->get('/scan/{token}', ScanController::class)->name('scan.resolve');
 Route::middleware('throttle:10,1')->post('/scan/{token}/findings/{finding}/submit', [PublicFindingController::class, 'submit'])->name('scan.findings.submit');
+Route::middleware('throttle:20,1')->get('/scan/{token}/photos/download', [PublicInspectionPhotoController::class, 'downloadAllPhotos'])->name('scan.inspections.photos.download');
+Route::middleware('throttle:60,1')->get('/scan/{token}/photos/answer/{photo}/download', [PublicInspectionPhotoController::class, 'downloadAnswerPhoto'])->name('scan.inspections.photos.answer.download');
+Route::middleware('throttle:60,1')->get('/scan/{token}/photos/extra/{photo}/download', [PublicInspectionPhotoController::class, 'downloadExtraPhoto'])->name('scan.inspections.photos.extra.download');
+Route::middleware('throttle:60,1')->get('/scan/{token}/photos/finding/{finding}/download', [PublicInspectionPhotoController::class, 'downloadFindingPhoto'])->name('scan.inspections.photos.finding.download');
 
 Route::middleware('public.security-headers')->prefix('formulir')->name('public-forms.')->group(function () {
     Route::middleware('throttle:public-form-view')->group(function () {

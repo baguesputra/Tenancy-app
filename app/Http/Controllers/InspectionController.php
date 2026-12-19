@@ -8,6 +8,7 @@ use App\Models\InspectionExtraPhoto;
 use App\Models\InspectionPhoto;
 use App\Models\ScannableCode;
 use App\Services\InspectionFindingService;
+use App\Services\InspectionPhotoDownloadService;
 use App\Services\InspectionService;
 use App\Services\InspectionWarningLetterService;
 use App\Services\QrCodeService;
@@ -23,6 +24,7 @@ class InspectionController extends Controller
         private InspectionFindingService $findingService,
         private QrCodeService $qrCode,
         private InspectionWarningLetterService $warningLetterService,
+        private InspectionPhotoDownloadService $photoDownloader,
     ) {}
 
     public function show(Inspection $inspection, Request $request)
@@ -60,6 +62,7 @@ class InspectionController extends Controller
                     'photos' => $existingAnswer->photos->map(fn ($p) => [
                         'id' => $p->id,
                         'url' => $p->url(),
+                        'download_url' => route('inspections.photos.answer.download', $p->id, false),
                     ]),
                 ] : null;
             }
@@ -131,6 +134,7 @@ class InspectionController extends Controller
                 'id' => $p->id,
                 'url' => $p->url(),
                 'description' => $p->description,
+                'download_url' => route('inspections.photos.extra.download', $p->id, false),
             ]),
         ]);
     }
@@ -211,7 +215,11 @@ class InspectionController extends Controller
             'checklist_item_id' => $item->id,
             'value' => $answer->value,
             'note' => $answer->note,
-            'photos' => $answer->photos->map(fn ($p) => ['id' => $p->id, 'url' => $p->url()]),
+            'photos' => $answer->photos->map(fn ($p) => [
+                'id' => $p->id,
+                'url' => $p->url(),
+                'download_url' => route('inspections.photos.answer.download', $p->id, false),
+            ]),
         ];
 
         if ($request->wantsJson()) {
@@ -266,7 +274,12 @@ class InspectionController extends Controller
             'uploaded_at' => now(),
         ]);
 
-        $payload = ['id' => $photo->id, 'url' => $photo->url(), 'description' => $photo->description];
+        $payload = [
+            'id' => $photo->id,
+            'url' => $photo->url(),
+            'description' => $photo->description,
+            'download_url' => route('inspections.photos.extra.download', $photo->id, false),
+        ];
 
         if ($request->wantsJson()) {
             return response()->json(['photo' => $payload]);
@@ -289,6 +302,29 @@ class InspectionController extends Controller
         }
 
         return back()->with('success', 'Foto dihapus.');
+    }
+
+    public function downloadAllPhotos(Inspection $inspection, Request $request)
+    {
+        $this->authorizeAccess($inspection, $request);
+
+        return $this->photoDownloader->downloadInspectionZip($inspection);
+    }
+
+    public function downloadAnswerPhoto(InspectionPhoto $photo, Request $request)
+    {
+        $photo->loadMissing('answer.inspection');
+        $this->authorizeAccess($photo->answer->inspection, $request);
+
+        return $this->photoDownloader->downloadAnswerPhoto($photo);
+    }
+
+    public function downloadExtraPhoto(InspectionExtraPhoto $photo, Request $request)
+    {
+        $photo->loadMissing('inspection');
+        $this->authorizeAccess($photo->inspection, $request);
+
+        return $this->photoDownloader->downloadExtraPhoto($photo);
     }
 
     private function authorizeAccess(Inspection $inspection, Request $request): void

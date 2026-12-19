@@ -99,7 +99,7 @@ class ScanController extends Controller
 
     private function handleInspection(Inspection $inspection, string $token, InspectionFindingService $findingService)
     {
-        $inspection->load(['tenant:id,name', 'tenant.activeTenancy.unit:id,unit_code,floor,block,unit_number', 'session', 'answers.photos', 'findings']);
+        $inspection->load(['tenant:id,name', 'tenant.activeTenancy.unit:id,unit_code,floor,block,unit_number', 'session', 'answers.photos', 'extraPhotos', 'findings']);
 
         // Hasil sidak hanya boleh dilihat publik setelah selesai.
         $done = $inspection->status === 'completed'
@@ -111,6 +111,7 @@ class ScanController extends Controller
         $snapshot = $inspection->checklist_snapshot;
         $answered = 0;
         $total = 0;
+        $checklistPhotoCount = 0;
         foreach ($snapshot['sections'] as &$section) {
             foreach ($section['items'] as &$item) {
                 $total++;
@@ -118,20 +119,53 @@ class ScanController extends Controller
                 if ($existingAnswer?->value) {
                     $answered++;
                 }
+                if ($existingAnswer) {
+                    $checklistPhotoCount += $existingAnswer->photos->count();
+                }
                 $item['answer'] = $existingAnswer ? [
                     'value' => $existingAnswer->value,
                     'note' => $existingAnswer->note,
                     'photos' => $existingAnswer->photos->map(fn ($p) => [
                         'id' => $p->id,
                         'url' => $p->url(),
+                        'download_url' => route('scan.inspections.photos.answer.download', [
+                            'token' => $token,
+                            'photo' => $p->id,
+                        ], false),
                     ]),
                 ] : null;
             }
         }
 
+        $extraPhotos = $inspection->extraPhotos->map(fn ($p) => [
+            'id' => $p->id,
+            'url' => $p->url(),
+            'description' => $p->description,
+            'download_url' => route('scan.inspections.photos.extra.download', [
+                'token' => $token,
+                'photo' => $p->id,
+            ], false),
+        ])->values();
+
+        $capaPhotoCount = 0;
         $findings = $inspection->findings
-            ->map(fn ($f) => $findingService->serialize($f, 1, true))
+            ->map(function ($f) use ($findingService, $token, &$capaPhotoCount) {
+                $data = $findingService->serialize($f, 1, true);
+                if (is_string($f->resolution_photo_path) && $f->resolution_photo_path !== '') {
+                    $capaPhotoCount++;
+                    $data['resolution_photo_download_url'] = route('scan.inspections.photos.finding.download', [
+                        'token' => $token,
+                        'finding' => $f->id,
+                    ], false);
+                } else {
+                    $data['resolution_photo_download_url'] = null;
+                }
+
+                return $data;
+            })
             ->values();
+
+        $totalPhotosCount = $checklistPhotoCount + $extraPhotos->count() + $capaPhotoCount;
 
         return Inertia::render('Scan/InspectionStatus', [
             'token' => $token,
@@ -151,7 +185,12 @@ class ScanController extends Controller
                     : null,
             ],
             'checklistSnapshot' => $snapshot,
+            'extraPhotos' => $extraPhotos,
             'findings' => $findings,
+            'photosDownloadUrl' => $totalPhotosCount > 0
+                ? route('scan.inspections.photos.download', ['token' => $token], false)
+                : null,
+            'totalPhotosCount' => $totalPhotosCount,
             'progress' => ['answered' => $answered, 'total' => $total],
         ]);
     }

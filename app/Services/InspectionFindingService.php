@@ -319,6 +319,9 @@ class InspectionFindingService
         if (! $public) {
             $base['finding_note'] = $finding->finding_note;
             $base['verified_by_name'] = $finding->verifier?->name;
+            $base['resolution_photo_download_url'] = $finding->resolution_photo_path
+                ? route('findings.resolution-photo.download', $finding->id, false)
+                : null;
         }
 
         return $base;

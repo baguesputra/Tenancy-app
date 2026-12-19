@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Branch;
 use App\Models\Inspection;
+use App\Models\InspectionExtraPhoto;
+use App\Models\InspectionPhoto;
 use App\Models\Loo;
 use App\Models\PermitRequest;
 use App\Models\ProductCategory;
@@ -13,6 +15,7 @@ use App\Models\TenantCategory;
 use App\Models\User;
 use App\Services\BranchScopeService;
 use App\Services\InspectionFindingService;
+use App\Services\InspectionPhotoDownloadService;
 use App\Services\PermitRequestVisibilityService;
 use App\Services\QrCodeService;
 use App\Services\TenantScopeService;
@@ -30,6 +33,7 @@ class TenantProfileController extends Controller
         private PermitRequestVisibilityService $permitVisibility,
         private InspectionFindingService $findingService,
         private QrCodeService $qrCode,
+        private InspectionPhotoDownloadService $photoDownloader,
     ) {}
 
     public function index(Request $request)
@@ -199,8 +203,8 @@ class TenantProfileController extends Controller
         $this->authorizeView($tenant, $request);
         abort_unless($inspection->tenant_id === $tenant->id, 404);
 
-        $inspection->load(['session.user', 'answers.photos']);
-        $snapshot = $this->mergeSnapshot($inspection);
+        $inspection->load(['session.user', 'answers.photos', 'extraPhotos', 'findings:id,inspection_id,resolution_photo_path']);
+        $snapshot = $this->mergeSnapshot($inspection, $tenant);
 
         $failed = 0;
         $photoCount = 0;
@@ -212,6 +216,16 @@ class TenantProfileController extends Controller
                 $photoCount += count($item['answer']['photos'] ?? []);
             }
         }
+
+        $extraPhotos = $inspection->extraPhotos->map(fn ($p) => [
+            'id' => $p->id,
+            'url' => $p->url(),
+            'description' => $p->description,
+            'download_url' => route('tenant-profiles.inspection.photos.extra.download', [$tenant->id, $inspection->id, $p->id], false),
+        ])->values();
+
+        $capaPhotoCount = $inspection->findings->whereNotNull('resolution_photo_path')->count();
+        $totalPhotosCount = $photoCount + $extraPhotos->count() + $capaPhotoCount;
 
         return response()->json([
             'inspection' => [
@@ -227,9 +241,41 @@ class TenantProfileController extends Controller
                 'session_officer' => $inspection->session->user?->name,
                 'failed_count' => $failed,
                 'photo_count' => $photoCount,
+                'total_photos_count' => $totalPhotosCount,
+                'photos_download_url' => $totalPhotosCount > 0
+                    ? route('tenant-profiles.inspection.photos.download', [$tenant->id, $inspection->id], false)
+                    : null,
             ],
             'checklistSnapshot' => $snapshot,
+            'extraPhotos' => $extraPhotos,
         ]);
+    }
+
+    public function downloadInspectionPhotos(Tenant $tenant, Inspection $inspection, Request $request)
+    {
+        $this->authorizeView($tenant, $request);
+        abort_unless($inspection->tenant_id === $tenant->id, 404);
+
+        return $this->photoDownloader->downloadInspectionZip($inspection);
+    }
+
+    public function downloadInspectionAnswerPhoto(Tenant $tenant, Inspection $inspection, InspectionPhoto $photo, Request $request)
+    {
+        $this->authorizeView($tenant, $request);
+        abort_unless($inspection->tenant_id === $tenant->id, 404);
+        $photo->loadMissing('answer');
+        abort_unless($photo->answer?->inspection_id === $inspection->id, 404);
+
+        return $this->photoDownloader->downloadAnswerPhoto($photo);
+    }
+
+    public function downloadInspectionExtraPhoto(Tenant $tenant, Inspection $inspection, InspectionExtraPhoto $photo, Request $request)
+    {
+        $this->authorizeView($tenant, $request);
+        abort_unless($inspection->tenant_id === $tenant->id, 404);
+        abort_unless($photo->inspection_id === $inspection->id, 404);
+
+        return $this->photoDownloader->downloadExtraPhoto($photo);
     }
 
     public function full(Tenant $tenant, Request $request)
@@ -544,7 +590,7 @@ class TenantProfileController extends Controller
         ]);
     }
 
-    private function mergeSnapshot(Inspection $inspection): array
+    private function mergeSnapshot(Inspection $inspection, ?Tenant $tenant = null): array
     {
         $answersByItemId = $inspection->answers->keyBy('checklist_item_id');
         $snapshot = $inspection->checklist_snapshot;
@@ -557,6 +603,9 @@ class TenantProfileController extends Controller
                     'photos' => $existingAnswer->photos->map(fn ($p) => [
                         'id' => $p->id,
                         'url' => $p->url(),
+                        'download_url' => $tenant
+                            ? route('tenant-profiles.inspection.photos.answer.download', [$tenant->id, $inspection->id, $p->id], false)
+                            : route('inspections.photos.answer.download', $p->id, false),
                     ]),
                 ] : null;
             }

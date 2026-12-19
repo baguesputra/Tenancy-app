@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InspectionFinding;
 use App\Models\Tenant;
 use App\Services\InspectionFindingService;
+use App\Services\InspectionPhotoDownloadService;
 use App\Services\TenantScopeService;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,7 @@ class InspectionFindingController extends Controller
     public function __construct(
         private TenantScopeService $tenantScope,
         private InspectionFindingService $findings,
+        private InspectionPhotoDownloadService $photoDownloader,
     ) {}
 
     public function update(InspectionFinding $finding, Request $request)
@@ -75,6 +77,13 @@ class InspectionFindingController extends Controller
         $this->findings->reject($finding, $request->user(), $validated['verification_note']);
 
         return back()->with('success', 'Perbaikan ditolak dan dikembalikan untuk ditindaklanjuti.');
+    }
+
+    public function downloadResolutionPhoto(InspectionFinding $finding, Request $request)
+    {
+        $this->authorizeAccess($finding, $request);
+
+        return $this->photoDownloader->downloadFindingResolutionPhoto($finding);
     }
 
     private function authorizeAccess(InspectionFinding $finding, Request $request): void
